@@ -27,8 +27,9 @@ svg.f{fill:currentColor;stroke:none}
 .row small,.sub{color:var(--mu);font-size:14px}
 .row.on b{color:#ffffff;font-weight:700;text-shadow:0 0 12px rgba(255,255,255,.35)}
 .row.on{padding-left:10px;border-left:2px solid #ffffff}
-.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mu)}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mu);transition:color .2s,transform .15s}
 .ib.on{color:#ffffff;filter:drop-shadow(0 0 8px rgba(255,255,255,.45))}
+.ib.on svg.h,.hl.on svg{fill:#ffffff;stroke:#ffffff}
 .hd{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px}
 .hd h1{font-size:26px}
 .sec{display:flex;justify-content:space-between;align-items:center;margin:34px 0 12px}
@@ -155,9 +156,9 @@ body.empty #moods,body.empty #fcov,body.empty .fl-ctl,body.empty .fl-top .bar,bo
   <label class="sf"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Трек или исполнитель" autocomplete="off"></label>
   <div id="sres"></div>
  </section>
- <section id="s-lib" class="scr">
-  <div class="hd"><h1>Коллекция</h1><div style="display:flex"><button class="ib" data-act="set" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
-  <div class="fav" data-open-liked style="cursor:pointer"><div class="cov" style="--a:#ff6b8b;--b:#3a1230"><svg class="f" viewBox="0 0 24 24" style="width:34px;height:34px"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.800-8 11-8 11z"/></svg></div><div style="flex:1"><h2>Мне нравится</h2><span class="sub" id="lcount"></span></div><button class="big" data-act="playlike" aria-label="Играть все"></button></div>
+  <section id="s-lib" class="scr">
+   <div class="hd"><h1>Коллекция</h1><div style="display:flex;gap:4px"><button class="ib" data-act="importpl" aria-label="Перенести плейлист" title="Перенести плейлист"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button><button class="ib" data-act="set" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
+   <div class="fav" data-open-liked style="cursor:pointer"><div class="cov" style="--a:#ff6b8b;--b:#3a1230"><svg class="f" viewBox="0 0 24 24" style="width:34px;height:34px"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.800-8 11-8 11z"/></svg></div><div style="flex:1"><h2>Мне нравится</h2><span class="sub" id="lcount"></span></div><button class="big" data-act="playlike" aria-label="Играть все" style="color:#000000"></button></div>
   <div id="liked" style="margin-top:12px"></div>
   <div class="sec"><h2>Плейлисты</h2></div>
   <div class="pls" id="pls"></div>
@@ -244,12 +245,50 @@ async function findCover(t){
 }
 async function loadCovers(){let pending=T.filter(t=>coverCache[t.file]===undefined);for(let i=0;i<pending.length;i+=4)await Promise.all(pending.slice(i,i+4).map(t=>findCover(t)));paintCovers()}
 const queue=()=>S.queue.length?S.queue:T.map((_,i)=>i);
-function save(){try{localStorage.setItem(STORE,JSON.stringify({liked:[...S.liked],pls:S.pls,rec:S.rec,hist:S.hist}))}catch(e){}}
-function restore(){try{const x=JSON.parse(localStorage.getItem(STORE)||'{}');S.liked=new Set(x.liked||[]);S.pls=x.pls||[];S.rec=x.rec||[];S.hist=x.hist||[]}catch(e){}}
+function _serTrack(i){const t=T[i];return t?{n:t.n,a:t.a,file:t.file||'',d:t.d||0,origD:t.origD||t.d||0,url:t.url,cover:t.cover||'',c:t.c,src:t.src||'',full:!!t.full}:null}
+function _restTrack(obj){
+ if(!obj||!obj.n)return -1;
+ const normKey=x=>norm(x.a)+'|'+norm(x.n);
+ const ok=normKey(obj);
+ let idx=T.findIndex(x=>x.url===obj.url||normKey(x)===ok);
+ if(idx<0){idx=T.length;T.push({...obj,c:obj.c||['#1b1b20','#08080a']})}
+ if(obj.cover&&obj.file)coverCache[obj.file]=obj.cover;
+ return idx;
+}
+function save(){
+ try{
+  const likedTracks=[...S.liked].map(_serTrack).filter(Boolean);
+  const plsData=S.pls.map(p=>({n:p.n,tracks:(p.ids||[]).map(_serTrack).filter(Boolean)}));
+  const histTracks=S.hist.map(_serTrack).filter(Boolean);
+  localStorage.setItem(STORE,JSON.stringify({liked:[...S.liked],likedTracks,pls:S.pls,plsData,rec:S.rec,hist:S.hist,histTracks}));
+ }catch(e){}
+}
+function restore(){
+ try{
+  const x=JSON.parse(localStorage.getItem(STORE)||'{}');
+  if(Array.isArray(x.likedTracks)&&x.likedTracks.length){
+   S.liked=new Set(x.likedTracks.map(_restTrack).filter(i=>i>=0));
+  }else{
+   S.liked=new Set((x.liked||[]).filter(i=>i>=0&&i<T.length));
+  }
+  if(Array.isArray(x.plsData)){
+   S.pls=x.plsData.map(p=>({n:p.n,ids:(p.tracks||[]).map(_restTrack).filter(i=>i>=0)}));
+  }else{
+   S.pls=x.pls||[];
+  }
+  if(Array.isArray(x.histTracks)){
+   S.hist=x.histTracks.map(_restTrack).filter(i=>i>=0);
+  }else{
+   S.hist=x.hist||[];
+  }
+  S.rec=x.rec||[];
+ }catch(e){}
+}
 function addHist(i){if(i<0)return;S.hist=[i,...S.hist.filter(x=>x!==i)].slice(0,8);save()}
 function setColors(){document.documentElement.style.setProperty('--glow','rgba(255,255,255,0.16)');document.documentElement.style.setProperty('--ac','#ffffff')}
 function renderEmpty(){
  document.body.classList.toggle('empty',!T.length);
+ const playAll=document.querySelector('[data-act=playlike]');if(playAll)playAll.innerHTML=IC.play;
  if(!T.length){$('ftitle').textContent='Музыка не найдена';$('fart').textContent='Добавьте аудиофайлы в папку музыки';$('mt').textContent='Ничего не играет';$('ma').textContent='—';$('sres').innerHTML='<p class="sub" style="margin-top:28px">На сервере пока нет доступных аудиофайлов.</p>';$('liked').innerHTML='<p class="sub">Пока пусто. Нажмите сердце у любого трека.</p>';$('lcount').textContent='0 треков';$('pls').innerHTML='';$('ars').innerHTML=''}
 }
 async function loadTracks(){
@@ -391,6 +430,109 @@ function renderLists(){
  $('pls').innerHTML=S.pls.map((p,k)=>{const ti=p.ids[0],t=T[ti]||{c:['#3a3a48','#1a1a22'],n:p.n};return `<button class="pc" data-pl="${k}">${cover(t,null,'',T[ti]?ti:-1).replace('class="cov "','class="cov "').replace('style="','style="width:34px;height:34px;border-radius:10px;font-size:13px;')}<span><b>${esc(p.n)}</b><br><small class="sub">${p.ids.length} трек.</small></span></button>`}).join('')+`<button class="pc new" data-act="newpl">${IC.plus}Создать</button>`;
  const ars={};L.forEach(i=>{const t=T[i];if(t)(ars[t.a]=ars[t.a]||{t,i,k:0}).k++});
  $('ars').innerHTML=Object.entries(ars).sort((a,b)=>b[1].k-a[1].k).map(([n,o])=>`<button class="ar" data-art="${esc(n)}">${cover(o.t,null,'',o.i)}<b>${esc(n)}</b><small class="sub">${o.k} ${o.k>1?'треков':'трек'}</small></button>`).join('')||'<p class="sub">Поставьте лайк нескольким песням — здесь появятся ваши любимые исполнители.</p>';
+}
+function openImportPlaylistSheet(){
+ $('listTitle').textContent='Перенос плейлиста';
+ $('listActions').innerHTML='';
+ $('listTracks').innerHTML=`
+  <p class="sub" style="margin:6px 0 14px">Вставьте ссылку (YouTube / Audius), список песен текстом или <b>прикрепите скриншоты</b> плейлиста из Яндекс.Музыки / Spotify.</p>
+  <div class="ni" style="flex-direction:column;gap:10px">
+   <input id="impName" placeholder="Название нового плейлиста" maxlength="40">
+   <textarea id="impSrc" rows="4" placeholder="Ссылка на плейлист или список треков (Артист - Название)" style="width:100%;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;color:var(--tx);font:inherit;resize:vertical"></textarea>
+   <label class="chip" style="text-align:center;cursor:pointer;display:block">📷 Выбрать скриншоты плейлиста<input id="impFiles" type="file" accept="image/*" multiple style="display:none"></label>
+   <button class="wide" data-act="doimport">Перенести треки</button>
+  </div>
+  <div id="impStatus" class="sub" style="margin-top:12px"></div>
+ `;
+ const fi=$('impFiles');
+ if(fi)fi.onchange=()=>runOcrFromFiles(fi.files);
+ open('listSheet');
+}
+async function loadTesseract(){
+ if(window.Tesseract)return window.Tesseract;
+ await new Promise((res,rej)=>{
+  const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+  s.onload=res;s.onerror=()=>rej(new Error('Не удалось загрузить OCR'));
+  document.head.appendChild(s);
+ });
+ return window.Tesseract;
+}
+async function runOcrFromFiles(files){
+ if(!files||!files.length)return;
+ const st=$('impStatus'),ta=$('impSrc');
+ st.textContent='Загружаем распознавание текста...';
+ try{
+  const Tsr=await loadTesseract();
+  const lines=[];
+  for(let i=0;i<files.length;i++){
+   st.textContent=`Распознаём фото ${i+1} из ${files.length}...`;
+   const ret=await Tsr.recognize(files[i],'rus+eng');
+   const rawLines=(ret.data&&ret.data.text||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+   for(const ln of rawLines){
+    if(/^\d{1,2}:\d{2}$/.test(ln)||/^\d+\.?$/.test(ln)||ln.length<3)continue;
+    if(/^(плейлист|моя волна|слушать|скачать|поиск|коллекция|главная|треки|добавить)/i.test(ln))continue;
+    lines.push(ln.replace(/^\d+[\.\)]\s*/,'').replace(/\s+\d{1,2}:\d{2}$/,'').trim());
+   }
+  }
+  const clean=lines.filter(Boolean);
+  if(clean.length){
+   ta.value=(ta.value?ta.value+'\n':'')+clean.join('\n');
+   st.textContent=`Распознано строк: ${clean.length}. Проверьте список и нажмите «Перенести треки».`;
+  }else st.textContent='Не удалось распознать названия треков на фото.';
+ }catch(e){st.textContent='Ошибка распознавания: '+e.message}
+}
+async function runImportPlaylist(){
+ const name=($('impName').value||'').trim()||'Импорт';
+ const raw=($('impSrc').value||'').trim();
+ const st=$('impStatus');
+ if(!raw){toast('Вставьте ссылку или список треков');return}
+ st.textContent='Читаем плейлист...';
+ let queries=[];
+ try{
+  const ytMatch=raw.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+  if(ytMatch){
+   const r=await fetch(INVIDIOUS_BASE+'/api/v1/playlists/'+encodeURIComponent(ytMatch[1]));
+   if(!r.ok)throw new Error('Не удалось загрузить плейлист YouTube');
+   const data=await r.json();
+   queries=(data.videos||[]).map(v=>cleanTitle((v.title||'').replace(/\(Official.*?\)|\[Official.*?\]/gi,''))).filter(Boolean);
+  }else if(/audius\.co\//i.test(raw)){
+   const slug=raw.split('/').filter(Boolean).pop();
+   const r=await fetch('https://discoveryprovider.audius.co/v1/playlists/search?'+new URLSearchParams({query:slug,app_name:'EchoMusic',limit:'1'}));
+   if(r.ok){
+    const d=await r.json();
+    const pl=(d.data||[])[0];
+    if(pl&&pl.id){
+     const tr=await fetch('https://discoveryprovider.audius.co/v1/playlists/'+pl.id+'/tracks?app_name=EchoMusic');
+     if(tr.ok){const td=await tr.json();queries=(td.data||[]).map(it=>((it.user&&it.user.name)||'')+' '+it.title).filter(Boolean)}
+    }
+   }
+  }else if(/^https?:\/\//i.test(raw)){
+   throw new Error('Этот сервис блокирует прямой доступ из браузера (CORS). Скопируйте названия треков списком — по одному на строке!');
+  }else{
+   queries=raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  }
+  if(!queries.length)throw new Error('Треки не найдены');
+  const ids=[];
+  const total=Math.min(queries.length,40);
+  for(let k=0;k<total;k++){
+   st.textContent=`Переносим трек ${k+1} из ${total}...`;
+   const q=queries[k];
+   const qLat=ru2lat(q);
+   const it=await fetchITunes(qLat!==q.toLowerCase()?qLat:q,3).catch(()=>[]);
+   let tr=it[0];
+   if(!tr){
+    const au=await fetchAudius(qLat,3).catch(()=>[]);
+    tr=au[0];
+   }
+   if(tr){ids.push(upsertTrack(tr))}
+  }
+  if(!ids.length)throw new Error('Не удалось распознать ни одного трека');
+  S.pls.push({n:name,ids});
+  save();renderLists();paintCovers();
+  shut('listSheet');
+  toast(`Готово! Перенесено треков: ${ids.length}`);
+ }catch(e){st.textContent=e.message}
 }
 function openQueueSheet(){
  const q=queue();
@@ -785,6 +927,8 @@ document.addEventListener('click',e=>{
   }
   case'addcur':return openAddToPlaylistSheet();
   case'queue':return openQueueSheet();
+  case'importpl':return openImportPlaylistSheet();
+  case'doimport':return runImportPlaylist();
   case'closepl':return shut('pl');case'closelist':return shut('listSheet');case'set':return open('set');case'close':return shut('set');
   case'back10':audio.currentTime=Math.max(0,(audio.currentTime||0)-10);return bars();case'fwd10':audio.currentTime=Math.min(audio.duration||0,(audio.currentTime||0)+10);return bars();
   case'all':S.all=!S.all;return renderLists();case'clr':S.rec=[];save();return search();
@@ -804,7 +948,14 @@ function initEQ(){if(audioCtx)return;const AC=window.AudioContext||window.webkit
 function applyEQ(){filters.forEach((f,i)=>{const el=document.querySelector(`[data-b="${i}"]`);if(el)f.gain.value=Number(el.value)})}
 $('eq').addEventListener('input',e=>{if(e.target.matches('[data-b]')){initEQ();applyEQ()}});
 $('eqp').onclick=e=>{const b=e.target.closest('[data-pr]');if(!b)return;document.querySelectorAll('[data-pr]').forEach(x=>x.classList.toggle('on',x===b));PR[b.dataset.pr].forEach((v,i)=>document.querySelector(`[data-b="${i}"]`).value=v);initEQ();applyEQ()};
-function lk(i){if(i<0||!T[i])return;if(S.liked.has(i)){S.liked.delete(i);toast('Убрано из «Мне нравится»')}else{S.liked.add(i);toast('Добавлено в «Мне нравится»')}save();upd()}
+function lk(i){
+ if(i<0||!T[i])return;
+ const liked=!S.liked.has(i);
+ if(liked){S.liked.add(i);toast('Добавлено в «Мне нравится»')}
+ else{S.liked.delete(i);toast('Убрано из «Мне нравится»')}
+ document.querySelectorAll(`[data-like="${i}"]`).forEach(b=>b.classList.toggle('on',liked));
+ save();upd();
+}
 audio.addEventListener('play',()=>{S.play=true;if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();upd()});
 audio.addEventListener('pause',()=>{S.play=false;upd()});
 let _endedGuard=-1;
