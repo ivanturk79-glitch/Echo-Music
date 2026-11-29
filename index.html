@@ -268,12 +268,73 @@ async function loadTracks(){
  try{coverCache=JSON.parse(localStorage.getItem(COVER_STORE)||'{}')||{}}catch(e){coverCache={}}
  await loadFlow(S.mood||'Все',false);
 }
+const STREAM_STORE='echo-stream-cache-v1',STREAM_TTL=90*60*1000,AUDIO_CACHE='echo-audio-v1',AUDIO_CACHE_MAX=10;
+let streamCache={};
+try{streamCache=JSON.parse(localStorage.getItem(STREAM_STORE)||'{}')||{}}catch(e){streamCache={}}
+function _sKey(t){return norm(t.a)+'|'+norm(cleanTitle(t.n))}
+function getStreamCache(t){
+ const e=streamCache[_sKey(t)];
+ if(!e||Date.now()-e.ts>STREAM_TTL)return null;
+ return e;
+}
+function setStreamCache(t,url,d){
+ const k=_sKey(t);
+ streamCache[k]={url,d,ts:Date.now()};
+ const keys=Object.keys(streamCache);
+ if(keys.length>150){
+  keys.sort((a,b)=>(streamCache[a].ts||0)-(streamCache[b].ts||0)).slice(0,keys.length-150).forEach(x=>delete streamCache[x]);
+ }
+ try{localStorage.setItem(STREAM_STORE,JSON.stringify(streamCache))}catch(e){}
+}
+const _preAudio=document.createElement('audio');
+_preAudio.preload='auto';
+async function cacheAudioUrl(url){
+ if(!('caches' in window)||!url||url.startsWith('blob:'))return;
+ try{
+  const c=await caches.open(AUDIO_CACHE);
+  if(await c.match(url))return;
+  const r=await fetch(url,{mode:'cors'});
+  if(!r.ok)return;
+  await c.put(url,r.clone());
+  const keys=await c.keys();
+  if(keys.length>AUDIO_CACHE_MAX){
+   for(let i=0;i<keys.length-AUDIO_CACHE_MAX;i++)await c.delete(keys[i]);
+  }
+ }catch(e){}
+}
+async function getCachedAudioSrc(url){
+ if(!('caches' in window)||!url||url.startsWith('blob:'))return url;
+ try{
+  const c=await caches.open(AUDIO_CACHE);
+  const m=await c.match(url);
+  if(m){const b=await m.blob();return URL.createObjectURL(b)}
+ }catch(e){}
+ return url;
+}
+let _preTimer=null;
+function prefetchNext(curIdx){
+ clearTimeout(_preTimer);
+ _preTimer=setTimeout(async()=>{
+  const q=queue(),p=q.indexOf(curIdx);
+  if(p<0||q.length<2)return;
+  const ni=q[(p+1)%q.length],nt=T[ni];
+  if(!nt)return;
+  if(!nt.full)await resolveFullStream(nt).catch(()=>{});
+  if(nt.url){
+   _preAudio.src=nt.url;_preAudio.load();
+   cacheAudioUrl(nt.url);
+  }
+ },1500);
+}
 async function go(i,autoplay=true){
  if(!T.length||i<0||i>=T.length)return;
  S.cur=i;S.t=0;
  if(!T[i].full){await resolveFullStream(T[i]).catch(()=>{})}
- audio.src=T[i].url;audio.load();addHist(i);upd();
+ const src=await getCachedAudioSrc(T[i].url);
+ audio.src=src;audio.load();addHist(i);upd();
  if(autoplay){try{await audio.play()}catch(e){S.play=false;upd();toast('Не удалось запустить воспроизведение')}}
+ cacheAudioUrl(T[i].url);
+ prefetchNext(i);
 }
 function step(d){const q=queue();if(!q.length)return;let p=q.indexOf(S.cur);if(p<0)p=0;go(q[(p+d+q.length)%q.length],true)}
 function togglePlay(){
@@ -443,6 +504,14 @@ async function fetchInvidiousStream(tr){
 }
 async function resolveFullStream(tr){
  if(!tr||tr.full)return tr;
+ const hit=getStreamCache(tr);
+ if(hit&&hit.url){
+  tr.url=hit.url;
+  tr.d=hit.d||tr.d;
+  tr.full=true;
+  tr.src='Cache';
+  return tr;
+ }
  const aMain=tr.a.split(/[,&]|feat/i)[0].trim();
  const tClean=cleanTitle(tr.n);
  const q1=(aMain+' '+tClean).trim();
@@ -455,6 +524,7 @@ async function resolveFullStream(tr){
   tr.d=au.d||tr.d;
   tr.full=true;
   tr.src='Audius+iTunes';
+  setStreamCache(tr,tr.url,tr.d);
   return tr;
  }
  const inv=await fetchInvidiousStream(tr).catch(()=>null);
@@ -463,6 +533,7 @@ async function resolveFullStream(tr){
   tr.d=inv.d||tr.d;
   tr.full=true;
   tr.src='Invidious+iTunes';
+  setStreamCache(tr,tr.url,tr.d);
  }
  return tr;
 }
