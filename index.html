@@ -458,27 +458,69 @@ async function loadTesseract(){
  });
  return window.Tesseract;
 }
+function preprocessImageForOcr(file){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+  img.onload=()=>{
+   const scale=img.width<900?2:1.5;
+   const c=document.createElement('canvas');
+   c.width=Math.round(img.width*scale);
+   c.height=Math.round(img.height*scale);
+   const ctx=c.getContext('2d');
+   ctx.drawImage(img,0,0,c.width,c.height);
+   const im=ctx.getImageData(0,0,c.width,c.height),d=im.data;
+   let sum=0;
+   for(let i=0;i<d.length;i+=16)sum+=(d[i]+d[i+1]+d[i+2])/3;
+   const isDark=(sum/(d.length/16))<128;
+   for(let i=0;i<d.length;i+=4){
+    let g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+    if(isDark)g=255-g;
+    g=g<155?Math.max(0,g*0.6):Math.min(255,g*1.15);
+    d[i]=d[i+1]=d[i+2]=g;
+   }
+   ctx.putImageData(im,0,0);
+   URL.revokeObjectURL(img.src);
+   resolve(c);
+  };
+  img.onerror=()=>reject(new Error('Не удалось прочитать изображение'));
+  img.src=URL.createObjectURL(file);
+ });
+}
 async function runOcrFromFiles(files){
  if(!files||!files.length)return;
  const st=$('impStatus'),ta=$('impSrc');
  st.textContent='Загружаем распознавание текста...';
  try{
   const Tsr=await loadTesseract();
-  const lines=[];
+  const pairs=[];
+  const uiRe=/^(плейлист|моя волна|слушать|скачать|поиск|коллекция|главная|треки|добавить|перемешать|поделиться|нравится|выбрать|ещё|еще|spotify|яндекс|музыка|nox)/i;
   for(let i=0;i<files.length;i++){
-   st.textContent=`Распознаём фото ${i+1} из ${files.length}...`;
-   const ret=await Tsr.recognize(files[i],'rus+eng');
-   const rawLines=(ret.data&&ret.data.text||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+   st.textContent=`Обрабатываем фото ${i+1} из ${files.length}...`;
+   const canvas=await preprocessImageForOcr(files[i]);
+   const ret=await Tsr.recognize(canvas,'rus+eng');
+   const rawLines=(ret.data&&ret.data.text||'').split(/\r?\n/).map(s=>s.replace(/^[^a-zA-Zа-яА-ЯёЁ0-9]+|[^a-zA-Zа-яА-ЯёЁ0-9)\]]+$/g,'').trim()).filter(Boolean);
+   const clean=[];
    for(const ln of rawLines){
-    if(/^\d{1,2}:\d{2}$/.test(ln)||/^\d+\.?$/.test(ln)||ln.length<3)continue;
-    if(/^(плейлист|моя волна|слушать|скачать|поиск|коллекция|главная|треки|добавить)/i.test(ln))continue;
-    lines.push(ln.replace(/^\d+[\.\)]\s*/,'').replace(/\s+\d{1,2}:\d{2}$/,'').trim());
+    if(/^\d{1,2}:\d{2}/.test(ln)||/^\d+\s*%?$/.test(ln))continue;
+    const letters=(ln.match(/[a-zA-Zа-яА-ЯёЁ]/g)||[]).length;
+    if(letters<2||uiRe.test(ln))continue;
+    clean.push(ln.replace(/^\d+[\.\)]\s*/,'').replace(/\s+\d{1,2}:\d{2}$/,'').trim());
+   }
+   for(let j=0;j<clean.length;j++){
+    const cur=clean[j];
+    if(/\s[-–—]\s/.test(cur)){pairs.push(cur);continue}
+    const nxt=clean[j+1];
+    if(nxt&&!/\s[-–—]\s/.test(nxt)){
+     pairs.push(`${cur} - ${nxt}`);
+     j++;
+    }else{
+     pairs.push(cur);
+    }
    }
   }
-  const clean=lines.filter(Boolean);
-  if(clean.length){
-   ta.value=(ta.value?ta.value+'\n':'')+clean.join('\n');
-   st.textContent=`Распознано строк: ${clean.length}. Проверьте список и нажмите «Перенести треки».`;
+  if(pairs.length){
+   ta.value=(ta.value?ta.value+'\n':'')+pairs.join('\n');
+   st.textContent=`Распознано треков: ${pairs.length}. Проверьте список и нажмите «Перенести треки».`;
   }else st.textContent='Не удалось распознать названия треков на фото.';
  }catch(e){st.textContent='Ошибка распознавания: '+e.message}
 }
@@ -570,7 +612,7 @@ function openTrackList(title,ids,kind,plIndex=-1){
  open('listSheet');
 }
 const _TR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
-const _PH={'скалли':'scally','милано':'milano','майот':'mayot','мияги':'miyagi','моргенштерн':'morgenshtern','скриптонит':'scriptonite','кизару':'kizaru','фараон':'pharaoh','оксимирон':'oxxxymoron','тейп':'tape','ог буда':'og buda','платина':'platina','сода лав':'soda luv','яникс':'yanix','фэйс':'face','элджей':'eldzhey','федук':'feduk','тимати':'timati','баста':'basta','земфира':'zemfira','инстасамка':'instasamka','лол':'lol','похуй':'pohuy'};
+const _PH={'скалли':'scally','милано':'milano','майот':'mayot','мияги':'miyagi','моргенштерн':'morgenshtern','скриптонит':'scriptonite','кизару':'kizaru','фараон':'pharaoh','оксимирон':'oxxxymoron','тейп':'tape','ог буда':'og buda','платина':'platina','сода лав':'soda luv','яникс':'yanix','фэйс':'face','элджей':'eldzhey','федук':'feduk','тимати':'timati','баста':'basta','земфира':'zemfira','инстасамка':'instasamka','гонфладд':'gone fludd','гонфлад':'gone fludd','гон флад':'gone fludd','лсп':'lsp','нойз':'noize mc','слава марлоу':'slava marlow','хаски':'husky','киш':'король и шут','хчо':'xcho','похуй':'pohuy'};
 const _REMIX_RE=/\b(remix|edit|bootleg|rework|mashup|slowed|reverb|nightcore|sped\s*up|instrumental|karaoke|cover|live|tribute|ringtone|type\s*beat|reaction|snippet|teaser|ремикс|минус|кавер|караоке|бит|реакция|сниппет|разбор)\b/i;
 const _FEAT_RE=/\b(feat\.?|ft\.?|при\s*уч\.?)\b|,| & | x /i;
 const _COLORS=[['#ff9a6b','#5a2941'],['#6c8cff','#29234e'],['#bd79d8','#42234f'],['#48b7a2','#183b43'],['#df718b','#4a203b']];
@@ -743,6 +785,23 @@ function matchScore(q,t){
  if(t.cover)sc+=5;
  return sc;
 }
+async function fetchRuChart(limit=25){
+ try{
+  const res=await fetch('https://itunes.apple.com/ru/rss/topsongs/limit='+limit+'/json');
+  if(!res.ok)return [];
+  const data=await res.json();
+  const entries=(data.feed&&data.feed.entry)||[];
+  return entries.map(e=>{
+   const title=(e['im:name']&&e['im:name'].label)||'';
+   const artist=(e['im:artist']&&e['im:artist'].label)||'';
+   const imgs=e['im:image']||[];
+   const covRaw=(imgs[imgs.length-1]&&imgs[imgs.length-1].label)||'';
+   const cov=covRaw.replace(/\d+x\d+bb/,'600x600bb');
+   const id=(e.id&&e.id.attributes&&e.id.attributes['im:id'])||title;
+   return {n:title,a:artist,file:'itunes:'+id,d:180,origD:180,url:'',cover:cov,c:pickColor(artist+title),m:'Все',src:'RuChart',full:false};
+  }).filter(t=>t.n&&t.a&&!_REMIX_RE.test(t.n));
+ }catch(e){return []}
+}
 function getSeedArtists(){
  const counts={};
  const add=(idx,w)=>{
@@ -772,18 +831,25 @@ async function loadFlow(mood='Все',autoplay=false){
    tracks=resBatches.flat().filter(t=>!_REMIX_RE.test(t.n));
   }
   if(mood==='Все'){
-   const res=await fetch('https://discoveryprovider.audius.co/v1/tracks/trending?app_name=EchoMusic&limit=15');
-   if(res.ok){
-    const data=await res.json();
-    const trList=(data.data||[]).filter(it=>it&&it.id&&!_REMIX_RE.test(it.title||'')).map(it=>{
-     const aw=it.artwork||{};const title=it.title||'Без названия';const artist=(it.user&&it.user.name)||'Неизвестный';
-     return {n:title,a:artist,file:'audius:'+it.id,d:it.duration||0,url:'https://discoveryprovider.audius.co/v1/tracks/'+it.id+'/stream?app_name=EchoMusic',cover:aw['480x480']||aw['150x150']||'',c:pickColor(artist+title),m:mood,src:'Audius',full:true};
-    });
-    tracks.push(...trList);
+   if(!seeds.length){
+    const ruTop=await fetchRuChart(25);
+    tracks.push(...ruTop);
+   }
+   if(tracks.length<15){
+    const res=await fetch('https://discoveryprovider.audius.co/v1/tracks/trending?app_name=EchoMusic&limit=15');
+    if(res.ok){
+     const data=await res.json();
+     const trList=(data.data||[]).filter(it=>it&&it.id&&!_REMIX_RE.test(it.title||'')).map(it=>{
+      const aw=it.artwork||{};const title=it.title||'Без названия';const artist=(it.user&&it.user.name)||'Неизвестный';
+      return {n:title,a:artist,file:'audius:'+it.id,d:it.duration||0,url:'https://discoveryprovider.audius.co/v1/tracks/'+it.id+'/stream?app_name=EchoMusic',cover:aw['480x480']||aw['150x150']||'',c:pickColor(artist+title),m:mood,src:'Audius',full:true};
+     });
+     tracks.push(...trList);
+    }
    }
   }else if(tracks.length<8){
-   const mExtra=(await fetchAudius(moodMap[mood]||'pop',15)).filter(t=>!_REMIX_RE.test(t.n));
-   tracks.push(...mExtra);
+   const ruMood={'Заряд':'русский рэп хит','Фокус':'lofi chill','Ночь':'ночь лирика','Грусть':'грустная музыка'};
+   const mExtra=await fetchITunes(ruMood[mood]||moodMap[mood]||'pop',15).catch(()=>[]);
+   tracks.push(...mExtra.filter(t=>!_REMIX_RE.test(t.n)));
   }
   if(!tracks.length)tracks=await fetchITunes(moodMap[mood]||'hits',15);
   const seen=new Set(),unique=[];
@@ -812,14 +878,24 @@ async function onlineSearch(q){
  r.innerHTML='<p class="sub" style="margin-top:28px">Ищем «'+esc(q)+'»...</p>';
  try{
   const wantRemix=_REMIX_RE.test(q);
+  const qNormPh=ru2lat(q);
   const queries=[q];
-  if(/[а-яё]/i.test(q)){const tr=ru2lat(q);if(tr&&tr!==q.toLowerCase())queries.push(tr)}
+  if(qNormPh&&qNormPh!==q.toLowerCase())queries.push(qNormPh);
+  const words=q.trim().split(/\s+/).filter(w=>w.length>1);
+  if(words.length>=2){
+   const rev=words.slice().reverse().join(' ');
+   if(rev!==q)queries.push(rev);
+  }
   const [itBatches,auBatches]=await Promise.all([
    Promise.all(queries.map(qv=>fetchITunes(qv,20,_sAbort.signal).catch(()=>[]))),
    Promise.all(queries.map(qv=>fetchAudius(qv,25,_sAbort.signal).catch(()=>[])))
   ]);
-  const itList=itBatches.flat().filter(t=>wantRemix||!_REMIX_RE.test(t.n));
-  const auList=auBatches.flat().filter(t=>wantRemix||!_REMIX_RE.test(t.n));
+  let itList=itBatches.flat().filter(t=>wantRemix||!_REMIX_RE.test(t.n));
+  let auList=auBatches.flat().filter(t=>wantRemix||!_REMIX_RE.test(t.n));
+  if(!itList.length&&!auList.length&&words.length>=2){
+   const sub=await Promise.all(words.slice(0,2).map(w=>fetchITunes(ru2lat(w)!==w.toLowerCase()?ru2lat(w):w,15,_sAbort.signal).catch(()=>[])));
+   itList=sub.flat().filter(t=>wantRemix||!_REMIX_RE.test(t.n));
+  }
   // Опираемся на эталонные метаданные iTunes, подставляя полные аудиопотоки с Audius при совпадении
   const merged=[];
   const seenKey=new Set();
