@@ -743,29 +743,61 @@ function matchScore(q,t){
  if(t.cover)sc+=5;
  return sc;
 }
+function getSeedArtists(){
+ const counts={};
+ const add=(idx,w)=>{
+  const t=T[idx];if(!t||!t.a||t.a==='Неизвестный'||t.a==='Неизвестный исполнитель')return;
+  const main=t.a.split(/[,&]|feat/i)[0].trim();
+  if(main)counts[main]=(counts[main]||0)+w;
+ };
+ S.liked.forEach(i=>add(i,3));
+ S.pls.forEach(p=>(p.ids||[]).forEach(i=>add(i,3)));
+ S.hist.forEach(i=>add(i,2));
+ return Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]);
+}
 async function loadFlow(mood='Все',autoplay=false){
  S.mood=mood;
  const moodMap={'Все':'hits 2026','Заряд':'phonk electronic energy','Фокус':'lofi chill instrumental','Ночь':'night synthwave ambient','Грусть':'sad indie acoustic'};
+ const moodHint={'Заряд':'remix energy','Фокус':'chill','Ночь':'night','Грусть':'sad'};
  try{
+  const seeds=getSeedArtists();
   let tracks=[];
+  if(seeds.length){
+   const picked=seeds.slice().sort(()=>Math.random()-0.5).slice(0,3);
+   const qList=mood==='Все'?picked:picked.map(a=>a+' '+(moodHint[mood]||''));
+   const resBatches=await Promise.all([
+    ...qList.map(q=>fetchITunes(q,6).catch(()=>[])),
+    ...qList.map(q=>fetchAudius(ru2lat(q),6).catch(()=>[]))
+   ]);
+   tracks=resBatches.flat().filter(t=>!_REMIX_RE.test(t.n));
+  }
   if(mood==='Все'){
-   const res=await fetch('https://discoveryprovider.audius.co/v1/tracks/trending?app_name=EchoMusic&limit=25');
+   const res=await fetch('https://discoveryprovider.audius.co/v1/tracks/trending?app_name=EchoMusic&limit=15');
    if(res.ok){
     const data=await res.json();
-    tracks=(data.data||[]).filter(it=>it&&it.id&&!_REMIX_RE.test(it.title||'')).map(it=>{
+    const trList=(data.data||[]).filter(it=>it&&it.id&&!_REMIX_RE.test(it.title||'')).map(it=>{
      const aw=it.artwork||{};const title=it.title||'Без названия';const artist=(it.user&&it.user.name)||'Неизвестный';
      return {n:title,a:artist,file:'audius:'+it.id,d:it.duration||0,url:'https://discoveryprovider.audius.co/v1/tracks/'+it.id+'/stream?app_name=EchoMusic',cover:aw['480x480']||aw['150x150']||'',c:pickColor(artist+title),m:mood,src:'Audius',full:true};
     });
+    tracks.push(...trList);
    }
-  }else{
-   tracks=(await fetchAudius(moodMap[mood]||'pop',20)).filter(t=>!_REMIX_RE.test(t.n));
+  }else if(tracks.length<8){
+   const mExtra=(await fetchAudius(moodMap[mood]||'pop',15)).filter(t=>!_REMIX_RE.test(t.n));
+   tracks.push(...mExtra);
   }
   if(!tracks.length)tracks=await fetchITunes(moodMap[mood]||'hits',15);
-  const idxs=tracks.map(upsertTrack);
+  const seen=new Set(),unique=[];
+  tracks.forEach(t=>{const k=norm(t.a)+'|'+norm(t.n);if(!seen.has(k)){seen.add(k);unique.push(t)}});
+  unique.sort(()=>Math.random()-0.5);
+  const top=unique.slice(0,25);
+  await Promise.all(top.filter(t=>!t.full).slice(0,3).map(t=>resolveFullStream(t).catch(()=>{})));
+  const idxs=top.map(upsertTrack);
   if(idxs.length){
    S.queue=idxs;
    if(S.cur<0||autoplay){
-    S.cur=idxs[0];audio.src=T[S.cur].url;audio.load();
+    S.cur=idxs[0];
+    const src=await getCachedAudioSrc(T[S.cur].url);
+    audio.src=src;audio.load();
     if(autoplay)audio.play().catch(()=>{});
    }
    upd();renderLists();loadCovers();
