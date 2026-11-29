@@ -398,6 +398,11 @@ async function go(i,autoplay=true){
 }
 function step(d,auto=false){
  const q=queue();if(!q.length)return;
+ if(S.cur>=0&&T[S.cur]){
+  const dur=audio.duration||T[S.cur].d||0;
+  if(!auto&&d>0&&audio.currentTime>1&&audio.currentTime<15)recordWaveFeedback(T[S.cur],-3);
+  else if(auto||(dur>20&&audio.currentTime/dur>0.6))recordWaveFeedback(T[S.cur],2);
+ }
  if(auto&&S.mode==='repeat-one'&&S.cur>=0){audio.currentTime=0;audio.play().catch(()=>{});return}
  if(S.mode==='shuffle'&&q.length>1){
   const pool=q.filter(x=>x!==S.cur);
@@ -405,6 +410,7 @@ function step(d,auto=false){
   go(pick,true);return;
  }
  let p=q.indexOf(S.cur);if(p<0)p=0;
+ if(S.playSource==='flow'&&q.length-p<=4)loadFlow(S.mood,false,true);
  go(q[(p+d+q.length)%q.length],true);
 }
 function togglePlay(){
@@ -814,78 +820,129 @@ async function fetchRuChart(limit=25){
    const imgs=e['im:image']||[];
    const covRaw=(imgs[imgs.length-1]&&imgs[imgs.length-1].label)||'';
    const cov=covRaw.replace(/\d+x\d+bb/,'600x600bb');
+   const links=Array.isArray(e.link)?e.link:(e.link?[e.link]:[]);
+   const enc=links.find(l=>l&&l.attributes&&l.attributes.rel==='enclosure');
+   const preview=(enc&&enc.attributes&&enc.attributes.href)||'';
    const id=(e.id&&e.id.attributes&&e.id.attributes['im:id'])||title;
-   return {n:title,a:artist,file:'itunes:'+id,d:180,origD:180,url:'',cover:cov,c:pickColor(artist+title),m:'Все',src:'RuChart',full:false};
-  }).filter(t=>t.n&&t.a&&!_REMIX_RE.test(t.n));
+   return {n:title,a:artist,file:'itunes:'+id,d:180,origD:180,url:preview,cover:cov,c:pickColor(artist+title),m:'Все',src:'RuChart',full:false};
+  }).filter(t=>t.n&&t.a&&t.url&&!_REMIX_RE.test(t.n));
  }catch(e){return []}
 }
-function getSeedArtists(){
- const counts={};
- const add=(idx,w)=>{
-  const t=T[idx];if(!t||!t.a||t.a==='Неизвестный'||t.a==='Неизвестный исполнитель')return;
-  const main=t.a.split(/[,&]|feat/i)[0].trim();
-  if(main)counts[main]=(counts[main]||0)+w;
- };
- S.liked.forEach(i=>add(i,3));
- S.pls.forEach(p=>(p.ids||[]).forEach(i=>add(i,3)));
- S.hist.forEach(i=>add(i,2));
- return Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]);
+const WAVE_STORE='nox-wave-taste-v1';
+let waveTaste={};
+try{waveTaste=JSON.parse(localStorage.getItem(WAVE_STORE)||'{}')||{}}catch(e){waveTaste={}}
+function _saveWaveTaste(){try{localStorage.setItem(WAVE_STORE,JSON.stringify(waveTaste))}catch(e){}}
+function _artistParts(artistStr){
+ return String(artistStr||'').split(/,|&|\bfeat\.?\b|\bft\.?\b|\bx\b/i).map(s=>s.trim()).filter(s=>s&&s.length>1&&!/^неизвестный/i.test(s));
 }
-async function loadFlow(mood='Все',autoplay=false){
+function recordWaveFeedback(track,delta){
+ if(!track||!track.a)return;
+ _artistParts(track.a).forEach(a=>{
+  const k=a.toLowerCase();
+  waveTaste[k]=Math.max(-15,Math.min(30,(waveTaste[k]||0)+delta));
+ });
+ _saveWaveTaste();
+}
+function getWaveSeeds(){
+ const scores={};
+ const add=(artistStr,w)=>{
+  _artistParts(artistStr).forEach((a,idx)=>{
+   const k=a.toLowerCase();
+   const mult=idx===0?1:0.75; // соавторы из фитов дают похожих артистов!
+   scores[k]={name:a,score:(scores[k]?scores[k].score:0)+w*mult};
+  });
+ };
+ S.liked.forEach(i=>{if(T[i])add(T[i].a,5)});
+ S.pls.forEach(p=>(p.ids||[]).forEach(i=>{if(T[i])add(T[i].a,5)}));
+ S.hist.forEach(i=>{if(T[i])add(T[i].a,2.5)});
+ Object.entries(waveTaste).forEach(([k,v])=>{
+  if(scores[k])scores[k].score+=v;
+  else if(v>0)scores[k]={name:k,score:v};
+ });
+ return Object.values(scores).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,8).map(x=>x.name);
+}
+let _flowLoading=false;
+async function loadFlow(mood='Все',autoplay=false,append=false){
+ if(_flowLoading)return;
+ _flowLoading=true;
  S.mood=mood;
- const moodMap={'Все':'hits 2026','Заряд':'phonk electronic energy','Фокус':'lofi chill instrumental','Ночь':'night synthwave ambient','Грусть':'sad indie acoustic'};
- const moodHint={'Заряд':'remix energy','Фокус':'chill','Ночь':'night','Грусть':'sad'};
+ const ruMood={
+  'Заряд':['русский рэп хит','phonk','энергичный поп','танцевальная музыка'],
+  'Фокус':['lofi beats','ambient instrumental','chillhop','piano focus'],
+  'Ночь':['ночная лирика','synthwave','deep house','ночной вайб'],
+  'Грусть':['грустная музыка','русская лирика','sad indie','меланхолия']
+ };
  try{
-  const seeds=getSeedArtists();
-  let tracks=[];
-  if(seeds.length){
-   const picked=seeds.slice().sort(()=>Math.random()-0.5).slice(0,3);
-   const qList=mood==='Все'?picked:picked.map(a=>a+' '+(moodHint[mood]||''));
-   const resBatches=await Promise.all([
-    ...qList.map(q=>fetchITunes(q,6).catch(()=>[])),
-    ...qList.map(q=>fetchAudius(ru2lat(q),6).catch(()=>[]))
-   ]);
-   tracks=resBatches.flat().filter(t=>!_REMIX_RE.test(t.n));
-  }
+  const seeds=getWaveSeeds();
+  const playedKeys=new Set(S.hist.map(i=>T[i]?norm(T[i].a)+'|'+norm(T[i].n):''));
+  let candidates=[];
   if(mood==='Все'){
-   if(!seeds.length){
-    const ruTop=await fetchRuChart(25);
-    tracks.push(...ruTop);
-   }
-   if(tracks.length<15){
-    const res=await fetch('https://discoveryprovider.audius.co/v1/tracks/trending?app_name=EchoMusic&limit=15');
-    if(res.ok){
-     const data=await res.json();
-     const trList=(data.data||[]).filter(it=>it&&it.id&&!_REMIX_RE.test(it.title||'')).map(it=>{
-      const aw=it.artwork||{};const title=it.title||'Без названия';const artist=(it.user&&it.user.name)||'Неизвестный';
-      return {n:title,a:artist,file:'audius:'+it.id,d:it.duration||0,url:'https://discoveryprovider.audius.co/v1/tracks/'+it.id+'/stream?app_name=EchoMusic',cover:aw['480x480']||aw['150x150']||'',c:pickColor(artist+title),m:mood,src:'Audius',full:true};
-     });
-     tracks.push(...trList);
+   if(seeds.length){
+    const picked=seeds.slice(0,4).sort(()=>Math.random()-0.5).slice(0,3);
+    const batches=await Promise.all(picked.map(a=>fetchITunes(a,10).catch(()=>[])));
+    candidates.push(...batches.flat());
+    // Добираем открытия из соавторов (фитов) найденных треков
+    const coArtists=new Set();
+    candidates.forEach(t=>_artistParts(t.a).forEach(a=>{if(!seeds.some(s=>norm(s)===norm(a)))coArtists.add(a)}));
+    const coPick=[...coArtists].sort(()=>Math.random()-0.5).slice(0,2);
+    if(coPick.length){
+     const coBatches=await Promise.all(coPick.map(a=>fetchITunes(a,6).catch(()=>[])));
+     candidates.push(...coBatches.flat());
     }
+    // 15% свежего российского чарта
+    const ruTop=await fetchRuChart(10);
+    candidates.push(...ruTop.slice(0,5));
+   }else{
+    // Новый пользователь: чистый российский чарт
+    candidates=await fetchRuChart(25);
    }
-  }else if(tracks.length<8){
-   const ruMood={'Заряд':'русский рэп хит','Фокус':'lofi chill','Ночь':'ночь лирика','Грусть':'грустная музыка'};
-   const mExtra=await fetchITunes(ruMood[mood]||moodMap[mood]||'pop',15).catch(()=>[]);
-   tracks.push(...mExtra.filter(t=>!_REMIX_RE.test(t.n)));
+  }else{
+   const qPool=ruMood[mood]||['русский хит'];
+   const queries=qPool.slice().sort(()=>Math.random()-0.5).slice(0,2);
+   if(seeds.length){
+    const moodWord={'Заряд':'энергия','Фокус':'инструментал','Ночь':'ночь','Грусть':'грусть'}[mood]||'';
+    queries.unshift(seeds[0]+' '+moodWord);
+   }
+   const batches=await Promise.all(queries.map(q=>fetchITunes(q,12).catch(()=>[])));
+   candidates=batches.flat();
   }
-  if(!tracks.length)tracks=await fetchITunes(moodMap[mood]||'hits',15);
+  // Фильтруем ремиксы, пустые ссылки, и артистов с сильным минусом (скипнутых)
   const seen=new Set(),unique=[];
-  tracks.forEach(t=>{const k=norm(t.a)+'|'+norm(t.n);if(!seen.has(k)){seen.add(k);unique.push(t)}});
-  unique.sort(()=>Math.random()-0.5);
-  const top=unique.slice(0,25);
-  await Promise.all(top.filter(t=>!t.full).slice(0,3).map(t=>resolveFullStream(t).catch(()=>{})));
-  const idxs=top.map(upsertTrack);
-  if(idxs.length){
+  for(const t of candidates){
+   if(!t||!t.url||!t.n||_REMIX_RE.test(t.n))continue;
+   const mainA=_artistParts(t.a)[0]||'';
+   if(mainA&&(waveTaste[mainA.toLowerCase()]||0)<=-5)continue;
+   const k=norm(t.a)+'|'+norm(cleanTitle(t.n));
+   if(seen.has(k))continue;
+   seen.add(k);
+   unique.push(t);
+  }
+  // Приоритет новым трекам (ещё не игравшим в истории), перемешиваем с балансом
+  const fresh=unique.filter(t=>!playedKeys.has(norm(t.a)+'|'+norm(t.n))).sort(()=>Math.random()-0.5);
+  const rest=unique.filter(t=>playedKeys.has(norm(t.a)+'|'+norm(t.n))).sort(()=>Math.random()-0.5);
+  const picked=[...fresh,...rest].slice(0,20);
+  if(!picked.length&&!append){renderEmpty();_flowLoading=false;return}
+  // Сразу резолвим полные версии для первых 4 треков потока
+  await Promise.all(picked.slice(0,4).map(t=>resolveFullStream(t).catch(()=>{})));
+  const idxs=picked.map(upsertTrack);
+  if(append){
+   const curSet=new Set(S.queue);
+   idxs.forEach(id=>{if(!curSet.has(id))S.queue.push(id)});
+   upd();
+  }else if(idxs.length){
+   S.playSource='flow';
    S.queue=idxs;
    if(S.cur<0||autoplay){
     S.cur=idxs[0];
     const src=await getCachedAudioSrc(T[S.cur].url);
     audio.src=src;audio.load();
     if(autoplay)audio.play().catch(()=>{});
+    prefetchNext(S.cur);
    }
    upd();renderLists();loadCovers();
-  }else renderEmpty();
+  }
  }catch(e){if(!T.length)renderEmpty()}
+ finally{_flowLoading=false}
 }
 let _sTimer=null,_sAbort=null;
 async function onlineSearch(q){
@@ -1158,8 +1215,8 @@ $('eqp').onclick=e=>{const b=e.target.closest('[data-pr]');if(!b)return;document
 function lk(i){
  if(i<0||!T[i])return;
  const liked=!S.liked.has(i);
- if(liked){S.liked.add(i);toast('Добавлено в «Мне нравится»')}
- else{S.liked.delete(i);toast('Убрано из «Мне нравится»')}
+ if(liked){S.liked.add(i);recordWaveFeedback(T[i],4);toast('Добавлено в «Мне нравится»')}
+ else{S.liked.delete(i);recordWaveFeedback(T[i],-2);toast('Убрано из «Мне нравится»')}
  document.querySelectorAll(`[data-like="${i}"]`).forEach(b=>b.classList.toggle('on',liked));
  save();upd();
 }
