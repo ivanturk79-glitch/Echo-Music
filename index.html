@@ -641,7 +641,7 @@ function openTrackList(title,ids,kind,plIndex=-1){
  open('listSheet');
 }
 const _TR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
-const _PH={'скалли':'scally','милано':'milano','майот':'mayot','мияги':'miyagi','моргенштерн':'morgenshtern','скриптонит':'scriptonite','кизару':'kizaru','фараон':'pharaoh','оксимирон':'oxxxymoron','тейп':'tape','ог буда':'og buda','платина':'platina','сода лав':'soda luv','яникс':'yanix','фэйс':'face','элджей':'eldzhey','федук':'feduk','тимати':'timati','баста':'basta','земфира':'zemfira','инстасамка':'instasamka','гонфладд':'gone fludd','гонфлад':'gone fludd','гон флад':'gone fludd','лсп':'lsp','нойз':'noize mc','слава марлоу':'slava marlow','хаски':'husky','киш':'король и шут','хчо':'xcho','похуй':'pohuy'};
+const _PH={'скалли':'scally','милано':'milano','майот':'mayot','мияги':'miyagi','моргенштерн':'morgenshtern','скриптонит':'scriptonite','кизару':'kizaru','фараон':'pharaoh','оксимирон':'oxxxymoron','тейп':'tape','биг бейби тейп':'big baby tape','ог буда':'og buda','платина':'platina','сода лав':'soda luv','яникс':'yanix','фэйс':'face','элджей':'eldzhey','федук':'feduk','тимати':'timati','баста':'basta','земфира':'zemfira','инстасамка':'instasamka','гонфладд':'gone fludd','гонфлад':'gone fludd','гон флад':'gone fludd','лсп':'lsp','нойз':'noize mc','слава марлоу':'slava marlow','хаски':'husky','киш':'король и шут','хчо':'xcho','мадкид':'madk1d','мэдкид':'madk1d','вилиан':'villian','виллиан':'villian','макан':'macan','бушидо жо':'bushido zho','бушидо':'bushido zho','френдли таг':'friendly thug 52 ngg','алблак':'alblak 52','арни':'aarne','токсис':'toxi$','айсгергерт':'icegergert','кай энджел':'kai angel','херонвотер':'heronwater','ловв66':'lovv66','лавв66':'lovv66','мона':'mona','нилетто':'niletto','джаконе':'jakone','зиверт':'zivert','джони':'jony','андро':'andro','похуй':'pohuy'};
 const _REMIX_RE=/\b(remix|edit|bootleg|rework|mashup|slowed|reverb|nightcore|sped\s*up|instrumental|karaoke|cover|live|tribute|ringtone|type\s*beat|reaction|reacts|snippet|teaser|ремикс|минус|кавер|караоке|бит|реакция|сниппет|разбор)\b/i;
 const _FEAT_RE=/\b(feat\.?|ft\.?|при\s*уч\.?)\b|,| & | x /i;
 const _COLORS=[['#ff9a6b','#5a2941'],['#6c8cff','#29234e'],['#bd79d8','#42234f'],['#48b7a2','#183b43'],['#df718b','#4a203b']];
@@ -842,13 +842,16 @@ function matchScore(q,t){
  if(t.cover)sc+=5;
  return sc;
 }
+const RU_CHART_ARTISTS=['MACAN','Friendly Thug 52 NGG','Xcho','MONA','BUSHIDO ZHO','Miyagi & Andy Panda','Scally Milano','Ваня Дмитриенко','Бонд с кнопкой','madk1d','Jakone','Big Baby Tape','OG Buda','Kizaru','тёмный принц','MOT','NILETTO'];
 async function fetchRuChart(limit=25){
  try{
-  const res=await fetch('https://itunes.apple.com/ru/rss/topsongs/limit='+limit+'/json');
-  if(!res.ok)return [];
-  const data=await res.json();
-  const entries=(data.feed&&data.feed.entry)||[];
-  return entries.map(e=>{
+  const picked=RU_CHART_ARTISTS.slice().sort(()=>Math.random()-0.5).slice(0,5);
+  const [rssRes,...artBatches]=await Promise.all([
+   fetch('https://itunes.apple.com/ru/rss/topsongs/limit=12/json').then(r=>r.ok?r.json():{}).catch(()=>({})),
+   ...picked.map(a=>fetchITunes(a,5).catch(()=>[]))
+  ]);
+  const entries=(rssRes.feed&&rssRes.feed.entry)||[];
+  const rssTracks=entries.map(e=>{
    const title=(e['im:name']&&e['im:name'].label)||'';
    const artist=(e['im:artist']&&e['im:artist'].label)||'';
    const imgs=e['im:image']||[];
@@ -860,6 +863,7 @@ async function fetchRuChart(limit=25){
    const id=(e.id&&e.id.attributes&&e.id.attributes['im:id'])||title;
    return {n:title,a:artist,file:'itunes:'+id,d:180,origD:180,url:preview,cover:cov,c:pickColor(artist+title),m:'Все',src:'RuChart',full:false};
   }).filter(t=>t.n&&t.a&&t.url&&!_REMIX_RE.test(t.n));
+  return [...artBatches.flat(),...rssTracks].slice(0,limit);
  }catch(e){return []}
 }
 const WAVE_STORE='nox-wave-taste-v1';
@@ -1080,11 +1084,12 @@ async function openArtistSheet(artistName){
  open('listSheet');
  try{
   const q=ru2lat(artistName);
-  const [uRes,itSongRes,itAlbRes,auTracks]=await Promise.all([
+  const [uRes,itSongRes,itAlbRes,auTracks,ytTracks]=await Promise.all([
    fetch('https://discoveryprovider.audius.co/v1/users/search?'+new URLSearchParams({query:q,app_name:'EchoMusic',limit:'3'})).then(r=>r.ok?r.json():{data:[]}).catch(()=>({data:[]})),
    fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:artistName,entity:'song',limit:'50',country:'RU'})).then(r=>r.ok?r.json():{results:[]}).catch(()=>({results:[]})),
    fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:artistName,entity:'album',limit:'25',country:'RU'})).then(r=>r.ok?r.json():{results:[]}).catch(()=>({results:[]})),
-   fetchAudius(q,15).catch(()=>[])
+   fetchAudius(q,15).catch(()=>[]),
+   fetchInvidiousTracks(artistName,15).catch(()=>[])
   ]);
   const na=norm(artistName),naLat=norm(q);
   const matchA=a=>{const x=norm(a);return x.includes(na)||na.includes(x)||x.includes(naLat)||naLat.includes(x)};
@@ -1109,7 +1114,7 @@ async function openArtistSheet(artistName){
    url:x.previewUrl,cover:x.artworkUrl100?x.artworkUrl100.replace('100x100bb','600x600bb'):'',
    c:pickColor(x.artistName+x.trackName),m:'Все',src:'iTunes',full:false
   }));
-  const all=[...iTracks,...auTracks.filter(t=>matchA(t.a)&&!_REMIX_RE.test(t.n))];
+  const all=[...iTracks,...ytTracks.filter(t=>matchA(t.a)&&!_REMIX_RE.test(t.n)),...auTracks.filter(t=>matchA(t.a)&&!_REMIX_RE.test(t.n))];
   if(!avatar){const w=all.find(t=>t.cover);if(w)avatar=w.cover}
   if(!banner)banner=avatar;
   const solo=[],feats=[],seen=new Set();
