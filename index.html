@@ -400,38 +400,44 @@ const INVIDIOUS_BASE='https://yt.chocolatemoo53.com';
 async function fetchInvidiousStream(tr){
  const aMain=tr.a.split(/[,&]|feat/i)[0].trim();
  const tClean=cleanTitle(tr.n);
- const q=(aMain+' '+tClean+' official audio').trim();
- const u=INVIDIOUS_BASE+'/api/v1/search?'+new URLSearchParams({q,type:'video'});
- const res=await fetch(u);
- if(!res.ok)return null;
- const list=await res.json();
- if(!Array.isArray(list))return null;
  const nt=norm(tClean),ntLat=norm(ru2lat(tClean)),na=norm(aMain),naLat=norm(ru2lat(aMain));
  const tWords=[...new Set([...nt.split(/\s+/),...ntLat.split(/\s+/)])].filter(w=>w.length>1);
  const aWords=[...new Set([...na.split(/\s+/),...naLat.split(/\s+/)])].filter(w=>w.length>1);
- let best=null,bestSc=-999;
- for(const v of list.slice(0,12)){
-  if(!v||!v.videoId||!v.lengthSeconds)continue;
-  if(v.lengthSeconds<45||v.lengthSeconds>480)continue;
-  const vt=v.title||'';
-  if(_REMIX_RE.test(vt)&&!_REMIX_RE.test(tr.n))continue;
-  const hay=norm(vt+' '+(v.author||''))+' '+norm(ru2lat(vt+' '+(v.author||'')));
-  const hasArtist=hay.includes(na)||hay.includes(naLat)||(aWords.length&&aWords.every(w=>hay.includes(w)));
-  if(!hasArtist)continue;
-  let sc=40;
-  if(hay.includes(nt)||hay.includes(ntLat))sc+=60;
-  else if(tWords.length&&tWords.every(w=>hay.includes(w)))sc+=50;
-  else continue;
-  if(/official\s*audio|topic|audio/i.test(vt+' '+(v.author||'')))sc+=15;
-  if(tr.d>45){
-   const diff=Math.abs(v.lengthSeconds-tr.d);
-   if(diff<=10)sc+=30; else if(diff<=25)sc+=15; else if(diff>45)continue;
+ const queries=[(aMain+' '+tClean+' audio').trim(),(aMain+' '+tClean).trim()];
+ const _INVIDIOUS_ITAG=audio.canPlayType('audio/webm; codecs="opus"')?'251':'140';
+ for(const q of queries){
+  const u=INVIDIOUS_BASE+'/api/v1/search?'+new URLSearchParams({q,type:'video'});
+  const res=await fetch(u);
+  if(!res.ok)continue;
+  const list=await res.json();
+  if(!Array.isArray(list))continue;
+  let best=null,bestSc=-999;
+  for(const v of list.slice(0,15)){
+   if(!v||!v.videoId||!v.lengthSeconds)continue;
+   if(v.lengthSeconds<45||v.lengthSeconds>540)continue;
+   const vt=v.title||'';
+   if(_REMIX_RE.test(vt)&&!_REMIX_RE.test(tr.n))continue;
+   const hay=norm(vt+' '+(v.author||''))+' '+norm(ru2lat(vt+' '+(v.author||'')));
+   const hasArtist=hay.includes(na)||hay.includes(naLat)||(aWords.length&&aWords.some(w=>w.length>2&&hay.includes(w)));
+   if(!hasArtist)continue;
+   let sc=35;
+   if(hay.includes(nt)||hay.includes(ntLat))sc+=60;
+   else if(tWords.length){
+    const hits=tWords.filter(w=>hay.includes(w)).length;
+    if(hits===tWords.length)sc+=50;
+    else if(hits/tWords.length>=0.65)sc+=35;
+    else continue;
+   }else continue;
+   if(/official\s*audio|topic|audio/i.test(vt+' '+(v.author||'')))sc+=15;
+   if(tr.d>45){
+    const diff=Math.abs(v.lengthSeconds-tr.d);
+    if(diff<=10)sc+=30; else if(diff<=25)sc+=15; else if(diff>60)continue;
+   }
+   if(sc>bestSc){bestSc=sc;best=v}
   }
-  if(sc>bestSc){bestSc=sc;best=v}
- }
-const _INVIDIOUS_ITAG=audio.canPlayType('audio/webm; codecs="opus"')?'251':'140';
- if(best&&bestSc>=90){
-  return {url:INVIDIOUS_BASE+'/latest_version?id='+best.videoId+'&itag='+_INVIDIOUS_ITAG+'&local=true',d:best.lengthSeconds};
+  if(best&&bestSc>=75){
+   return {url:INVIDIOUS_BASE+'/latest_version?id='+best.videoId+'&itag='+_INVIDIOUS_ITAG+'&local=true',d:best.lengthSeconds};
+  }
  }
  return null;
 }
