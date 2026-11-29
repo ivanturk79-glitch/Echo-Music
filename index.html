@@ -720,7 +720,18 @@ function matchAudiusToCanonical(itTrack,audiusList){
  }
  return bestSc>=95?best:null;
 }
+const NOX_API='https://oxford-climb-deluxe-substitute.trycloudflare.com';
 const INVIDIOUS_BASE='https://yt.chocolatemoo53.com';
+async function fetchNoxServer(q,signal){
+ if(!NOX_API)return [];
+ try{
+  const res=await fetch(NOX_API+'/api/search?'+new URLSearchParams({q}),signal?{signal}:undefined);
+  if(!res.ok)return [];
+  const list=await res.json();
+  if(!Array.isArray(list))return [];
+  return list.filter(t=>t&&t.url&&t.n).map(t=>({...t,file:t.id||('nox:'+t.n),c:pickColor((t.a||'')+t.n),m:'Все',full:true}));
+ }catch(e){return []}
+}
 async function fetchInvidiousTracks(q,limit=15,signal){
  const u=INVIDIOUS_BASE+'/api/v1/search?'+new URLSearchParams({q,type:'video'});
  const res=await fetch(u,signal?{signal}:undefined);
@@ -998,21 +1009,28 @@ async function onlineSearch(q){
    const rev=words.slice().reverse().join(' ');
    if(rev!==q)queries.push(rev);
   }
-  const [itBatches,auBatches,invList]=await Promise.all([
-   Promise.all(queries.map(qv=>fetchITunes(qv,20,_sAbort.signal).catch(()=>[]))),
-   Promise.all(queries.map(qv=>fetchAudius(qv,20,_sAbort.signal).catch(()=>[]))),
-   fetchInvidiousTracks(q,15,_sAbort.signal).catch(()=>[])
+  const [noxList,itBatches,auBatches,invList]=await Promise.all([
+   fetchNoxServer(q,_sAbort.signal).catch(()=>[]),
+   Promise.all(queries.map(qv=>fetchITunes(qv,15,_sAbort.signal).catch(()=>[]))),
+   Promise.all(queries.map(qv=>fetchAudius(qv,15,_sAbort.signal).catch(()=>[]))),
+   fetchInvidiousTracks(q,10,_sAbort.signal).catch(()=>[])
   ]);
   let itList=itBatches.flat().filter(t=>wantRemix||!_REMIX_RE.test(t.n));
   let auList=auBatches.flat().filter(t=>wantRemix||!_REMIX_RE.test(t.n));
   const ytList=invList.filter(t=>wantRemix||!_REMIX_RE.test(t.n));
-  if(!itList.length&&!auList.length&&!ytList.length&&words.length>=2){
+  const srvList=noxList.filter(t=>wantRemix||!_REMIX_RE.test(t.n));
+  if(!srvList.length&&!itList.length&&!auList.length&&!ytList.length&&words.length>=2){
    const sub=await Promise.all(words.slice(0,2).map(w=>fetchITunes(ru2lat(w)!==w.toLowerCase()?ru2lat(w):w,15,_sAbort.signal).catch(()=>[])));
    itList=sub.flat().filter(t=>wantRemix||!_REMIX_RE.test(t.n));
   }
-  // Опираемся на эталонные метаданные iTunes, подставляя полные потоки с Audius/YouTube, и добавляем уникальные полные треки из YouTube
   const merged=[];
   const seenKey=new Set();
+  // 1. Полные треки с нашего Nox Android Server (YouTube Music + SoundCloud)
+  for(const st of srvList){
+   const k=norm(st.a)+'|'+norm(cleanTitle(st.n));
+   if(!seenKey.has(k)){seenKey.add(k);merged.push(st)}
+  }
+  // 2. Эталонные треки iTunes + полные потоки Audius
   for(const it of itList){
    const k=norm(it.a)+'|'+norm(cleanTitle(it.n));
    if(seenKey.has(k))continue;
@@ -1028,7 +1046,6 @@ async function onlineSearch(q){
    const k=norm(yt.a)+'|'+norm(cleanTitle(yt.n));
    if(!seenKey.has(k)){seenKey.add(k);merged.push(yt)}
   }
-  // Если ни iTunes, ни YouTube не нашли — показываем Audius
   if(!merged.length){
    for(const au of auList){
     const k=norm(au.a)+'|'+norm(au.n);
