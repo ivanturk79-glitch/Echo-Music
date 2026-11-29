@@ -365,7 +365,7 @@ async function fetchITunes(q,limit=20,signal){
   const artist=x.artistName.trim();
   const cov=x.artworkUrl100?x.artworkUrl100.replace('100x100bb','600x600bb'):'';
   return {
-   n:title,a:artist,file:'itunes:'+x.trackId,d:Math.round((x.trackTimeMillis||30000)/1000),
+   n:title,a:artist,file:'itunes:'+x.trackId,d:Math.round((x.trackTimeMillis||30000)/1000),origD:Math.round((x.trackTimeMillis||30000)/1000),
    url:x.previewUrl,cover:cov,c:pickColor(artist+title),m:'Все',src:'iTunes',full:false
   };
  });
@@ -429,8 +429,9 @@ async function fetchInvidiousStream(tr){
   }
   if(sc>bestSc){bestSc=sc;best=v}
  }
+const _INVIDIOUS_ITAG=audio.canPlayType('audio/webm; codecs="opus"')?'251':'140';
  if(best&&bestSc>=90){
-  return {url:INVIDIOUS_BASE+'/latest_version?id='+best.videoId+'&itag=140&local=true',d:best.lengthSeconds};
+  return {url:INVIDIOUS_BASE+'/latest_version?id='+best.videoId+'&itag='+_INVIDIOUS_ITAG+'&local=true',d:best.lengthSeconds};
  }
  return null;
 }
@@ -648,7 +649,16 @@ $('eqp').onclick=e=>{const b=e.target.closest('[data-pr]');if(!b)return;document
 function lk(i){if(i<0||!T[i])return;if(S.liked.has(i)){S.liked.delete(i);toast('Убрано из «Мне нравится»')}else{S.liked.add(i);toast('Добавлено в «Мне нравится»')}save();upd()}
 audio.addEventListener('play',()=>{S.play=true;if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();upd()});
 audio.addEventListener('pause',()=>{S.play=false;upd()});
-audio.addEventListener('timeupdate',bars);audio.addEventListener('loadedmetadata',bars);audio.addEventListener('ended',()=>step(1));
+let _endedGuard=-1;
+audio.addEventListener('timeupdate',()=>{
+ bars();
+ const t=S.cur>=0?T[S.cur]:null;
+ if(t&&t.full&&t.origD>45&&audio.currentTime>=t.origD+2&&_endedGuard!==S.cur){
+  _endedGuard=S.cur;
+  step(1);
+ }
+});
+audio.addEventListener('play',()=>{if(_endedGuard!==S.cur)_endedGuard=-1});audio.addEventListener('loadedmetadata',bars);audio.addEventListener('ended',()=>step(1));
 audio.addEventListener('error',()=>{S.play=false;upd();toast('Не удалось открыть аудиофайл')});
 const cv=$('bg'),cx=cv.getContext('2d');let W,H;
 const rs=()=>{W=cv.width=Math.max(200,innerWidth>>1);H=cv.height=Math.max(300,innerHeight>>1)};rs();addEventListener('resize',rs);
