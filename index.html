@@ -131,6 +131,23 @@ body.empty .emp{display:block}
 body.empty #moods,body.empty #fcov,body.empty .fl-ctl,body.empty .fl-top .bar,body.empty .next,body.empty #mini{display:none}
 .pl-remove{color:#ff8b8b;font-size:12px;width:34px;height:40px;flex:none;border-radius:12px;background:#ff777714}
 .pl-actions{display:flex;align-items:center;gap:8px}
+.art-hero{position:relative;height:210px;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.18);background:#0c0c10;margin:4px 0 16px;display:flex;align-items:flex-end}
+.art-hero img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.72)}
+.art-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 15%,rgba(11,11,14,.92) 100%)}
+.art-hero .in{position:relative;z-index:2;padding:18px;width:100%;display:flex;align-items:flex-end;gap:14px}
+.art-hero .av{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 18px rgba(255,255,255,.25);flex:none}
+.art-hero .tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.8);margin-bottom:4px}
+.art-hero h2{font-size:24px;line-height:1.1;text-shadow:0 0 20px rgba(255,255,255,.32)}
+.art-bar{display:flex;align-items:center;gap:12px;margin:0 0 18px}
+.art-bar .big{width:54px;height:54px}
+.art-bar .big svg{width:24px;height:24px}
+.rk{width:22px;text-align:center;color:var(--mu);font-size:13px;font-weight:600;flex:none}
+.albums{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin:0 -22px;padding:4px 22px 8px}
+.alb{width:132px;flex:none;text-align:left}
+.alb img,.alb .cov{width:132px;height:132px;border-radius:14px;object-fit:cover;border:1px solid var(--ln);margin-bottom:8px;display:block}
+.alb b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alb small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+.art-card-hit{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid var(--ln);margin-top:12px;text-align:left}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body data-s="flow">
@@ -921,45 +938,123 @@ async function onlineSearch(q){
   const top=merged.slice(0,25);
   await Promise.all(top.filter(t=>!t.full).slice(0,6).map(t=>resolveFullStream(t).catch(()=>{})));
   const idxs=top.map(upsertTrack);
-  r.innerHTML=idxs.length?`<div style="margin-top:14px">${idxs.map(row).join('')}</div>`:`<p class="sub" style="margin-top:28px">Ничего не нашлось по запросу «${esc(q)}».</p>`;
+  let artistHit='';
+  if(idxs.length){
+   const firstA=T[idxs[0]].a.split(/[,&]|feat/i)[0].trim();
+   if(firstA&&firstA!=='Неизвестный'){
+    const cov=T[idxs[0]].cover;
+    const av=cov?`<img src="${esc(cov)}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.5);flex:none" alt="">`:`<div class="cov" style="width:48px;height:48px;border-radius:50%;font-size:18px">${esc(firstA[0])}</div>`;
+    artistHit=`<button class="art-card-hit" data-art="${esc(firstA)}">${av}<span class="m"><b style="display:block;font-size:15px">${esc(firstA)}</b><small class="sub">Исполнитель · Открыть карточку</small></span><span class="sub">›</span></button>`;
+   }
+  }
+  r.innerHTML=idxs.length?`${artistHit}<div style="margin-top:10px">${idxs.map(row).join('')}</div>`:`<p class="sub" style="margin-top:28px">Ничего не нашлось по запросу «${esc(q)}».</p>`;
   paintCovers();loadCovers();
  }catch(e){if(e.name!=='AbortError')r.innerHTML=`<p class="sub" style="margin-top:28px">Ошибка поиска: ${esc(e.message)}</p>`}
 }
+const topRow=(i,rank)=>{const t=T[i];return `<div class="row ${i===S.cur?'on':''}"><span class="rk">${rank}</span><button class="row" style="flex:1;padding:0;min-width:0" data-play="${i}">${cover(t,null,'',i)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}</small></span></button><button class="ib ${S.liked.has(i)?'on':''}" data-like="${i}" aria-label="Нравится">${IC.heart}</button></div>`};
+let _artState={name:'',ids:[],showAll:false};
+async function openAlbumSheet(colId,title,cov,artistName){
+ $('listTitle').textContent=title||'Альбом';
+ $('listActions').innerHTML=artistName?`<button class="chip" style="padding:8px 12px;font-size:13px" data-art="${esc(artistName)}">← ${esc(artistName)}</button>`:'';
+ $('listTracks').innerHTML='<p class="sub" style="margin:14px 0">Загружаем треки альбома...</p>';
+ open('listSheet');
+ try{
+  const r=await fetch('https://itunes.apple.com/lookup?'+new URLSearchParams({id:String(colId),entity:'song',country:'RU'}));
+  const data=r.ok?await r.json():{results:[]};
+  const items=(data.results||[]).filter(x=>x.wrapperType==='track'&&x.previewUrl);
+  const albumInfo=(data.results||[]).find(x=>x.wrapperType==='collection');
+  const yr=albumInfo&&albumInfo.releaseDate?albumInfo.releaseDate.slice(0,4):'';
+  const ids=items.map(x=>{
+   const c=x.artworkUrl100?x.artworkUrl100.replace('100x100bb','600x600bb'):cov;
+   return upsertTrack({n:x.trackName,a:x.artistName,file:'itunes:'+x.trackId,d:Math.round((x.trackTimeMillis||30000)/1000),origD:Math.round((x.trackTimeMillis||30000)/1000),url:x.previewUrl,cover:c,c:pickColor(x.artistName+x.trackName),m:'Все',src:'iTunes',full:false});
+  });
+  S.queue=ids.slice();
+  const img=cov?`<img src="${esc(cov)}" style="width:92px;height:92px;border-radius:16px;object-fit:cover;border:1px solid var(--ln);flex:none" alt="">`:'';
+  let html=`<div style="display:flex;align-items:center;gap:14px;margin:6px 0 18px">${img}<div style="min-width:0;flex:1"><b style="font-size:18px;display:block">${esc(title)}</b><small class="sub">${esc(artistName)}${yr?' · '+yr:''} · ${ids.length} трек.</small></div>${ids.length?`<button class="big" style="width:48px;height:48px;color:#000" data-play="${ids[0]}" aria-label="Слушать альбом">${IC.play}</button>`:''}</div>`;
+  html+=ids.length?ids.map((id,k)=>topRow(id,k+1)).join(''):'<p class="sub">Треки альбома не найдены.</p>';
+  $('listTracks').innerHTML=html;
+  paintCovers();
+ }catch(e){$('listTracks').innerHTML='<p class="sub">Не удалось загрузить альбом.</p>'}
+}
 async function openArtistSheet(artistName){
- $('listTitle').textContent=artistName;
+ $('listTitle').textContent='Исполнитель';
  $('listActions').innerHTML='';
- $('listTracks').innerHTML='<p class="sub" style="margin:14px 0">Загружаем карточку артиста...</p>';
+ $('listTracks').innerHTML='<p class="sub" style="margin:14px 0">Загружаем профиль артиста...</p>';
  open('listSheet');
  try{
   const q=ru2lat(artistName);
-  const [uRes,aTracks,iTracks]=await Promise.all([
+  const [uRes,itSongRes,itAlbRes,auTracks]=await Promise.all([
    fetch('https://discoveryprovider.audius.co/v1/users/search?'+new URLSearchParams({query:q,app_name:'EchoMusic',limit:'3'})).then(r=>r.ok?r.json():{data:[]}).catch(()=>({data:[]})),
-   fetchAudius(q,20).catch(()=>[]),
-   fetchITunes(artistName,20).catch(()=>[])
+   fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:artistName,entity:'song',limit:'50',country:'RU'})).then(r=>r.ok?r.json():{results:[]}).catch(()=>({results:[]})),
+   fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:artistName,entity:'album',limit:'25',country:'RU'})).then(r=>r.ok?r.json():{results:[]}).catch(()=>({results:[]})),
+   fetchAudius(q,15).catch(()=>[])
   ]);
+  const na=norm(artistName),naLat=norm(q);
+  const matchA=a=>{const x=norm(a);return x.includes(na)||na.includes(x)||x.includes(naLat)||naLat.includes(x)};
+  const rawSongs=(itSongRes.results||[]).filter(x=>x&&x.previewUrl&&x.trackName&&x.artistName&&matchA(x.artistName)&&!_REMIX_RE.test(x.trackName));
+  const artistId=rawSongs[0]&&rawSongs[0].artistId;
+  let albums=(itAlbRes.results||[]).filter(x=>x&&x.collectionId&&x.collectionName&&matchA(x.artistName));
+  if(artistId){
+   const lkp=await fetch('https://itunes.apple.com/lookup?'+new URLSearchParams({id:String(artistId),entity:'album',limit:'25',country:'RU'})).then(r=>r.ok?r.json():{results:[]}).catch(()=>({results:[]}));
+   const lkpAlbs=(lkp.results||[]).filter(x=>x.wrapperType==='collection'&&x.collectionId);
+   if(lkpAlbs.length)albums=lkpAlbs;
+  }
+  albums.sort((a,b)=>String(b.releaseDate||'').localeCompare(String(a.releaseDate||'')));
+  const seenAlb=new Set();
+  albums=albums.filter(a=>{const k=norm(a.collectionName);if(seenAlb.has(k))return false;seenAlb.add(k);return true}).slice(0,15);
   const user=(uRes.data||[])[0];
-  const pp=(user&&user.profile_picture)||{};
+  const pp=(user&&user.profile_picture)||{},cp=(user&&user.cover_photo)||{};
   let avatar=pp['480x480']||pp['150x150']||'';
-  const all=[...aTracks,...iTracks].filter(t=>!_REMIX_RE.test(t.n));
-  if(!avatar){const withCov=all.find(t=>t.cover);if(withCov)avatar=withCov.cover}
-  const na=norm(artistName);
-  const solo=[],feats=[];
-  const seen=new Set();
+  let banner=cp['2000x']||cp['640x']||'';
+  const iTracks=rawSongs.map(x=>({
+   n:x.trackName.trim(),a:x.artistName.trim(),file:'itunes:'+x.trackId,
+   d:Math.round((x.trackTimeMillis||30000)/1000),origD:Math.round((x.trackTimeMillis||30000)/1000),
+   url:x.previewUrl,cover:x.artworkUrl100?x.artworkUrl100.replace('100x100bb','600x600bb'):'',
+   c:pickColor(x.artistName+x.trackName),m:'Все',src:'iTunes',full:false
+  }));
+  const all=[...iTracks,...auTracks.filter(t=>matchA(t.a)&&!_REMIX_RE.test(t.n))];
+  if(!avatar){const w=all.find(t=>t.cover);if(w)avatar=w.cover}
+  if(!banner)banner=avatar;
+  const solo=[],feats=[],seen=new Set();
   all.forEach(t=>{
-   const k=norm(t.n);if(seen.has(k))return;
-   if(!norm(t.a).includes(na)&&!norm(t.n).includes(na))return;
+   const k=norm(cleanTitle(t.n));if(seen.has(k))return;
    seen.add(k);
    const idx=upsertTrack(t);
    if(_FEAT_RE.test(t.n)||_FEAT_RE.test(t.a))feats.push(idx);else solo.push(idx);
   });
-  S.queue=[...solo,...feats];
-  const avHtml=avatar?`<img src="${esc(avatar)}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;flex-shrink:0" alt="">`:`<div class="cov" style="width:72px;height:72px;border-radius:50%;font-size:24px">${esc(artistName[0]||'?')}</div>`;
-  let html=`<div style="display:flex;align-items:center;gap:14px;margin:8px 0 18px">${avHtml}<div><b style="font-size:18px;display:block">${esc(artistName)}</b><small class="sub">${solo.length} треков · ${feats.length} фитов</small></div></div>`;
-  if(solo.length)html+=`<div class="sec"><h2>Треки</h2></div>`+solo.map(row).join('');
-  if(feats.length)html+=`<div class="sec"><h2>Фиты</h2></div>`+feats.map(row).join('');
-  if(!solo.length&&!feats.length)html+='<p class="sub">Треки артиста пока не найдены.</p>';
-  $('listTracks').innerHTML=html;
-  paintCovers();
+  const topIds=[...solo,...feats];
+  _artState={name:artistName,ids:topIds,showAll:false};
+  S.queue=topIds.slice();
+  const renderArtistView=()=>{
+   const topShow=_artState.showAll?topIds:topIds.slice(0,5);
+   const heroBg=banner?`<img class="bg" src="${esc(banner)}" alt="">`:'';
+   const heroAv=avatar?`<img class="av" src="${esc(avatar)}" alt="">`:'';
+   let html=`
+    <div class="art-hero">${heroBg}<div class="in">${heroAv}<div style="min-width:0"><div class="tag">● Исполнитель</div><h2>${esc(artistName)}</h2><small class="sub">${topIds.length} треков · ${albums.length} релизов</small></div></div></div>
+    <div class="art-bar">
+     ${topIds.length?`<button class="big" style="color:#000" data-art-play aria-label="Слушать">${IC.play}</button><button class="chip" data-art-shuf style="display:inline-flex;align-items:center;gap:6px">${IC.shuffle}Перемешать</button>`:''}
+    </div>`;
+   if(topIds.length){
+    html+=`<div class="sec" style="margin-top:8px"><h2>Популярные треки</h2></div>`+topShow.map((id,k)=>topRow(id,k+1)).join('');
+    if(topIds.length>5)html+=`<button class="link" style="margin:10px 0 4px" data-art-more>${_artState.showAll?'Свернуть':'Показать все ('+topIds.length+')'}</button>`;
+   }
+   if(albums.length){
+    html+=`<div class="sec"><h2>Альбомы и релизы</h2></div><div class="albums">`+albums.map(al=>{
+     const ac=al.artworkUrl100?al.artworkUrl100.replace('100x100bb','600x600bb'):'';
+     const yr=al.releaseDate?al.releaseDate.slice(0,4):'';
+     const kind=(al.trackCount||0)<=3?'Сингл':'Альбом';
+     return `<button class="alb" data-album-id="${al.collectionId}" data-album-name="${esc(al.collectionName)}" data-album-cov="${esc(ac)}" data-album-art="${esc(artistName)}">${ac?`<img src="${esc(ac)}" loading="lazy" alt="">`:`<div class="cov">${esc(al.collectionName[0]||'?')}</div>`}<b>${esc(al.collectionName)}</b><small>${yr?yr+' · ':''}${kind}</small></button>`;
+    }).join('')+`</div>`;
+   }
+   if(feats.length){
+    html+=`<div class="sec"><h2>Фиты и совместные</h2></div>`+feats.slice(0,10).map(row).join('');
+   }
+   if(!topIds.length&&!albums.length)html+='<p class="sub">Треки артиста пока не найдены.</p>';
+   $('listTracks').innerHTML=html;
+   paintCovers();
+  };
+  _artState.render=renderArtistView;
+  renderArtistView();
  }catch(e){$('listTracks').innerHTML='<p class="sub">Не удалось загрузить карточку артиста.</p>'}
 }
 function search(){
@@ -1012,6 +1107,10 @@ document.addEventListener('click',e=>{
  if(b=g('[data-like]'))return lk(+b.dataset.like);
  if(b=g('[data-q]')){$('q').value=b.dataset.q;search();return}
  if(b=g('[data-art]')){openArtistSheet(b.dataset.art);return}
+ if(b=g('[data-album-id]')){openAlbumSheet(b.dataset.albumId,b.dataset.albumName,b.dataset.albumCov,b.dataset.albumArt);return}
+ if(g('[data-art-play]')){if(_artState.ids.length){S.playSource='artist';S.queue=_artState.ids.slice();go(_artState.ids[0],true);shut('listSheet')}return}
+ if(g('[data-art-shuf]')){if(_artState.ids.length){const sh=_artState.ids.slice().sort(()=>Math.random()-0.5);S.playSource='artist';S.mode='shuffle';S.queue=sh;go(sh[0],true);shut('listSheet');toast('Перемешано')}return}
+ if(g('[data-art-more]')){_artState.showAll=!_artState.showAll;if(_artState.render)_artState.render();return}
  if(g('#fart,#pa')){if(S.cur>=0&&T[S.cur]){openArtistSheet(T[S.cur].a);return}}
  if(b=g('[data-pl]')){const p=S.pls[+b.dataset.pl];if(!p)return;openTrackList(p.n,p.ids,'playlist',+b.dataset.pl);return}
  if(b=g('[data-add-to-pl]')){const k=+b.dataset.addToPl,p=S.pls[k];if(!p)return;$('listTracks').innerHTML='<p class="sub" style="margin:12px 0">Выберите песни, которые добавить:</p>'+T.map((t,i)=>`<button class="row" data-add-song="${i}" style="width:100%;text-align:left">${cover(t)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}</small></span>${p.ids.includes(i)?'✓':''}</button>`).join('');return}
