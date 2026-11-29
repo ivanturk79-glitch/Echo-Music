@@ -173,7 +173,7 @@ body.empty #moods,body.empty #fcov,body.empty .fl-ctl,body.empty .fl-top .bar,bo
  <div class="cov" id="pcov"></div>
  <div id="trackSwipe" style="width:100%;touch-action:pan-y"><h1 id="pt"></h1><span class="sub" id="pa"></span></div>
  <div style="width:100%;max-width:340px;margin-top:26px"><div class="seek" id="pbar" role="slider" tabindex="0" aria-label="Перемотка"><div class="bar"><i id="pbi"></i></div></div><div class="tm"><span id="pc">0:00</span><span id="pd">0:00</span></div></div>
- <div class="ctl"><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="pplay" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div><div style="display:flex;gap:24px;margin-top:16px"><button class="ib t10" data-act="back10" aria-label="Назад на 10 секунд">−10 сек</button><button class="ib t10" data-act="fwd10" aria-label="Вперёд на 10 секунд">+10 сек</button></div>
+ <div class="ctl"><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="pplay" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div><div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:260px;margin-top:16px"><button class="ib" id="modeBtn" data-act="mode" aria-label="Режим воспроизведения"></button><button class="ib" data-act="addcur" aria-label="Добавить в плейлист"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" data-act="queue" aria-label="Очередь воспроизведения"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button></div>
 </div></div>
 
 <div class="sheet" id="listSheet"><div class="dim" data-act="closelist"></div><div class="pn"><div class="hd"><h1 id="listTitle">Треки</h1><div class="pl-actions"><div id="listActions"></div><button class="ib" data-act="closelist" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div><div id="listTracks"></div></div></div>
@@ -192,6 +192,9 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const IC={
  play:'<svg class="f" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.500z"/></svg>',
  pause:'<svg class="f" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+ repeatAll:'<svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
+ repeatOne:'<svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><path d="M11.5 10l1.5-1v6"/></svg>',
+ shuffle:'<svg viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>',
  next:'<svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
  prev:'<svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
  heart:'<svg class="h" viewBox="0 0 24 24"><path d="M12 20.500s-8-5-8-10.500A4.500 4.500 0 0 1 12 7.200 4.500 4.500 0 0 1 20 10c0 5.500-8 10.500-8 10.500z"/></svg>',
@@ -204,7 +207,7 @@ const audio=document.createElement('audio');
 audio.id='audio'; audio.preload='metadata'; audio.style.display='none';
 document.body.appendChild(audio);
 const T=[];
-const S={cur:-1,play:false,t:0,mood:'Все',liked:new Set(),rec:[],hist:[],pls:[],tab:'flow',queue:[],drag:false,sw:false,all:false};
+const S={cur:-1,play:false,t:0,mood:'Все',liked:new Set(),rec:[],hist:[],pls:[],tab:'flow',queue:[],drag:false,sw:false,all:false,mode:'repeat-all',playSource:''};
 const STORE='echo-player-v1';
 const fmt=s=>{if(!Number.isFinite(s)||s<0)return '0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
 const translitMap={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'i','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
@@ -337,7 +340,17 @@ async function go(i,autoplay=true){
  cacheAudioUrl(T[i].url);
  prefetchNext(i);
 }
-function step(d){const q=queue();if(!q.length)return;let p=q.indexOf(S.cur);if(p<0)p=0;go(q[(p+d+q.length)%q.length],true)}
+function step(d,auto=false){
+ const q=queue();if(!q.length)return;
+ if(auto&&S.mode==='repeat-one'&&S.cur>=0){audio.currentTime=0;audio.play().catch(()=>{});return}
+ if(S.mode==='shuffle'&&q.length>1){
+  const pool=q.filter(x=>x!==S.cur);
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  go(pick,true);return;
+ }
+ let p=q.indexOf(S.cur);if(p<0)p=0;
+ go(q[(p+d+q.length)%q.length],true);
+}
 function togglePlay(){
  if(S.cur<0){if(T.length)go(0,true);return}
  // Дополнительная страховка на случай, если WebView сбросил источник audio.
@@ -353,6 +366,11 @@ function upd(){
  $('ftitle').textContent=$('mt').textContent=$('pt').textContent=t.n;$('fart').textContent=$('ma').textContent=$('pa').textContent=t.a;
  $('fplay').innerHTML=$('pplay').innerHTML=playing?IC.pause:IC.play;$('mplay').innerHTML=playing?IC.pause:IC.play;
  [$('flike'),$('plike')].forEach(b=>{b.innerHTML=IC.heart;b.classList.toggle('on',lkd)});
+ const mb=$('modeBtn');
+ if(mb){
+  mb.innerHTML=S.mode==='repeat-one'?IC.repeatOne:(S.mode==='shuffle'?IC.shuffle:IC.repeatAll);
+  mb.classList.toggle('on',S.mode!=='repeat-all');
+ }
  const q=queue(),p=q.indexOf(S.cur),n=q[(p+1+q.length)%q.length];$('fnext').textContent=n===undefined||n===S.cur?'':('Дальше: '+T[n].n+' — '+T[n].a);
  setColors();bars();renderLists();
 }
@@ -364,11 +382,42 @@ function renderLists(){
  if(!T.length){renderEmpty();return}
  const L=[...S.liked].reverse(),n=L.length,sh=S.all?L:L.slice(0,5);
  $('liked').innerHTML=(n?sh.map(row).join(''):'<p class="sub">Пока пусто. Нажмите сердце у любого трека.</p>')+(n>5?`<button class="link" style="margin:8px 0" data-act="all">${S.all?'Свернуть':'Показать все ('+n+')'}</button>`:'');
- const playAll=document.querySelector('[data-act=playlike]');if(playAll)playAll.innerHTML=IC.play;
+ const playAll=document.querySelector('[data-act=playlike]');
+ if(playAll){
+  const isLikedPlaying=S.playSource==='liked'&&S.liked.has(S.cur)&&!audio.paused&&!audio.ended;
+  playAll.innerHTML=isLikedPlaying?IC.pause:IC.play;
+ }
  $('lcount').textContent=n+' '+(n%10===1&&n%100!==11?'трек':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'трека':'треков');
  $('pls').innerHTML=S.pls.map((p,k)=>{const ti=p.ids[0],t=T[ti]||{c:['#3a3a48','#1a1a22'],n:p.n};return `<button class="pc" data-pl="${k}">${cover(t,null,'',T[ti]?ti:-1).replace('class="cov "','class="cov "').replace('style="','style="width:34px;height:34px;border-radius:10px;font-size:13px;')}<span><b>${esc(p.n)}</b><br><small class="sub">${p.ids.length} трек.</small></span></button>`}).join('')+`<button class="pc new" data-act="newpl">${IC.plus}Создать</button>`;
  const ars={};L.forEach(i=>{const t=T[i];if(t)(ars[t.a]=ars[t.a]||{t,i,k:0}).k++});
  $('ars').innerHTML=Object.entries(ars).sort((a,b)=>b[1].k-a[1].k).map(([n,o])=>`<button class="ar" data-art="${esc(n)}">${cover(o.t,null,'',o.i)}<b>${esc(n)}</b><small class="sub">${o.k} ${o.k>1?'треков':'трек'}</small></button>`).join('')||'<p class="sub">Поставьте лайк нескольким песням — здесь появятся ваши любимые исполнители.</p>';
+}
+function openQueueSheet(){
+ const q=queue();
+ let p=q.indexOf(S.cur);
+ const upcoming=[];
+ if(q.length){
+  const start=p>=0?p+1:0;
+  for(let k=0;k<Math.min(10,q.length);k++){
+   const pos=(start+k)%q.length;
+   const tid=q[pos];
+   if(tid!==S.cur&&T[tid])upcoming.push({pos,tid});
+  }
+ }
+ $('listTitle').textContent='Очередь';
+ $('listActions').innerHTML='';
+ $('listTracks').innerHTML=upcoming.length?upcoming.map(({pos,tid})=>{
+  const t=T[tid];
+  return `<div class="row"><button class="row" style="flex:1;padding:0;min-width:0" data-play="${tid}">${cover(t,null,'',tid)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}</small></span></button><button class="pl-remove" data-q-remove="${tid}" aria-label="Удалить из очереди" title="Удалить из очереди">✕</button></div>`;
+ }).join(''):'<p class="sub">Следующих треков в очереди нет.</p>';
+ open('listSheet');
+}
+function openAddToPlaylistSheet(){
+ if(S.cur<0||!T[S.cur]){toast('Сначала выберите трек');return}
+ $('listTitle').textContent='Добавить в плейлист';
+ $('listActions').innerHTML='';
+ $('listTracks').innerHTML=(S.pls.length?S.pls.map((p,k)=>`<button class="row" data-pick-pl="${k}" style="width:100%;text-align:left">${cover(T[p.ids[0]]||T[S.cur])}<span class="m"><b>${esc(p.n)}</b><small>${p.ids.length} трек.</small></span>${p.ids.includes(S.cur)?'✓':''}</button>`).join(''):'<p class="sub" style="margin:12px 0">Плейлистов пока нет. Создайте первый во вкладке «Коллекция».</p>');
+ open('listSheet');
 }
 let activePlaylistIndex=-1;
 function openTrackList(title,ids,kind,plIndex=-1){
@@ -693,7 +742,22 @@ document.addEventListener('click',e=>{
   if(!confirm('Удалить плейлист «'+p.n+'»?'))return;
   S.pls.splice(k,1);save();renderLists();shut('listSheet');activePlaylistIndex=-1;toast('Плейлист удалён');return;
  }
- if(b=g('[data-play]')){go(+b.dataset.play,true);shut('listSheet');return}
+ if(b=g('[data-play]')){S.playSource=b.closest('#liked')||( $('listTitle').textContent==='Мне нравится' )?'liked':'other';go(+b.dataset.play,true);shut('listSheet');return}
+ if(b=g('[data-q-remove]')){
+  const tid=+b.dataset.qRemove;
+  if(!S.queue.length)S.queue=T.map((_,i)=>i);
+  S.queue=S.queue.filter(x=>x!==tid);
+  upd();openQueueSheet();toast('Удалено из очереди');return;
+ }
+ if(b=g('[data-pick-pl]')){
+  const k=+b.dataset.pickPl,p=S.pls[k];
+  if(p&&S.cur>=0){
+   if(!p.ids.includes(S.cur)){p.ids.push(S.cur);save();renderLists();toast('Добавлено в «'+p.n+'»')}
+   else toast('Трек уже в плейлисте «'+p.n+'»');
+   shut('listSheet');
+  }
+  return;
+ }
  if(g('[data-open-liked]')&&!g('[data-act]')){openTrackList('Мне нравится',[...S.liked].reverse(),'liked');return}
  if(b=g('[data-like]'))return lk(+b.dataset.like);
  if(b=g('[data-q]')){$('q').value=b.dataset.q;search();return}
@@ -704,7 +768,23 @@ document.addEventListener('click',e=>{
  if(b=g('[data-add-song]')){const p=S.pls[activePlaylistIndex],i=+b.dataset.addSong;if(p&&!p.ids.includes(i)){p.ids.push(i);save();toast('Добавлено в плейлист');openTrackList(p.n,p.ids,'playlist',activePlaylistIndex)}else if(p)toast('Эта песня уже в плейлисте');return}
  if(b=g('[data-act]')){switch(b.dataset.act){
   case'toggle':return togglePlay();case'next':return step(1);case'prev':return step(-1);case'like':return lk(S.cur);
-  case'playlike':{const ids=[...S.liked].reverse();const f=ids[0];if(f!==undefined){S.queue=ids;go(f,true)}else toast('Список избранного пуст');return}
+  case'playlike':{
+   const ids=[...S.liked].reverse();
+   if(!ids.length){toast('Список избранного пуст');return}
+   if(S.playSource==='liked'&&S.liked.has(S.cur)){
+    if(audio.paused)audio.play().catch(()=>{});else audio.pause();
+    return;
+   }
+   S.playSource='liked';S.queue=ids;go(ids[0],true);return;
+  }
+  case'mode':{
+   const modes=['repeat-all','repeat-one','shuffle'];
+   const labels={'repeat-all':'Повтор плейлиста','repeat-one':'Повтор трека','shuffle':'Случайный порядок'};
+   S.mode=modes[(modes.indexOf(S.mode)+1)%modes.length];
+   upd();toast(labels[S.mode]);return;
+  }
+  case'addcur':return openAddToPlaylistSheet();
+  case'queue':return openQueueSheet();
   case'closepl':return shut('pl');case'closelist':return shut('listSheet');case'set':return open('set');case'close':return shut('set');
   case'back10':audio.currentTime=Math.max(0,(audio.currentTime||0)-10);return bars();case'fwd10':audio.currentTime=Math.min(audio.duration||0,(audio.currentTime||0)+10);return bars();
   case'all':S.all=!S.all;return renderLists();case'clr':S.rec=[];save();return search();
@@ -733,10 +813,10 @@ audio.addEventListener('timeupdate',()=>{
  const t=S.cur>=0?T[S.cur]:null;
  if(t&&t.full&&t.origD>45&&audio.currentTime>=t.origD+2&&_endedGuard!==S.cur){
   _endedGuard=S.cur;
-  step(1);
+  step(1,true);
  }
 });
-audio.addEventListener('play',()=>{if(_endedGuard!==S.cur)_endedGuard=-1});audio.addEventListener('loadedmetadata',bars);audio.addEventListener('ended',()=>step(1));
+audio.addEventListener('play',()=>{if(_endedGuard!==S.cur)_endedGuard=-1});audio.addEventListener('loadedmetadata',bars);audio.addEventListener('ended',()=>step(1,true));
 audio.addEventListener('error',()=>{S.play=false;upd();toast('Не удалось открыть аудиофайл')});
 const cv=$('bg'),cx=cv.getContext('2d');let W,H;
 const rs=()=>{W=cv.width=Math.max(200,innerWidth>>1);H=cv.height=Math.max(300,innerHeight>>1)};rs();addEventListener('resize',rs);
