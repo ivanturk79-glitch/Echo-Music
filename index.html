@@ -485,12 +485,17 @@ function preprocessImageForOcr(file){
  return new Promise((resolve,reject)=>{
   const img=new Image();
   img.onload=()=>{
-   const scale=img.width<900?2:1.5;
+   // Обрезаем обложки слева (~18%), кнопки справа (~16%), статус-бар сверху (~8%) и навигацию снизу (~10%)
+   const sx=Math.round(img.width*0.17);
+   const sy=Math.round(img.height*0.08);
+   const sw=Math.round(img.width*0.67);
+   const sh=Math.round(img.height*0.82);
+   const scale=sw<700?2.2:1.6;
    const c=document.createElement('canvas');
-   c.width=Math.round(img.width*scale);
-   c.height=Math.round(img.height*scale);
+   c.width=Math.round(sw*scale);
+   c.height=Math.round(sh*scale);
    const ctx=c.getContext('2d');
-   ctx.drawImage(img,0,0,c.width,c.height);
+   ctx.drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);
    const im=ctx.getImageData(0,0,c.width,c.height),d=im.data;
    let sum=0;
    for(let i=0;i<d.length;i+=16)sum+=(d[i]+d[i+1]+d[i+2])/3;
@@ -498,7 +503,8 @@ function preprocessImageForOcr(file){
    for(let i=0;i<d.length;i+=4){
     let g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
     if(isDark)g=255-g;
-    g=g<155?Math.max(0,g*0.6):Math.min(255,g*1.15);
+    // Чёткий контраст (бинаризация для текста)
+    g=g<165?0:255;
     d[i]=d[i+1]=d[i+2]=g;
    }
    ctx.putImageData(im,0,0);
@@ -674,7 +680,7 @@ async function fetchAudius(q,limit=20,signal){
  });
 }
 async function fetchITunes(q,limit=20,signal){
- const u='https://itunes.apple.com/search?'+new URLSearchParams({term:q,entity:'song',limit:String(limit),country:'RU'});
+ const u='https://itunes.apple.com/search?'+new URLSearchParams({term:q,entity:'song',limit:String(limit),country:'KZ'});
  const res=await fetch(u,signal?{signal}:undefined);
  if(!res.ok)return [];
  const data=await res.json();
@@ -715,6 +721,34 @@ function matchAudiusToCanonical(itTrack,audiusList){
  return bestSc>=95?best:null;
 }
 const INVIDIOUS_BASE='https://yt.chocolatemoo53.com';
+async function fetchInvidiousTracks(q,limit=12,signal){
+ const u=INVIDIOUS_BASE+'/api/v1/search?'+new URLSearchParams({q:q+' audio',type:'video'});
+ const res=await fetch(u,signal?{signal}:undefined);
+ if(!res.ok)return [];
+ const list=await res.json();
+ if(!Array.isArray(list))return [];
+ const itag=audio.canPlayType('audio/webm; codecs="opus"')?'251':'140';
+ const out=[];
+ for(const v of list){
+  if(!v||!v.videoId||!v.lengthSeconds)continue;
+  if(v.lengthSeconds<50||v.lengthSeconds>540)continue;
+  const rawT=(v.title||'').replace(/\s*[\(\[](?:official\s*(?:music\s*)?(?:video|audio|lyric(?:s)?)|audio|lyrics?|текст\s*песни|клип|премьера|hd|4k)[^\)\]]*[\)\]]/gi,'').trim();
+  if(!rawT)continue;
+  let artist=(v.author||'').replace(/\s*-\s*Topic$/i,'').trim()||'Неизвестный';
+  let title=rawT;
+  const sp=rawT.split(/\s+[-–—]\s+/);
+  if(sp.length>=2){artist=sp[0].trim();title=sp.slice(1).join(' - ').trim()}
+  const thumbs=v.videoThumbnails||[];
+  const cov=(thumbs.find(x=>x.quality==='high'||x.quality==='medium')||thumbs[0]||{}).url||'';
+  out.push({
+   n:title,a:artist,file:'inv:'+v.videoId,d:v.lengthSeconds,origD:v.lengthSeconds,
+   url:INVIDIOUS_BASE+'/latest_version?id='+v.videoId+'&itag='+itag+'&local=true',
+   cover:cov,c:pickColor(artist+title),m:'Все',src:'YouTube',full:true
+  });
+  if(out.length>=limit)break;
+ }
+ return out;
+}
 async function fetchInvidiousStream(tr){
  const aMain=tr.a.split(/[,&]|feat/i)[0].trim();
  const tClean=cleanTitle(tr.n);
@@ -960,17 +994,19 @@ async function onlineSearch(q){
    const rev=words.slice().reverse().join(' ');
    if(rev!==q)queries.push(rev);
   }
-  const [itBatches,auBatches]=await Promise.all([
+  const [itBatches,auBatches,invList]=await Promise.all([
    Promise.all(queries.map(qv=>fetchITunes(qv,20,_sAbort.signal).catch(()=>[]))),
-   Promise.all(queries.map(qv=>fetchAudius(qv,25,_sAbort.signal).catch(()=>[])))
+   Promise.all(queries.map(qv=>fetchAudius(qv,20,_sAbort.signal).catch(()=>[]))),
+   fetchInvidiousTracks(q,15,_sAbort.signal).catch(()=>[])
   ]);
   let itList=itBatches.flat().filter(t=>wantRemix||!_REMIX_RE.test(t.n));
   let auList=auBatches.flat().filter(t=>wantRemix||!_REMIX_RE.test(t.n));
-  if(!itList.length&&!auList.length&&words.length>=2){
+  const ytList=invList.filter(t=>wantRemix||!_REMIX_RE.test(t.n));
+  if(!itList.length&&!auList.length&&!ytList.length&&words.length>=2){
    const sub=await Promise.all(words.slice(0,2).map(w=>fetchITunes(ru2lat(w)!==w.toLowerCase()?ru2lat(w):w,15,_sAbort.signal).catch(()=>[])));
    itList=sub.flat().filter(t=>wantRemix||!_REMIX_RE.test(t.n));
   }
-  // Опираемся на эталонные метаданные iTunes, подставляя полные аудиопотоки с Audius при совпадении
+  // Опираемся на эталонные метаданные iTunes, подставляя полные потоки с Audius/YouTube, и добавляем уникальные полные треки из YouTube
   const merged=[];
   const seenKey=new Set();
   for(const it of itList){
@@ -984,7 +1020,11 @@ async function onlineSearch(q){
     merged.push(it);
    }
   }
-  // Если iTunes ничего не нашёл, показываем отфильтрованные треки Audius
+  for(const yt of ytList){
+   const k=norm(yt.a)+'|'+norm(cleanTitle(yt.n));
+   if(!seenKey.has(k)){seenKey.add(k);merged.push(yt)}
+  }
+  // Если ни iTunes, ни YouTube не нашли — показываем Audius
   if(!merged.length){
    for(const au of auList){
     const k=norm(au.a)+'|'+norm(au.n);
