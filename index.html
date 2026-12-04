@@ -534,14 +534,35 @@ function renderLists(){
  const ars={};L.forEach(i=>{const t=T[i];if(t)(ars[t.a]=ars[t.a]||{t,i,k:0}).k++});
  $('ars').innerHTML=Object.entries(ars).sort((a,b)=>b[1].k-a[1].k).map(([n,o])=>`<button class="ar" data-art="${esc(n)}">${cover(o.t,null,'',o.i)}<b>${esc(n)}</b><small class="sub">${o.k} ${o.k>1?'треков':'трек'}</small></button>`).join('')||'<p class="sub">Поставьте лайк нескольким песням — здесь появятся ваши любимые исполнители.</p>';
 }
+const IMP_HINTS={
+ yandex:{
+  ph:'https://music.yandex.ru/users/.../playlists/... или /playlists/lk....',
+  html:'<b>Нюансы импорта из Яндекс.Музыки:</b><br>• Плейлист или альбом должен быть <b>публичным по ссылке</b> (⋯ → Поделиться → Копировать ссылку).<br>• Приватные плейлисты и «Мне нравится» по одной ссылке недоступны — их можно перенести скриншотами ниже.<br>• Название плейлиста подтянется автоматически.'
+ },
+ spotify:{
+  ph:'https://open.spotify.com/playlist/... или /album/...',
+  html:'<b>Нюансы импорта из Spotify:</b><br>• Плейлист или альбом должен быть <b>публичным</b> (Поделиться → Копировать ссылку).<br>• Без входа в аккаунт переносятся <b>первые 100 треков</b> плейлиста.<br>• Название плейлиста подтянется автоматически.'
+ },
+ other:{
+  ph:'Ссылка (YouTube / Audius) или список треков (Артист - Название)',
+  html:'<b>Перенос текстом, ссылкой или скриншотами:</b><br>• Вставьте ссылку YouTube/Audius, список треков по одному на строке или выберите скриншоты плейлиста ниже.'
+ }
+};
+function selectImportSource(src){
+ const h=IMP_HINTS[src]||IMP_HINTS.yandex;
+ document.querySelectorAll('[data-imp-src]').forEach(x=>x.classList.toggle('on',x.dataset.impSrc===src));
+ const hb=$('impHint');if(hb)hb.innerHTML=h.html;
+ const ta=$('impSrc');if(ta)ta.placeholder=h.ph;
+}
 function openImportPlaylistSheet(){
  $('listTitle').textContent='Перенос плейлиста';
  $('listActions').innerHTML='';
  $('listTracks').innerHTML=`
-  <p class="sub" style="margin:6px 0 14px">Вставьте ссылку (YouTube / Audius), список песен текстом или <b>прикрепите скриншоты</b> плейлиста из Яндекс.Музыки / Spotify.</p>
+  <div class="chips" style="margin:4px 0 12px"><button class="chip on" data-imp-src="yandex">Яндекс.Музыка</button><button class="chip" data-imp-src="spotify">Spotify</button><button class="chip" data-imp-src="other">Текст / Скрины</button></div>
+  <div id="impHint" class="sub" style="margin:0 0 12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--ln);line-height:1.45;font-size:13px">${IMP_HINTS.yandex.html}</div>
   <div class="ni" style="flex-direction:column;gap:10px">
-   <input id="impName" placeholder="Название нового плейлиста" maxlength="40">
-   <textarea id="impSrc" rows="4" placeholder="Ссылка на плейлист или список треков (Артист - Название)" style="width:100%;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;color:var(--tx);font:inherit;resize:vertical"></textarea>
+   <input id="impName" placeholder="Название плейлиста (необязательно)" maxlength="40">
+   <textarea id="impSrc" rows="4" placeholder="${IMP_HINTS.yandex.ph}" style="width:100%;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;color:var(--tx);font:inherit;resize:vertical"></textarea>
    <label class="chip" style="text-align:center;cursor:pointer;display:block">📷 Выбрать скриншоты плейлиста<input id="impFiles" type="file" accept="image/*" multiple style="display:none"></label>
    <button class="wide" data-act="doimport">Перенести треки</button>
   </div>
@@ -634,15 +655,27 @@ async function runOcrFromFiles(files){
  }catch(e){st.textContent='Ошибка распознавания: '+e.message}
 }
 async function runImportPlaylist(){
- const name=($('impName').value||'').trim()||'Импорт';
+ let name=($('impName').value||'').trim();
  const raw=($('impSrc').value||'').trim();
  const st=$('impStatus');
  if(!raw){toast('Вставьте ссылку или список треков');return}
  st.textContent='Читаем плейлист...';
  let queries=[];
  try{
+  const isYandex=/music\.yandex\./i.test(raw);
+  const isSpotify=/(?:open\.)?spotify\.(?:com|link)/i.test(raw);
   const ytMatch=raw.match(/[?&]list=([a-zA-Z0-9_-]+)/);
-  if(ytMatch){
+  if(isYandex||isSpotify){
+   if(!NOX_API)throw new Error('Сервер Nox сейчас недоступен для импорта по ссылке.');
+   const urlMatch=raw.match(/https?:\/\/\S+/i);
+   const targetUrl=urlMatch?urlMatch[0]:raw;
+   st.textContent=isYandex?'Загружаем плейлист из Яндекс.Музыки...':'Загружаем плейлист из Spotify...';
+   const r=await fetch(NOX_API+'/api/import_playlist?'+new URLSearchParams({url:targetUrl}));
+   const data=await r.json().catch(()=>({}));
+   if(!r.ok||!data.ok)throw new Error(data.error||'Не удалось загрузить плейлист');
+   if(!name&&data.title)name=String(data.title).slice(0,40);
+   queries=(data.tracks||[]).map(t=>`${t.a||''} ${t.n||''}`.trim()).filter(Boolean);
+  }else if(ytMatch){
    const r=await fetch(INVIDIOUS_BASE+'/api/v1/playlists/'+encodeURIComponent(ytMatch[1]));
    if(!r.ok)throw new Error('Не удалось загрузить плейлист YouTube');
    const data=await r.json();
@@ -659,29 +692,36 @@ async function runImportPlaylist(){
     }
    }
   }else if(/^https?:\/\//i.test(raw)){
-   throw new Error('Этот сервис блокирует прямой доступ из браузера (CORS). Скопируйте названия треков списком — по одному на строке!');
+   throw new Error('Поддерживаются ссылки Яндекс.Музыки, Spotify, YouTube и Audius. Для других сервисов вставьте названия треков списком!');
   }else{
    queries=raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   }
   if(!queries.length)throw new Error('Треки не найдены');
+  if(!name)name='Импорт';
   const ids=[];
-  const total=Math.min(queries.length,40);
-  for(let k=0;k<total;k++){
-   st.textContent=`Переносим трек ${k+1} из ${total}...`;
-   const q=queries[k];
+  const total=Math.min(queries.length,100);
+  const findOne=async(q)=>{
+   if(NOX_API){
+    const nh=await fetchNoxServer(q).catch(()=>[]);
+    if(nh&&nh[0])return nh[0];
+   }
    const qLat=ru2lat(q);
    const it=await fetchITunes(qLat!==q.toLowerCase()?qLat:q,3).catch(()=>[]);
-   let tr=it[0];
-   if(!tr){
-    const au=await fetchAudius(qLat,3).catch(()=>[]);
-    tr=au[0];
-   }
-   if(tr){ids.push(upsertTrack(tr))}
+   if(it[0])return it[0];
+   const au=await fetchAudius(qLat,3).catch(()=>[]);
+   return au[0]||null;
+  };
+  for(let k=0;k<total;k+=4){
+   st.textContent=`Находим треки: ${Math.min(k+4,total)} из ${total}...`;
+   const batch=queries.slice(k,Math.min(k+4,total));
+   const found=await Promise.all(batch.map(q=>findOne(q).catch(()=>null)));
+   found.forEach(tr=>{if(tr){const id=upsertTrack(tr);if(!ids.includes(id))ids.push(id)}});
   }
-  if(!ids.length)throw new Error('Не удалось распознать ни одного трека');
+  if(!ids.length)throw new Error('Не удалось найти ни одного трека');
   S.pls.push({n:name,ids});
+  const newIdx=S.pls.length-1;
   save();renderLists();paintCovers();
-  shut('listSheet');
+  openTrackList(name,ids,'playlist',newIdx);
   toast(`Готово! Перенесено треков: ${ids.length}`);
  }catch(e){st.textContent=e.message}
 }
@@ -1399,6 +1439,7 @@ document.addEventListener('click',e=>{
  const g=s=>e.target.closest(s);let b;
  if(b=g('[data-tab]'))return tab(b.dataset.tab);
  if(b=g('[data-mood]')){document.querySelectorAll('[data-mood]').forEach(x=>x.classList.toggle('on',x===b));loadFlow(b.dataset.mood,true);toast('Волна: '+b.dataset.mood);return}
+ if(b=g('[data-imp-src]')){selectImportSource(b.dataset.impSrc);return}
  if(b=g('[data-sleep]')){setSleepTimer(+b.dataset.sleep||0);return}
  if(b=g('[data-seek-sec]')){const sec=+b.dataset.seekSec;if(Number.isFinite(sec)){audio.currentTime=sec;bars()}return}
  if(b=g('[data-remove-song]')){
