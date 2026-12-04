@@ -782,6 +782,11 @@ async function refreshNoxApiUrl(){
  return NOX_API;
 }
 const INVIDIOUS_BASE='https://yt.chocolatemoo53.com';
+function fixNoxUrl(u){
+ if(!u)return u;
+ if(u.startsWith('http://')&&u.includes('trycloudflare.com'))return 'https://'+u.slice(7);
+ return u;
+}
 async function fetchNoxServer(q,signal){
  if(!NOX_API)return [];
  try{
@@ -789,7 +794,7 @@ async function fetchNoxServer(q,signal){
   if(!res.ok)return [];
   const list=await res.json();
   if(!Array.isArray(list))return [];
-  return list.filter(t=>t&&t.url&&t.n).map(t=>({...t,file:t.id||('nox:'+t.n),c:pickColor((t.a||'')+t.n),m:'Все',full:true}));
+  return list.filter(t=>t&&t.url&&t.n).map(t=>({...t,url:fixNoxUrl(t.url),file:t.id||('nox:'+t.n),c:pickColor((t.a||'')+t.n),m:'Все',full:true}));
  }catch(e){return []}
 }
 async function fetchInvidiousTracks(q,limit=15,signal){
