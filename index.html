@@ -151,9 +151,26 @@ body.empty #moods,body.empty #fcov,body.empty .fl-ctl,body.empty .fl-top .bar,bo
 .lyr-box{padding:8px 2px 24px;display:flex;flex-direction:column;gap:12px}
 .lyr-line{font-size:17px;line-height:1.45;color:var(--mu);transition:color .2s,transform .2s;cursor:pointer;white-space:pre-wrap}
 .lyr-line.on{color:var(--tx);font-weight:700;transform:scale(1.02);transform-origin:left center}
+#noxSplash{position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .5s cubic-bezier(.4,0,.2,1),transform .5s cubic-bezier(.4,0,.2,1);pointer-events:auto}
+#noxSplash.out{opacity:0;transform:scale(1.06);pointer-events:none}
+.sp-wrap{position:relative;width:132px;height:132px;display:flex;align-items:center;justify-content:center}
+.sp-glow{position:absolute;inset:-24px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22) 0%,rgba(255,255,255,.06) 45%,rgba(0,0,0,0) 72%);animation:spGlow 1.3s ease-out forwards}
+.sp-ring{position:absolute;inset:8px;border-radius:50%;border:1.5px solid rgba(255,255,255,.32);opacity:0;animation:spRing 1.15s cubic-bezier(.16,1,.3,1) .12s forwards}
+.sp-ring.r2{animation-delay:.28s;border-color:rgba(255,255,255,.18)}
+.sp-bars{position:relative;z-index:2;display:flex;align-items:center;gap:13px;height:86px}
+.sp-bars i{display:block;width:16px;border-radius:999px;background:#fff;box-shadow:0 0 22px rgba(255,255,255,.35);transform-origin:center;animation:spBar .85s cubic-bezier(.22,1,.36,1) both}
+.sp-bars i:nth-child(1){height:46px;animation-delay:.08s}
+.sp-bars i:nth-child(2){height:82px;animation-delay:.16s}
+.sp-bars i:nth-child(3){height:58px;animation-delay:.24s}
+.sp-title{font-size:20px;font-weight:700;letter-spacing:.38em;padding-left:.38em;color:#fff;opacity:0;transform:translateY(8px);animation:spTxt .7s cubic-bezier(.22,1,.36,1) .28s forwards}
+@keyframes spBar{0%{opacity:0;transform:scaleY(.15)}55%{opacity:1;transform:scaleY(1.12)}78%{transform:scaleY(.94)}100%{opacity:1;transform:scaleY(1)}}
+@keyframes spRing{0%{opacity:0;transform:scale(.65)}30%{opacity:.8}100%{opacity:0;transform:scale(1.65)}}
+@keyframes spGlow{0%{opacity:0;transform:scale(.6)}45%{opacity:1;transform:scale(1.05)}100%{opacity:.7;transform:scale(1)}}
+@keyframes spTxt{0%{opacity:0;transform:translateY(10px);letter-spacing:.22em}100%{opacity:.92;transform:translateY(0);letter-spacing:.38em}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body data-s="flow">
+<div id="noxSplash" aria-hidden="true"><div class="sp-wrap"><div class="sp-glow"></div><div class="sp-ring"></div><div class="sp-ring r2"></div><div class="sp-bars"><i></i><i></i><i></i></div></div><div class="sp-title">NOX</div></div>
 <canvas id="bg" aria-hidden="true"></canvas>
 <main id="app">
  <section id="s-flow" class="scr on">
@@ -1792,6 +1809,7 @@ function playAllOffline(){
  }
  S.playSource='offline';S.queue=ids;go(ids[0],true);
 }
+setTimeout(()=>{const sp=$('noxSplash');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),550)}},1250);
 restore();upd();tab('flow');loadOfflineIndex().finally(()=>{refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();loadTracks();syncFavsFromServer()})});
 </script>
 </body></html>
