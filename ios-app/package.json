@@ -1,0 +1,12 @@
+{
+  "name": "nox-music-ios",
+  "version": "2.0.0",
+  "private": true,
+  "dependencies": {
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
