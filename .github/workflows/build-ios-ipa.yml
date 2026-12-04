@@ -52,30 +52,32 @@ jobs:
           elif "import MediaPlayer" not in src:
               src = "import MediaPlayer\n" + src
           hook = "return true"
-          snippet = """try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
-        try? AVAudioSession.sharedInstance().setActive(true)
-        let rc = MPRemoteCommandCenter.shared()
-        rc.skipBackwardCommand.isEnabled = false
-        rc.skipForwardCommand.isEnabled = false
-        rc.previousTrackCommand.isEnabled = true
-        rc.nextTrackCommand.isEnabled = true
-        rc.nextTrackCommand.addTarget { [weak self] _ in
-            DispatchQueue.main.async {
-                if let vc = self?.window?.rootViewController as? CAPBridgeViewController {
-                    vc.webView?.evaluateJavaScript("if(typeof step==='function')step(1);", completionHandler: nil)
-                }
-            }
-            return .success
-        }
-        rc.previousTrackCommand.addTarget { [weak self] _ in
-            DispatchQueue.main.async {
-                if let vc = self?.window?.rootViewController as? CAPBridgeViewController {
-                    vc.webView?.evaluateJavaScript("if(typeof step==='function')step(-1);", completionHandler: nil)
-                }
-            }
-            return .success
-        }
-        return true"""
+          snippet = (
+              "try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])\n"
+              "        try? AVAudioSession.sharedInstance().setActive(true)\n"
+              "        let rc = MPRemoteCommandCenter.shared()\n"
+              "        rc.skipBackwardCommand.isEnabled = false\n"
+              "        rc.skipForwardCommand.isEnabled = false\n"
+              "        rc.previousTrackCommand.isEnabled = true\n"
+              "        rc.nextTrackCommand.isEnabled = true\n"
+              "        rc.nextTrackCommand.addTarget { [weak self] _ in\n"
+              "            DispatchQueue.main.async {\n"
+              "                if let vc = self?.window?.rootViewController as? CAPBridgeViewController {\n"
+              "                    vc.webView?.evaluateJavaScript(\"if(typeof step==='function')step(1);\", completionHandler: nil)\n"
+              "                }\n"
+              "            }\n"
+              "            return .success\n"
+              "        }\n"
+              "        rc.previousTrackCommand.addTarget { [weak self] _ in\n"
+              "            DispatchQueue.main.async {\n"
+              "                if let vc = self?.window?.rootViewController as? CAPBridgeViewController {\n"
+              "                    vc.webView?.evaluateJavaScript(\"if(typeof step==='function')step(-1);\", completionHandler: nil)\n"
+              "                }\n"
+              "            }\n"
+              "            return .success\n"
+              "        }\n"
+              "        return true"
+          )
           if "MPRemoteCommandCenter" not in src and hook in src:
               src = src.replace(hook, snippet, 1)
           with open(p, "w", encoding="utf-8") as f:
