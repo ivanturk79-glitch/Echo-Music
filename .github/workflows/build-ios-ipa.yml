@@ -48,10 +48,35 @@ jobs:
           with open(p, "r", encoding="utf-8") as f:
               src = f.read()
           if "import AVFoundation" not in src:
-              src = "import AVFoundation\n" + src
+              src = "import AVFoundation\nimport MediaPlayer\n" + src
+          elif "import MediaPlayer" not in src:
+              src = "import MediaPlayer\n" + src
           hook = "return true"
-          snippet = "try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])\n        try? AVAudioSession.sharedInstance().setActive(true)\n        return true"
-          if "AVAudioSession.sharedInstance()" not in src and hook in src:
+          snippet = """try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        let rc = MPRemoteCommandCenter.shared()
+        rc.skipBackwardCommand.isEnabled = false
+        rc.skipForwardCommand.isEnabled = false
+        rc.previousTrackCommand.isEnabled = true
+        rc.nextTrackCommand.isEnabled = true
+        rc.nextTrackCommand.addTarget { [weak self] _ in
+            DispatchQueue.main.async {
+                if let vc = self?.window?.rootViewController as? CAPBridgeViewController {
+                    vc.webView?.evaluateJavaScript("if(typeof step==='function')step(1);", completionHandler: nil)
+                }
+            }
+            return .success
+        }
+        rc.previousTrackCommand.addTarget { [weak self] _ in
+            DispatchQueue.main.async {
+                if let vc = self?.window?.rootViewController as? CAPBridgeViewController {
+                    vc.webView?.evaluateJavaScript("if(typeof step==='function')step(-1);", completionHandler: nil)
+                }
+            }
+            return .success
+        }
+        return true"""
+          if "MPRemoteCommandCenter" not in src and hook in src:
               src = src.replace(hook, snippet, 1)
           with open(p, "w", encoding="utf-8") as f:
               f.write(src)
