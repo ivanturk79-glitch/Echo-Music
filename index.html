@@ -848,7 +848,16 @@ function openTrackList(title,ids,kind,plIndex=-1){
  open('listSheet');
 }
 const _TR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
-const _PH={'скалли':'scally','милано':'milano','майот':'mayot','мияги':'miyagi','моргенштерн':'morgenshtern','скриптонит':'scriptonite','кизару':'kizaru','фараон':'pharaoh','оксимирон':'oxxxymoron','тейп':'tape','биг бейби тейп':'big baby tape','ог буда':'og buda','платина':'platina','сода лав':'soda luv','яникс':'yanix','фэйс':'face','элджей':'eldzhey','федук':'feduk','тимати':'timati','баста':'basta','земфира':'zemfira','инстасамка':'instasamka','гонфладд':'gone fludd','гонфлад':'gone fludd','гон флад':'gone fludd','лсп':'lsp','нойз':'noize mc','слава марлоу':'slava marlow','хаски':'husky','киш':'король и шут','хчо':'xcho','мадкид':'madk1d','мэдкид':'madk1d','вилиан':'villian','виллиан':'villian','макан':'macan','бушидо жо':'bushido zho','бушидо':'bushido zho','френдли таг':'friendly thug 52 ngg','алблак':'alblak 52','арни':'aarne','токсис':'toxi$','айсгергерт':'icegergert','кай энджел':'kai angel','херонвотер':'heronwater','ловв66':'lovv66','лавв66':'lovv66','мона':'mona','нилетто':'niletto','джаконе':'jakone','зиверт':'zivert','джони':'jony','андро':'andro','похуй':'pohuy'};
+const _PH={'скалли':'scally','милано':'milano','майот':'mayot','мияги':'miyagi','моргенштерн':'morgenshtern','скриптонит':'scriptonite','кизару':'kizaru','фараон':'pharaoh','оксимирон':'oxxxymoron','тейп':'tape','биг бейби тейп':'big baby tape','ог буда':'og buda','буда':'buda','платина':'platina','сода лав':'soda luv','яникс':'yanix','фэйс':'face','элджей':'eldzhey','федук':'feduk','тимати':'timati','баста':'basta','земфира':'zemfira','инстасамка':'instasamka','гонфладд':'gone fludd','гонфлад':'gone fludd','гон флад':'gone fludd','лсп':'lsp','нойз':'noize mc','слава марлоу':'slava marlow','хаски':'husky','киш':'король и шут','хчо':'xcho','мадкид':'madk1d','мэдкид':'madk1d','вилиан':'villian','виллиан':'villian','макан':'macan','бушидо жо':'bushido zho','бушидо':'bushido zho','френдли таг':'friendly thug 52 ngg','алблак':'alblak 52','арни':'aarne','токсис':'toxi$','айсгергерт':'icegergert','кай энджел':'kai angel','херонвотер':'heronwater','ловв66':'lovv66','лавв66':'lovv66','мона':'mona','нилетто':'niletto','джаконе':'jakone','зиверт':'zivert','джони':'jony','андро':'andro'};
+function fixArtistQuery(q){
+ let low=String(q||'').toLowerCase().trim();
+ // Заменяем русские написания артистов на латиницу (майот -> mayot, скалли милано -> scally milano), сохраняя русские названия треков!
+ const keys=Object.keys(_PH).sort((a,b)=>b.length-a.length);
+ for(const k of keys){
+  if(low.includes(k))low=low.replaceAll(k,_PH[k]);
+ }
+ return low.replace(/\s+/g,' ').trim();
+}
 const _REMIX_RE=/\b(remix|edit|bootleg|rework|mashup|slowed|reverb|nightcore|sped\s*up|instrumental|karaoke|cover|live|tribute|ringtone|type\s*beat|reaction|reacts|snippet|teaser|ремикс|минус|кавер|караоке|бит|реакция|сниппет|разбор)\b/i;
 const _FEAT_RE=/\b(feat\.?|ft\.?|при\s*уч\.?)\b|,| & | x /i;
 const _COLORS=[['#ff9a6b','#5a2941'],['#6c8cff','#29234e'],['#bd79d8','#42234f'],['#48b7a2','#183b43'],['#df718b','#4a203b']];
@@ -979,7 +988,9 @@ const CAP=window.Capacitor||null;
 const CAP_HTTP=(CAP&&CAP.Plugins&&CAP.Plugins.CapacitorHttp)||null;
 const CAP_FS=(CAP&&CAP.Plugins&&CAP.Plugins.Filesystem)||null;
 const IS_NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()&&CAP_HTTP);
-const SC_CID_STORE='nox-sc-cid-v1';
+const SC_CID_STORE='nox-sc-cid-v2';
+const SC_FALLBACK_CID='EIaYzZALUWVfppZ7Y5MXb70vtNM4b2D3';
+const DESK_UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const _SC_DIRECT_CACHE={};
 const _SC_REUP_RE=/(медиа|media|channel|канал|музыка|music|archive|архив|слив|leak|t\.me|tg|telegram|bot|radio|радио|hits|хиты)/i;
 
@@ -988,7 +999,7 @@ async function nativeHttpGet(url,headers={}){
  try{
   const r=await CAP_HTTP.get({
    url,
-   headers:{'User-Agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15', ...headers},
+   headers:{'User-Agent':DESK_UA, ...headers},
    connectTimeout:6000,
    readTimeout:9000
   });
@@ -1003,20 +1014,22 @@ async function scGetClientId(force=false){
    if(saved&&saved.id&&Date.now()-saved.ts<20*3600*1000)return saved.id;
   }catch(e){}
  }
- const r=await nativeHttpGet('https://soundcloud.com');
+ // Обязательно Desktop UA — иначе soundcloud.com отдаёт мобильную версию без a-v2.sndcdn.com/assets/*.js!
+ const r=await nativeHttpGet('https://soundcloud.com',{'User-Agent':DESK_UA});
  const html=r&&typeof r.data==='string'?r.data:'';
- if(!html)return null;
- const scripts=(html.match(/https:\/\/a-v2\.sndcdn\.com\/assets\/[^"]+\.js/g)||[]).slice(-8).reverse();
- for(const s of scripts){
-  const sr=await nativeHttpGet(s);
-  const js=sr&&typeof sr.data==='string'?sr.data:'';
-  const m=js.match(/client_id:"([a-zA-Z0-9]{20,})"/);
-  if(m){
-   try{localStorage.setItem(SC_CID_STORE,JSON.stringify({id:m[1],ts:Date.now()}))}catch(e){}
-   return m[1];
+ if(html){
+  const scripts=(html.match(/https:\/\/a-v2\.sndcdn\.com\/assets\/[^"]+\.js/g)||[]).slice(-8).reverse();
+  for(const s of scripts){
+   const sr=await nativeHttpGet(s,{'User-Agent':DESK_UA});
+   const js=sr&&typeof sr.data==='string'?sr.data:'';
+   const m=js.match(/client_id:"([a-zA-Z0-9]{20,})"/);
+   if(m){
+    try{localStorage.setItem(SC_CID_STORE,JSON.stringify({id:m[1],ts:Date.now()}))}catch(e){}
+    return m[1];
+   }
   }
  }
- return null;
+ return SC_FALLBACK_CID;
 }
 
 function _stemRuWord(w){
@@ -1064,14 +1077,15 @@ async function scDirectSearch(q,limit=25){
     const rawT=String(t.title||'').trim();
     if(!rawT||(!wantRemix&&_REMIX_RE.test(rawT)))continue;
     const trans=(t.media&&t.media.transcodings)||[];
-    // Берём ТОЛЬКО полные (не snipped, не /preview/) потоки, совместимые с iOS (MP3/AAC, без Ogg/Opus)
+    // Берём ТОЛЬКО полные (не snipped, не /preview/) и НЕ зашифрованные потоки, совместимые с iOS (исключаем ogg/opus и сломанный 404 audio/mpegurl!)
     const validTrans=trans.filter(x=>
      x&&x.url&&!x.snipped&&!/\/preview\b/i.test(x.url)&&
-     !/ogg|opus/i.test(String((x.format&&x.format.mime_type)||''))
+     x.format&&(x.format.protocol==='progressive'||x.format.protocol==='hls')&&
+     !/ogg|opus|mpegurl/i.test(String(x.format.mime_type||''))
     );
-    const progDirect=validTrans.find(x=>x.format&&x.format.protocol==='progressive');
-    const hlsBest=validTrans.find(x=>x.format&&x.format.protocol==='hls'&&/mpeg/i.test(String(x.format.mime_type||'')))
-     ||validTrans.find(x=>x.format&&x.format.protocol==='hls'&&/mp4|aac/i.test(String(x.format.mime_type||'')));
+    const progDirect=validTrans.find(x=>x.format.protocol==='progressive');
+    const hlsBest=validTrans.find(x=>x.format.protocol==='hls'&&/^audio\/mpeg\b/i.test(String(x.format.mime_type||'')))
+     ||validTrans.find(x=>x.format.protocol==='hls'&&/mp4|aac/i.test(String(x.format.mime_type||'')));
     const chosen=progDirect||hlsBest;
     if(!chosen)continue;
     const meta=_cleanScMeta((t.user&&t.user.username)||'Неизвестный',rawT);
@@ -1093,7 +1107,11 @@ async function scDirectSearch(q,limit=25){
   }
   return [];
  };
- let list=await runOne(q);
+ // Параллельно ищем с исправленным именем артиста на латинице (майот -> mayot, похуй скалли милано -> похуй scally milano)
+ const qArtist=fixArtistQuery(q);
+ const qList=(qArtist&&qArtist!==q.toLowerCase())?[qArtist,q]:[q];
+ const batches=await Promise.all(qList.map(qv=>runOne(qv)));
+ let list=batches.flat();
  // Если мало результатов (опечатка/падеж), делаем быстрый fallback по корням слов
  if(list.length<6){
   const words=q.trim().split(/\s+/).filter(w=>w.length>=2);
@@ -1103,8 +1121,9 @@ async function scDirectSearch(q,limit=25){
    list=list.concat(extra);
   }
  }
- // Сортируем по релевантности + популярности и убираем дубли
- list.sort((a,b)=>(matchScore(q,b)+Math.min(35,Math.log10((b.plays||0)+1)*6))-(matchScore(q,a)+Math.min(35,Math.log10((a.plays||0)+1)*6)));
+ // Сортируем по релевантности (учитывая и латинское имя артиста!) + популярности и убираем дубли
+ const scoreQ=qArtist||q;
+ list.sort((a,b)=>(Math.max(matchScore(q,b),matchScore(scoreQ,b))+Math.min(35,Math.log10((b.plays||0)+1)*6))-(Math.max(matchScore(q,a),matchScore(scoreQ,a))+Math.min(35,Math.log10((a.plays||0)+1)*6)));
  const uniq=dedupAndMerge(list).slice(0,limit);
  // Фоново резолвим прямые ссылки для топ-4 (мгновенный старт!)
  uniq.slice(0,4).forEach(t=>{scDirectResolve(t).catch(()=>{})});
@@ -1320,11 +1339,12 @@ async function resolveFullStream(tr){
  const q2=ru2lat(q1);
  // 1. Сначала пробуем найти полную версию напрямую (в iOS .ipa через SoundCloud Direct, в вебе через Nox Server)
  if(IS_NATIVE||NOX_API){
-  const tryQueries=[q1];
-  if(q2&&q2!==q1.toLowerCase())tryQueries.push(q2);
+  const qArt=fixArtistQuery(q1);
+  const tryQueries=[...new Set([qArt,q1,q2].filter(Boolean))];
   for(const qTry of tryQueries){
    const noxHits=await fetchNoxServer(qTry).catch(()=>[]);
-   const noxMatch=matchAudiusToCanonical(tr,noxHits)||noxHits[0];
+   // Строго проверяем совпадение трека — никогда не подменяем на случайный noxHits[0]!
+   const noxMatch=matchAudiusToCanonical(tr,noxHits);
    if(noxMatch&&noxMatch.url){
     let resolvedUrl=noxMatch.url;
     if(IS_NATIVE&&(noxMatch.sc_trans_url||resolvedUrl.startsWith('sc-direct:'))){
@@ -1654,7 +1674,8 @@ async function onlineSearch(q){
   });
   let merged=dedupAndMerge([...srvList,...enrichedIt,...ytList]);
   if(!merged.length)merged=dedupAndMerge(auList);
-  merged.sort((a,b)=>matchScore(q,b)-matchScore(q,a));
+  const qArtSort=fixArtistQuery(q);
+  merged.sort((a,b)=>Math.max(matchScore(q,b),matchScore(qArtSort,b))-Math.max(matchScore(q,a),matchScore(qArtSort,a)));
   const top=merged.slice(0,25);
   const idxs=top.map(upsertTrack);
   // Не блокируем выдачу поиска ожиданием резолва — резолвим первые 4 трека в фоне!
@@ -2185,7 +2206,7 @@ async function _fetchBytesAny(url){
   const hr=await CAP_HTTP.get({
    url,
    responseType:'blob',
-   headers:{'User-Agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15'},
+   headers:{'User-Agent':DESK_UA},
    connectTimeout:10000,
    readTimeout:30000
   });
