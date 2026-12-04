@@ -762,7 +762,25 @@ function matchAudiusToCanonical(itTrack,audiusList){
  }
  return bestSc>=95?best:null;
 }
-const NOX_API='https://obtained-gzip-installations-buttons.trycloudflare.com';
+let NOX_API='https://obtained-gzip-installations-buttons.trycloudflare.com';
+const NOX_TUNNEL_CONFIGS=[
+ 'https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/tunnel.json',
+ './tunnel.json'
+];
+async function refreshNoxApiUrl(){
+ for(const cfgUrl of NOX_TUNNEL_CONFIGS){
+  try{
+   const r=await fetch(cfgUrl+'?t='+Date.now(),{cache:'no-store'});
+   if(!r.ok)continue;
+   const d=await r.json();
+   if(d&&typeof d.url==='string'&&d.url.startsWith('https://')){
+    NOX_API=d.url.replace(/\/+$/,'');
+    return NOX_API;
+   }
+  }catch(e){}
+ }
+ return NOX_API;
+}
 const INVIDIOUS_BASE='https://yt.chocolatemoo53.com';
 async function fetchNoxServer(q,signal){
  if(!NOX_API)return [];
@@ -1512,6 +1530,6 @@ requestAnimationFrame(frame);
 (()=>{const m=$('mini'),el=[$('mcov'),m.querySelector('.t')];let x0=0,dx=0;const mv=e=>{dx=e.clientX-x0;if(Math.abs(dx)>8)el.forEach(n=>{n.style.transition='none';n.style.transform='translateX('+dx*.6+'px)';n.style.opacity=1-Math.min(Math.abs(dx)/220,.6)})};const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);const sw=Math.abs(dx)>55;if(Math.abs(dx)>8){S.sw=true;setTimeout(()=>S.sw=false,350)}el.forEach(n=>{n.style.transition='none';n.style.transform=sw?'translateX('+(dx<0?50:-50)+'px)':'translateX('+dx*.6+'px)';n.style.opacity=sw?0:''});if(sw)step(dx<0?1:-1);void m.offsetWidth;el.forEach(n=>{n.style.transition='';n.style.transform='';n.style.opacity=''})};m.addEventListener('pointerdown',e=>{if(e.target.closest('[data-act]'))return;x0=e.clientX;dx=0;document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)})})();
 (()=>{function attachSeek(sk){if(!sk)return;const seek=e=>{if(S.cur<0||!audio.duration)return;const r=sk.getBoundingClientRect();audio.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*audio.duration;bars()};sk.addEventListener('pointerdown',e=>{if(S.cur<0)return;sk.setPointerCapture(e.pointerId);sk.classList.add('d');S.drag=true;seek(e)});sk.addEventListener('pointermove',e=>{if(S.drag)seek(e)});const end=()=>{S.drag=false;sk.classList.remove('d')};sk.addEventListener('pointerup',end);sk.addEventListener('pointercancel',end);sk.addEventListener('keydown',e=>{if(!audio.duration)return;if(e.key==='ArrowRight')audio.currentTime=Math.min(audio.duration,audio.currentTime+5);if(e.key==='ArrowLeft')audio.currentTime=Math.max(0,audio.currentTime-5);bars()})}attachSeek($('pbar'));attachSeek($('fseek'))})();
 (()=>{function attachSwipe(area){if(!area)return;let x=0,y=0;area.addEventListener('pointerdown',e=>{x=e.clientX;y=e.clientY});area.addEventListener('pointerup',e=>{const dx=e.clientX-x,dy=e.clientY-y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)step(dx<0?1:-1)})}attachSwipe($('trackSwipe'));attachSwipe(document.querySelector('#s-flow .pill'))})();
-restore();upd();tab('flow');loadTracks();syncFavsFromServer();
+restore();upd();tab('flow');refreshNoxApiUrl().finally(()=>{loadTracks();syncFavsFromServer()});
 </script>
 </body></html>
