@@ -179,6 +179,7 @@ body.empty #moods,body.empty #fcov,body.empty .fl-ctl,body.empty .fl-top .bar,bo
   <section id="s-lib" class="scr">
    <div class="hd"><h1>Коллекция</h1><div style="display:flex;gap:4px"><button class="ib" data-act="importpl" aria-label="Перенести плейлист" title="Перенести плейлист"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button><button class="ib" data-act="set" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
    <div class="fav" data-open-liked style="cursor:pointer"><div class="cov" style="--a:#ff6b8b;--b:#3a1230"><svg class="f" viewBox="0 0 24 24" style="width:34px;height:34px"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.800-8 11-8 11z"/></svg></div><div style="flex:1"><h2>Мне нравится</h2><span class="sub" id="lcount"></span></div><button class="big" data-act="playlike" aria-label="Играть все" style="color:#000000"></button></div>
+   <div class="fav" data-open-offline style="cursor:pointer;margin-top:10px"><div class="cov" style="--a:#5ea8ff;--b:#132a4a"><svg viewBox="0 0 24 24" style="width:30px;height:30px"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div><div style="flex:1"><h2>Скачанные</h2><span class="sub" id="dlcount">0 треков · оффлайн</span></div><button class="big" data-act="playoffline" aria-label="Слушать оффлайн" style="color:#000000"></button></div>
   <div id="liked" style="margin-top:12px"></div>
   <div class="sec"><h2>Плейлисты</h2></div>
   <div class="pls" id="pls"></div>
@@ -194,7 +195,7 @@ body.empty #moods,body.empty #fcov,body.empty .fl-ctl,body.empty .fl-top .bar,bo
  <div class="cov" id="pcov"></div>
  <div id="trackSwipe" style="width:100%;touch-action:pan-y"><h1 id="pt"></h1><span class="sub" id="pa"></span></div>
  <div style="width:100%;max-width:340px;margin-top:26px"><div class="seek" id="pbar" role="slider" tabindex="0" aria-label="Перемотка"><div class="bar"><i id="pbi"></i></div></div><div class="tm"><span id="pc">0:00</span><span id="pd">0:00</span></div></div>
- <div class="ctl"><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="pplay" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div><div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:300px;margin-top:16px"><button class="ib" id="modeBtn" data-act="mode" aria-label="Режим воспроизведения"></button><button class="ib" data-act="lyrics" aria-label="Текст песни" title="Текст песни"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h12M4 16h8M17 15v5a2 2 0 1 1-1.5-1.93V13l4-1v4"/></svg></button><button class="ib" data-act="addcur" aria-label="Добавить в плейлист"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" data-act="queue" aria-label="Очередь воспроизведения"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button></div>
+ <div class="ctl"><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="pplay" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div><div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:330px;margin-top:16px"><button class="ib" id="modeBtn" data-act="mode" aria-label="Режим воспроизведения"></button><button class="ib" data-act="lyrics" aria-label="Текст песни" title="Текст песни"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h12M4 16h8M17 15v5a2 2 0 1 1-1.5-1.93V13l4-1v4"/></svg></button><button class="ib" id="dlBtn" data-act="downloadcur" aria-label="Скачать оффлайн" title="Скачать оффлайн"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button><button class="ib" data-act="addcur" aria-label="Добавить в плейлист"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" data-act="queue" aria-label="Очередь воспроизведения"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button></div>
 </div></div>
 
 <div class="sheet" id="listSheet"><div class="dim" data-act="closelist"></div><div class="pn"><div class="hd"><h1 id="listTitle">Треки</h1><div class="pl-actions"><div id="listActions"></div><button class="ib" data-act="closelist" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div><div id="listTracks"></div></div></div>
@@ -409,6 +410,14 @@ function prefetchNext(curIdx){
 async function go(i,autoplay=true){
  if(!T.length||i<0||i>=T.length)return;
  S.cur=i;S.t=0;_retryGuard=-1;
+ // 1. Если трек скачан оффлайн — играем мгновенно без интернета!
+ const offSrc=await getOfflineBlobUrl(T[i]);
+ if(offSrc){
+  audio.src=offSrc;audio.load();addHist(i);upd();
+  if(autoplay){try{await audio.play()}catch(e){S.play=false;upd();toast('Не удалось запустить воспроизведение')}}
+  prefetchNext(i);
+  return;
+ }
  if(T[i].url)T[i].url=fixNoxUrl(T[i].url);
  if(!T[i].full){await resolveFullStream(T[i]).catch(()=>{})}
  if(T[i].url)T[i].url=fixNoxUrl(T[i].url);
@@ -455,6 +464,15 @@ function upd(){
   mb.innerHTML=S.mode==='repeat-one'?IC.repeatOne:(S.mode==='shuffle'?IC.shuffle:IC.repeatAll);
   mb.classList.toggle('on',S.mode!=='repeat-all');
  }
+ const dlb=$('dlBtn');
+ if(dlb){
+  const saved=isTrackOffline(t);
+  dlb.classList.toggle('on',saved);
+  dlb.innerHTML=saved
+   ?'<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>'
+   :'<svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
+  dlb.title=saved?'Скачано оффлайн (нажмите, чтобы удалить)':'Скачать оффлайн';
+ }
  const q=queue(),p=q.indexOf(S.cur),n=q[(p+1+q.length)%q.length];$('fnext').textContent=n===undefined||n===S.cur?'':('Дальше: '+T[n].n+' — '+T[n].a);
  setColors();bars();renderLists();updateMediaSession(t,playing);
 }
@@ -494,6 +512,7 @@ function renderLists(){
   playAll.innerHTML=isLikedPlaying?IC.pause:IC.play;
  }
  $('lcount').textContent=n+' '+(n%10===1&&n%100!==11?'трек':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'трека':'треков');
+ renderOfflineCard();
  $('pls').innerHTML=S.pls.map((p,k)=>{const ti=p.ids[0],t=T[ti]||{c:['#3a3a48','#1a1a22'],n:p.n};return `<button class="pc" data-pl="${k}">${cover(t,null,'',T[ti]?ti:-1).replace('class="cov "','class="cov "').replace('style="','style="width:34px;height:34px;border-radius:10px;font-size:13px;')}<span><b>${esc(p.n)}</b><br><small class="sub">${p.ids.length} трек.</small></span></button>`}).join('')+`<button class="pc new" data-act="newpl">${IC.plus}Создать</button>`;
  const ars={};L.forEach(i=>{const t=T[i];if(t)(ars[t.a]=ars[t.a]||{t,i,k:0}).k++});
  $('ars').innerHTML=Object.entries(ars).sort((a,b)=>b[1].k-a[1].k).map(([n,o])=>`<button class="ar" data-art="${esc(n)}">${cover(o.t,null,'',o.i)}<b>${esc(n)}</b><small class="sub">${o.k} ${o.k>1?'треков':'трек'}</small></button>`).join('')||'<p class="sub">Поставьте лайк нескольким песням — здесь появятся ваши любимые исполнители.</p>';
@@ -1392,6 +1411,8 @@ document.addEventListener('click',e=>{
   return;
  }
  if(g('[data-open-liked]')&&!g('[data-act]')){openTrackList('Мне нравится',[...S.liked].reverse(),'liked');return}
+ if(g('[data-open-offline]')&&!g('[data-act]')){openOfflineSheet();return}
+ if(b=g('[data-del-offline]')){deleteOfflineByKey(b.dataset.delOffline);return}
  if(b=g('[data-like]'))return lk(+b.dataset.like);
  if(b=g('[data-q]')){$('q').value=b.dataset.q;search();return}
  if(b=g('[data-art]')){openArtistSheet(b.dataset.art);return}
@@ -1421,6 +1442,8 @@ document.addEventListener('click',e=>{
    upd();toast(labels[S.mode]);return;
   }
   case'addcur':return openAddToPlaylistSheet();
+  case'downloadcur':return toggleOfflineDownload(S.cur);
+  case'playoffline':return playAllOffline();
   case'queue':return openQueueSheet();
   case'lyrics':return openLyricsSheet();
   case'importpl':return openImportPlaylistSheet();
@@ -1614,6 +1637,161 @@ requestAnimationFrame(frame);
 (()=>{const m=$('mini'),el=[$('mcov'),m.querySelector('.t')];let x0=0,dx=0;const mv=e=>{dx=e.clientX-x0;if(Math.abs(dx)>8)el.forEach(n=>{n.style.transition='none';n.style.transform='translateX('+dx*.6+'px)';n.style.opacity=1-Math.min(Math.abs(dx)/220,.6)})};const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);const sw=Math.abs(dx)>55;if(Math.abs(dx)>8){S.sw=true;setTimeout(()=>S.sw=false,350)}el.forEach(n=>{n.style.transition='none';n.style.transform=sw?'translateX('+(dx<0?50:-50)+'px)':'translateX('+dx*.6+'px)';n.style.opacity=sw?0:''});if(sw)step(dx<0?1:-1);void m.offsetWidth;el.forEach(n=>{n.style.transition='';n.style.transform='';n.style.opacity=''})};m.addEventListener('pointerdown',e=>{if(e.target.closest('[data-act]'))return;x0=e.clientX;dx=0;document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)})})();
 (()=>{function attachSeek(sk){if(!sk)return;const seek=e=>{if(S.cur<0||!audio.duration)return;const r=sk.getBoundingClientRect();audio.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*audio.duration;bars()};sk.addEventListener('pointerdown',e=>{if(S.cur<0)return;sk.setPointerCapture(e.pointerId);sk.classList.add('d');S.drag=true;seek(e)});sk.addEventListener('pointermove',e=>{if(S.drag)seek(e)});const end=()=>{S.drag=false;sk.classList.remove('d')};sk.addEventListener('pointerup',end);sk.addEventListener('pointercancel',end);sk.addEventListener('keydown',e=>{if(!audio.duration)return;if(e.key==='ArrowRight')audio.currentTime=Math.min(audio.duration,audio.currentTime+5);if(e.key==='ArrowLeft')audio.currentTime=Math.max(0,audio.currentTime-5);bars()})}attachSeek($('pbar'));attachSeek($('fseek'))})();
 (()=>{function attachSwipe(area){if(!area)return;let x=0,y=0;area.addEventListener('pointerdown',e=>{x=e.clientX;y=e.clientY});area.addEventListener('pointerup',e=>{const dx=e.clientX-x,dy=e.clientY-y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)step(dx<0?1:-1)})}attachSwipe($('trackSwipe'));attachSwipe(document.querySelector('#s-flow .pill'))})();
-restore();upd();tab('flow');refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();loadTracks();syncFavsFromServer()});
+// === Оффлайн-скачивание треков (IndexedDB — работает без интернета в iOS .ipa и Safari) ===
+const OFFLINE_DB_NAME='nox-offline-v1',OFFLINE_STORE='tracks';
+let _offDbPromise=null,offlineIndex={},_offBlobUrls={},_dlBusy=false;
+function _offKey(t){return t?(norm(ru2lat(t.a||''))+'|'+norm(ru2lat(cleanTitle(t.n||'')))):''}
+function openOfflineDb(){
+ if(_offDbPromise)return _offDbPromise;
+ _offDbPromise=new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window))return resolve(null);
+  const req=indexedDB.open(OFFLINE_DB_NAME,1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(OFFLINE_STORE))db.createObjectStore(OFFLINE_STORE,{keyPath:'key'})};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>resolve(null);
+ });
+ return _offDbPromise;
+}
+async function loadOfflineIndex(){
+ const db=await openOfflineDb();if(!db)return;
+ return new Promise(resolve=>{
+  try{
+   const tx=db.transaction(OFFLINE_STORE,'readonly');
+   const st=tx.objectStore(OFFLINE_STORE);
+   const req=st.getAll();
+   req.onsuccess=()=>{
+    offlineIndex={};
+    (req.result||[]).forEach(rec=>{
+     if(!rec||!rec.key||!rec.meta)return;
+     offlineIndex[rec.key]={meta:rec.meta,size:rec.size||(rec.blob?rec.blob.size:0),ts:rec.ts||0};
+     _restTrack({...rec.meta,full:true});
+    });
+    renderOfflineCard();
+    // Если нет интернета и очередь пуста — сразу подставляем скачанные треки!
+    if(!navigator.onLine&&!S.queue.length&&Object.keys(offlineIndex).length){
+     const ids=getOfflineTrackIds();
+     if(ids.length){S.playSource='offline';S.queue=ids;S.cur=ids[0];upd()}
+    }
+    resolve();
+   };
+   req.onerror=()=>resolve();
+  }catch(e){resolve()}
+ });
+}
+function isTrackOffline(t){return !!(t&&offlineIndex[_offKey(t)])}
+function getOfflineTrackIds(){
+ return Object.values(offlineIndex).sort((a,b)=>(b.ts||0)-(a.ts||0)).map(x=>_restTrack({...x.meta,full:true})).filter(i=>i>=0);
+}
+async function getOfflineBlobUrl(t){
+ const k=_offKey(t);
+ if(!k||!offlineIndex[k])return null;
+ if(_offBlobUrls[k])return _offBlobUrls[k];
+ const db=await openOfflineDb();if(!db)return null;
+ return new Promise(resolve=>{
+  try{
+   const tx=db.transaction(OFFLINE_STORE,'readonly');
+   const req=tx.objectStore(OFFLINE_STORE).get(k);
+   req.onsuccess=()=>{
+    const rec=req.result;
+    if(rec&&rec.blob){
+     _offBlobUrls[k]=URL.createObjectURL(rec.blob);
+     resolve(_offBlobUrls[k]);
+    }else resolve(null);
+   };
+   req.onerror=()=>resolve(null);
+  }catch(e){resolve(null)}
+ });
+}
+function renderOfflineCard(){
+ const el=$('dlcount');
+ const btn=document.querySelector('[data-act=playoffline]');
+ const vals=Object.values(offlineIndex);
+ const n=vals.length;
+ const mb=vals.reduce((s,x)=>s+(x.size||0),0)/(1024*1024);
+ if(el)el.textContent=n?`${n} ${n%10===1&&n%100!==11?'трек':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'трека':'треков'} · ${mb.toFixed(1)} МБ · оффлайн`:'0 треков · оффлайн';
+ if(btn){
+  const isPlaying=S.playSource==='offline'&&S.cur>=0&&isTrackOffline(T[S.cur])&&!audio.paused&&!audio.ended;
+  btn.innerHTML=isPlaying?IC.pause:IC.play;
+ }
+}
+async function toggleOfflineDownload(idx){
+ if(idx<0||!T[idx]){toast('Сначала включите трек');return}
+ const tr=T[idx],k=_offKey(tr);
+ if(offlineIndex[k]){
+  await deleteOfflineByKey(k);
+  return;
+ }
+ if(_dlBusy){toast('Уже скачиваю другой трек...');return}
+ _dlBusy=true;
+ toast('Скачиваю трек для оффлайн...');
+ try{
+  if(!tr.full)await resolveFullStream(tr).catch(()=>{});
+  const url=fixNoxUrl(tr.url);
+  if(!url)throw new Error('Нет ссылки');
+  const resp=await fetch(url);
+  if(!resp.ok)throw new Error('HTTP '+resp.status);
+  const blob=await resp.blob();
+  if(!blob||blob.size<10000)throw new Error('Пустой файл');
+  const db=await openOfflineDb();
+  if(!db)throw new Error('Хранилище недоступно');
+  const meta={n:tr.n,a:tr.a,file:tr.file||('off:'+k),d:tr.d||0,origD:tr.origD||tr.d||0,url,cover:tr.cover||coverCache[tr.file]||'',c:tr.c,src:tr.src||'Offline',full:true};
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(OFFLINE_STORE,'readwrite');
+   tx.objectStore(OFFLINE_STORE).put({key:k,meta,blob,size:blob.size,ts:Date.now()});
+   tx.oncomplete=resolve;
+   tx.onerror=()=>reject(tx.error||new Error('Ошибка записи'));
+  });
+  offlineIndex[k]={meta,size:blob.size,ts:Date.now()};
+  _offBlobUrls[k]=URL.createObjectURL(blob);
+  renderOfflineCard();upd();
+  toast(`Скачано (${(blob.size/(1024*1024)).toFixed(1)} МБ) · доступно без интернета`);
+ }catch(e){
+  toast('Не удалось скачать: '+(e.message||'ошибка сети'));
+ }finally{_dlBusy=false}
+}
+async function deleteOfflineByKey(k){
+ if(!k)return;
+ const db=await openOfflineDb();
+ if(db){
+  await new Promise(resolve=>{
+   try{
+    const tx=db.transaction(OFFLINE_STORE,'readwrite');
+    tx.objectStore(OFFLINE_STORE).delete(k);
+    tx.oncomplete=resolve;tx.onerror=resolve;
+   }catch(e){resolve()}
+  });
+ }
+ if(_offBlobUrls[k]){try{URL.revokeObjectURL(_offBlobUrls[k])}catch(e){} delete _offBlobUrls[k]}
+ delete offlineIndex[k];
+ renderOfflineCard();upd();
+ if($('listSheet').classList.contains('on')&&$('listTitle').textContent==='Скачанные (Оффлайн)')openOfflineSheet();
+ toast('Удалено из оффлайн');
+}
+function openOfflineSheet(){
+ const ids=getOfflineTrackIds();
+ $('listTitle').textContent='Скачанные (Оффлайн)';
+ $('listActions').innerHTML='';
+ if(!ids.length){
+  $('listTracks').innerHTML='<p class="sub" style="margin:14px 0">Пока ничего не скачано. Откройте плеер и нажмите кнопку скачивания (↓), чтобы слушать трек без интернета.</p>';
+ }else{
+  S.queue=ids.slice();
+  $('listTracks').innerHTML=ids.map(i=>{
+   const t=T[i],k=_offKey(t),sz=offlineIndex[k]?((offlineIndex[k].size||0)/(1024*1024)).toFixed(1)+' МБ':'';
+   return `<div class="row ${i===S.cur?'on':''}"><button class="row" style="flex:1;padding:0;min-width:0" data-play="${i}">${cover(t,null,'',i)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}${sz?' · '+sz:''}</small></span></button><button class="pl-remove" data-del-offline="${esc(k)}" aria-label="Удалить из оффлайн" title="Удалить из оффлайн">✕</button></div>`;
+  }).join('');
+  paintCovers();
+ }
+ open('listSheet');
+}
+function playAllOffline(){
+ const ids=getOfflineTrackIds();
+ if(!ids.length){toast('Нет скачанных треков');return}
+ if(S.playSource==='offline'&&S.cur>=0&&isTrackOffline(T[S.cur])){
+  if(audio.paused)audio.play().catch(()=>{});else audio.pause();
+  return;
+ }
+ S.playSource='offline';S.queue=ids;go(ids[0],true);
+}
+restore();upd();tab('flow');loadOfflineIndex().finally(()=>{refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();loadTracks();syncFavsFromServer()})});
 </script>
 </body></html>
