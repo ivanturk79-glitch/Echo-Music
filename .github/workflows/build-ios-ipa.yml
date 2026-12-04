@@ -1,0 +1,122 @@
+name: Build Nox iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'index.html'
+      - 'ios-app/**'
+      - '.github/workflows/build-ios-ipa.yml'
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Prepare web assets & Capacitor iOS project
+        working-directory: ios-app
+        run: |
+          mkdir -p www
+          cp ../index.html www/index.html
+          npm install
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Configure iOS Background Audio, AVAudioSession & AppIcon
+        working-directory: ios-app
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :UIBackgroundModes" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Nox" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Nox" "$PLIST"
+
+          # Enable AVAudioSession .playback so audio keeps playing when locked or muted
+          python3 - << 'PYEOF'
+          p = "ios/App/App/AppDelegate.swift"
+          with open(p, "r", encoding="utf-8") as f:
+              src = f.read()
+          if "import AVFoundation" not in src:
+              src = "import AVFoundation\n" + src
+          hook = "return true"
+          snippet = "try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])\n        try? AVAudioSession.sharedInstance().setActive(true)\n        return true"
+          if "AVAudioSession.sharedInstance()" not in src and hook in src:
+              src = src.replace(hook, snippet, 1)
+          with open(p, "w", encoding="utf-8") as f:
+              f.write(src)
+          PYEOF
+
+          # Install 1024x1024 Nox AppIcon
+          ICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          cp icon-1024.png "$ICON_DIR/AppIcon-512@2x.png"
+          cat > "$ICON_DIR/Contents.json" << 'JSONEOF'
+          {
+            "images": [
+              {
+                "filename": "AppIcon-512@2x.png",
+                "idiom": "universal",
+                "platform": "ios",
+                "size": "1024x1024"
+              }
+            ],
+            "info": {
+              "author": "xcode",
+              "version": 1
+            }
+          }
+          JSONEOF
+
+      - name: Build unsigned iOS App & package Nox.ipa
+        working-directory: ios-app/ios/App
+        run: |
+          OUT_DIR="$PWD/build_out"
+          mkdir -p "$OUT_DIR"
+          if [ -d "App.xcworkspace" ]; then
+            xcodebuild \
+              -workspace App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination "generic/platform=iOS" \
+              CONFIGURATION_BUILD_DIR="$OUT_DIR" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              AD_HOC_CODE_SIGNING_ALLOWED=YES \
+              build
+          else
+            xcodebuild \
+              -project App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination "generic/platform=iOS" \
+              CONFIGURATION_BUILD_DIR="$OUT_DIR" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              AD_HOC_CODE_SIGNING_ALLOWED=YES \
+              build
+          fi
+          mkdir -p Payload
+          cp -R "$OUT_DIR/App.app" Payload/
+          zip -qry "$GITHUB_WORKSPACE/Nox.ipa" Payload
+          ls -lh "$GITHUB_WORKSPACE/Nox.ipa"
+
+      - name: Upload Nox.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nox-iOS-IPA
+          path: Nox.ipa
+          retention-days: 30
