@@ -995,7 +995,10 @@ async function scDirectSearch(q,limit=25){
     const rawT=String(t.title||'').trim();
     if(!rawT||(!wantRemix&&_REMIX_RE.test(rawT)))continue;
     const trans=(t.media&&t.media.transcodings)||[];
-    const prog=trans.find(x=>x&&x.format&&x.format.protocol==='progressive'&&x.url);
+    // На iOS предпочитаем progressive MP3, но если его нет — берём HLS (iOS AVPlayer нативно играет HLS!)
+    const prog=trans.find(x=>x&&x.format&&x.format.protocol==='progressive'&&x.url)
+     ||trans.find(x=>x&&x.format&&x.format.protocol==='hls'&&/mpeg|mp4/i.test(String(x.format.mime_type||''))&&x.url)
+     ||trans.find(x=>x&&x.url);
     if(!prog)continue;
     const meta=_cleanScMeta((t.user&&t.user.username)||'Неизвестный',rawT);
     if(!meta.n)continue;
@@ -1241,17 +1244,20 @@ async function resolveFullStream(tr){
   const noxHits=await fetchNoxServer(q1).catch(()=>[]);
   const noxMatch=matchAudiusToCanonical(tr,noxHits)||noxHits[0];
   if(noxMatch&&noxMatch.url){
-   if(IS_NATIVE&&noxMatch.sc_trans_url){
-    await scDirectResolve(noxMatch).catch(()=>{});
+   let resolvedUrl=noxMatch.url;
+   if(IS_NATIVE&&(noxMatch.sc_trans_url||resolvedUrl.startsWith('sc-direct:'))){
+    resolvedUrl=await scDirectResolve(noxMatch).catch(()=>null);
    }
-   tr.url=noxMatch.url;
-   tr.sc_trans_url=noxMatch.sc_trans_url||tr.sc_trans_url;
-   tr.d=noxMatch.d||tr.d;
-   tr.vid=noxMatch.vid||tr.vid;
-   tr.full=true;
-   tr.src=noxMatch.src||'SoundCloud';
-   if(tr.url&&!tr.url.startsWith('sc-direct:'))setStreamCache(tr,tr.url,tr.d);
-   return tr;
+   if(resolvedUrl&&resolvedUrl.startsWith('http')){
+    tr.url=resolvedUrl;
+    tr.sc_trans_url=noxMatch.sc_trans_url||tr.sc_trans_url;
+    tr.d=noxMatch.d||tr.d;
+    tr.vid=noxMatch.vid||tr.vid;
+    tr.full=true;
+    tr.src=noxMatch.src||'SoundCloud';
+    setStreamCache(tr,tr.url,tr.d);
+    return tr;
+   }
   }
  }
  const queries=q2!==q1.toLowerCase()?[q1,q2]:[q1];
@@ -1707,6 +1713,7 @@ document.addEventListener('click',e=>{
  if(b=g('[data-tab]'))return tab(b.dataset.tab);
  if(b=g('[data-mood]')){document.querySelectorAll('[data-mood]').forEach(x=>x.classList.toggle('on',x===b));loadFlow(b.dataset.mood,true);toast('Волна: '+b.dataset.mood);return}
  if(b=g('[data-imp-src]')){selectImportSource(b.dataset.impSrc);return}
+ if(b=g('[data-lyr-shift]')){_lyrOffset=Math.round((_lyrOffset+parseFloat(b.dataset.lyrShift))*10)/10;const lb=$('lyrOffLbl');if(lb)lb.textContent=(_lyrOffset>0?'+':'')+_lyrOffset.toFixed(1)+'с';_lyrLastActive=-1;syncLyricsHighlight();return}
  if(b=g('[data-sleep]')){setSleepTimer(+b.dataset.sleep||0);return}
  if(b=g('[data-seek-sec]')){const sec=+b.dataset.seekSec;if(Number.isFinite(sec)){audio.currentTime=sec;bars()}return}
  if(b=g('[data-remove-song]')){
@@ -1801,8 +1808,8 @@ function lk(i){
  save();upd();
  pushFavToServer(T[i],liked);
 }
-// === Тексты песен (синхронизированные + обычные) ===
-let _lyrSynced=[],_lyrTrackIdx=-1,_lyrLastActive=-1;
+// === Тексты песен (синхронизированные + ручная подстройка ±0.5с + обычные) ===
+let _lyrSynced=[],_lyrTrackIdx=-1,_lyrLastActive=-1,_lyrOffset=0;
 function parseLrc(lrc){
  const lines=[];
  String(lrc||'').split('\n').forEach(row=>{
@@ -1814,27 +1821,27 @@ function parseLrc(lrc){
 async function openLyricsSheet(){
  if(S.cur<0||!T[S.cur]){toast('Сначала включите трек');return}
  const tr=T[S.cur];
- _lyrTrackIdx=S.cur;_lyrSynced=[];_lyrLastActive=-1;
+ _lyrTrackIdx=S.cur;_lyrSynced=[];_lyrLastActive=-1;_lyrOffset=0;
  $('listTitle').textContent='Текст песни';
  $('listActions').innerHTML='';
  $('listTracks').innerHTML=`<p class="sub" style="margin:6px 0 14px">${esc(tr.a)} — ${esc(tr.n)}</p><p class="sub">Ищем текст...</p>`;
  open('listSheet');
  let data=null;
- if(NOX_API){
+ try{
+  const dur=Math.round(audio.duration||tr.d||0);
+  const lp=new URLSearchParams({artist_name:(tr.a||'').split(/[,&]|feat/i)[0].trim(),track_name:cleanTitle(tr.n||'')});
+  if(dur>30)lp.set('duration',String(dur));
+  const r=await fetch('https://lrclib.net/api/get?'+lp.toString());
+  if(r.ok){
+   const d=await r.json();
+   if(d&&(d.syncedLyrics||d.plainLyrics))data={found:true,synced:d.syncedLyrics||'',plain:d.plainLyrics||'',source:'lrclib'};
+  }
+ }catch(e){}
+ if((!data||!data.found)&&NOX_API&&!IS_NATIVE){
   try{
    const p=new URLSearchParams({artist:tr.a||'',title:tr.n||'',id:tr.vid||''});
    const r=await fetch(NOX_API+'/api/lyrics?'+p.toString());
    if(r.ok)data=await r.json();
-  }catch(e){}
- }
- if(!data||!data.found){
-  try{
-   const p=new URLSearchParams({artist_name:(tr.a||'').split(/[,&]|feat/i)[0].trim(),track_name:cleanTitle(tr.n||'')});
-   const r=await fetch('https://lrclib.net/api/get?'+p.toString());
-   if(r.ok){
-    const d=await r.json();
-    if(d&&(d.syncedLyrics||d.plainLyrics))data={found:true,synced:d.syncedLyrics||'',plain:d.plainLyrics||'',source:'lrclib'};
-   }
   }catch(e){}
  }
  if(_lyrTrackIdx!==S.cur)return;
@@ -1845,6 +1852,7 @@ async function openLyricsSheet(){
  if(data.synced){
   _lyrSynced=parseLrc(data.synced);
   if(_lyrSynced.length){
+   $('listActions').innerHTML=`<div style="display:flex;align-items:center;gap:4px"><button class="chip" style="padding:5px 9px;font-size:12px" data-lyr-shift="-0.5">-0.5с</button><span id="lyrOffLbl" class="sub" style="font-size:12px;min-width:34px;text-align:center">0.0с</span><button class="chip" style="padding:5px 9px;font-size:12px" data-lyr-shift="0.5">+0.5с</button></div>`;
    $('listTracks').innerHTML=`<p class="sub" style="margin:4px 0 14px">${esc(tr.a)} — ${esc(tr.n)}</p><div class="lyr-box" id="lyrBox">`+_lyrSynced.map((l,idx)=>`<div class="lyr-line" data-lyr-idx="${idx}" data-seek-sec="${l.t.toFixed(2)}">${esc(l.text)}</div>`).join('')+`</div>`;
    syncLyricsHighlight();
    return;
@@ -1854,9 +1862,9 @@ async function openLyricsSheet(){
 }
 function syncLyricsHighlight(){
  if(!_lyrSynced.length||_lyrTrackIdx!==S.cur||!$('listSheet').classList.contains('on'))return;
- const cur=audio.currentTime||0;
+ const cur=(audio.currentTime||0)+_lyrOffset;
  let active=-1;
- for(let i=0;i<_lyrSynced.length;i++){if(_lyrSynced[i].t<=cur+0.25)active=i;else break}
+ for(let i=0;i<_lyrSynced.length;i++){if(_lyrSynced[i].t<=cur+0.2)active=i;else break}
  if(active===_lyrLastActive)return;
  _lyrLastActive=active;
  const box=$('lyrBox');if(!box)return;
