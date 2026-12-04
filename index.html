@@ -251,10 +251,10 @@ const IC={
  plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'
 };
 const audio=document.createElement('audio');
-audio.id='audio'; audio.preload='metadata'; audio.style.display='none';
+audio.id='audio'; audio.preload='auto'; audio.style.display='none';
 document.body.appendChild(audio);
 const T=[];
-const S={cur:-1,play:false,t:0,mood:'Все',liked:new Set(),rec:[],hist:[],pls:[],tab:'flow',queue:[],drag:false,sw:false,all:false,mode:'repeat-all',playSource:''};
+const S={cur:-1,play:false,loading:false,t:0,mood:'Все',liked:new Set(),rec:[],hist:[],pls:[],tab:'flow',queue:[],drag:false,sw:false,all:false,mode:'repeat-all',playSource:''};
 const STORE='echo-player-v1';
 const fmt=s=>{if(!Number.isFinite(s)||s<0)return '0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
 const translitMap={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'i','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
@@ -308,13 +308,19 @@ async function findCover(t){
 }
 async function loadCovers(){let pending=T.filter(t=>coverCache[t.file]===undefined);for(let i=0;i<pending.length;i+=4)await Promise.all(pending.slice(i,i+4).map(t=>findCover(t)));paintCovers()}
 const queue=()=>S.queue.length?S.queue:T.map((_,i)=>i);
-function _serTrack(i){const t=T[i];return t?{n:t.n,a:t.a,file:t.file||'',d:t.d||0,origD:t.origD||t.d||0,url:t.url,cover:t.cover||'',c:t.c,src:t.src||'',full:!!t.full}:null}
+function _serTrack(i){const t=T[i];return t?{n:t.n,a:t.a,file:t.file||'',d:t.d||0,origD:t.origD||t.d||0,url:t.url,cover:t.cover||'',c:t.c,src:t.src||'',full:!!t.full,sc_trans_url:t.sc_trans_url||'',sc_prog_url:t.sc_prog_url||'',sc_url:t.sc_url||'',vid:t.vid||''}:null}
 function _restTrack(obj){
  if(!obj||!obj.n)return -1;
  const normKey=x=>norm(x.a)+'|'+norm(x.n);
  const ok=normKey(obj);
  let idx=T.findIndex(x=>x.url===obj.url||normKey(x)===ok);
  if(idx<0){idx=T.length;T.push({...obj,c:obj.c||['#1b1b20','#08080a']})}
+ else{
+  if(obj.sc_trans_url&&!T[idx].sc_trans_url)T[idx].sc_trans_url=obj.sc_trans_url;
+  if(obj.sc_prog_url&&!T[idx].sc_prog_url)T[idx].sc_prog_url=obj.sc_prog_url;
+  if(obj.sc_url&&!T[idx].sc_url)T[idx].sc_url=obj.sc_url;
+  if(obj.vid&&!T[idx].vid)T[idx].vid=obj.vid;
+ }
  if(obj.cover&&obj.file)coverCache[obj.file]=obj.cover;
  return idx;
 }
@@ -426,32 +432,41 @@ function prefetchNext(curIdx){
  _preTimer=setTimeout(async()=>{
   const q=queue(),p=q.indexOf(curIdx);
   if(p<0||q.length<2)return;
-  const ni=q[(p+1)%q.length],nt=T[ni];
-  if(!nt)return;
-  if(IS_NATIVE&&(nt.sc_trans_url||(nt.url&&nt.url.startsWith('sc-direct:')))){
-   await scDirectResolve(nt).catch(()=>{});
-   return;
-  }
-  if(!nt.full)await resolveFullStream(nt).catch(()=>{});
-  if(nt.url){
-   preresolveNoxTrack(nt);
-   if(!IS_NATIVE&&!nt.url.startsWith(NOX_API+'/api/stream')){
-    _preAudio.src=nt.url;_preAudio.load();
-    cacheAudioUrl(nt.url);
+  const nextIndices=[q[(p+1)%q.length]];
+  if(q.length>2)nextIndices.push(q[(p+2)%q.length]);
+  for(const ni of nextIndices){
+   const nt=T[ni];
+   if(!nt)continue;
+   if(IS_NATIVE&&(nt.sc_trans_url||(nt.url&&nt.url.startsWith('sc-direct:')))){
+    await scDirectResolve(nt).catch(()=>{});
+    continue;
+   }
+   if(!nt.full)await resolveFullStream(nt).catch(()=>{});
+   if(nt.url&&ni===nextIndices[0]){
+    preresolveNoxTrack(nt);
+    if(!IS_NATIVE&&!nt.url.startsWith(NOX_API+'/api/stream')){
+     _preAudio.src=nt.url;_preAudio.load();
+     cacheAudioUrl(nt.url);
+    }
    }
   }
- },1200);
+ },600);
 }
 let _playSeq=0;
 async function go(i,autoplay=true){
  if(!T.length||i<0||i>=T.length)return;
  const seq=++_playSeq;
+ // Мгновенно останавливаем прошлый трек и синхронизируем мини-плеер/плеер с новым!
+ try{audio.pause()}catch(e){}
+ S.loading=true;
+ S.play=!!autoplay;
  S.cur=i;S.t=0;_retryGuard=-1;
  upd();
  // 1. Если трек скачан оффлайн — играем мгновенно без интернета!
  const offSrc=await getOfflineBlobUrl(T[i]);
  if(seq!==_playSeq)return;
  if(offSrc){
+  S.loading=false;
   audio.src=offSrc;audio.load();addHist(i);upd();
   if(autoplay){
    try{await audio.play()}catch(e){
@@ -462,19 +477,24 @@ async function go(i,autoplay=true){
   prefetchNext(i);
   return;
  }
- // 2. В нативном iOS .ipa: прямой быстрый резолв SoundCloud MP3 (0.2-0.4 сек, без Android-сервера!)
+ // 2. В нативном iOS .ipa: прямой быстрый резолв SoundCloud MP3/HLS (0.2-0.4 сек, без Android-сервера!)
  if(IS_NATIVE&&(T[i].sc_trans_url||(T[i].url&&T[i].url.startsWith('sc-direct:')))){
   await scDirectResolve(T[i]).catch(()=>{});
   if(seq!==_playSeq)return;
  }
  if(T[i].url)T[i].url=fixNoxUrl(T[i].url);
- if(!T[i].full||(T[i].url&&T[i].url.startsWith('sc-direct:'))){
+ // Если трек всё ещё неполный (iTunes 30с превью) или ссылка sc-direct не разрешилась — ищем полную версию
+ if(!T[i].full||!T[i].url||(T[i].url&&T[i].url.startsWith('sc-direct:'))){
   await resolveFullStream(T[i]).catch(()=>{});
  }
  if(seq!==_playSeq)return;
  if(T[i].url)T[i].url=fixNoxUrl(T[i].url);
  const src=IS_NATIVE?T[i].url:await getCachedAudioSrc(T[i].url);
  if(seq!==_playSeq)return;
+ S.loading=false;
+ if(!src||src.startsWith('sc-direct:')){
+  S.play=false;upd();toast('Не удалось загрузить трек');return;
+ }
  audio.src=src;audio.load();addHist(i);upd();
  if(autoplay){
   try{await audio.play()}catch(e){
@@ -507,10 +527,23 @@ function togglePlay(){
  if(!audio.src){audio.src=T[S.cur].url;audio.load()}
  if(audio.paused){audio.play().catch(()=>toast('Браузер не смог запустить аудио'))}else audio.pause()
 }
-function bars(){const t=S.cur>=0?T[S.cur]:null;const dur=audio.duration||(t&&t.d)||0;const p=dur?Math.min(100,(audio.currentTime/dur)*100):0;['fbar','pbi','mbar'].forEach(i=>$(i).style.width=p+'%');$('pc').textContent=fmt(audio.currentTime||0);$('pd').textContent=fmt(dur)}
+function bars(){
+ const t=S.cur>=0?T[S.cur]:null;
+ if(S.loading){
+  ['fbar','pbi','mbar'].forEach(i=>$(i).style.width='0%');
+  $('pc').textContent='0:00';
+  $('pd').textContent=fmt((t&&t.d)||0);
+  return;
+ }
+ const dur=(Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0)||(t&&t.d)||0;
+ const p=dur?Math.min(100,(audio.currentTime/dur)*100):0;
+ ['fbar','pbi','mbar'].forEach(i=>$(i).style.width=p+'%');
+ $('pc').textContent=fmt(audio.currentTime||0);
+ $('pd').textContent=fmt(dur);
+}
 function upd(){
  renderEmpty();if(!T.length)return;const t=T[S.cur]||T[0];if(S.cur<0)S.cur=0;
- const playing=!audio.paused&&!audio.ended,lkd=S.liked.has(S.cur);
+ const playing=S.loading?S.play:(!audio.paused&&!audio.ended),lkd=S.liked.has(S.cur);
  ['fcov','mcov','pcov'].forEach(id=>{const e=$(id);e.style.setProperty('--a',t.c[0]);e.style.setProperty('--b',t.c[1]);applyCover(e,t)});
  $('mini').querySelector('[data-act=prev]').innerHTML=IC.prev;$('mini').querySelector('[data-act=next]').innerHTML=IC.next;
  $('ftitle').textContent=$('mt').textContent=$('pt').textContent=t.n;$('fart').textContent=$('ma').textContent=$('pa').textContent=t.a;
@@ -831,14 +864,24 @@ function upsertTrack(tr){
  if(idx<0){idx=T.length;T.push(tr)}
  else{
   if(tr.cover&&!T[idx].cover)T[idx].cover=tr.cover;
-  if(tr.full&&!T[idx].full){T[idx].url=tr.url;T[idx].d=tr.d;T[idx].full=true}
+  if(tr.sc_trans_url&&!T[idx].sc_trans_url)T[idx].sc_trans_url=tr.sc_trans_url;
+  if(tr.sc_prog_url&&!T[idx].sc_prog_url)T[idx].sc_prog_url=tr.sc_prog_url;
+  if(tr.sc_url&&!T[idx].sc_url)T[idx].sc_url=tr.sc_url;
+  if(tr.vid&&!T[idx].vid)T[idx].vid=tr.vid;
+  if(tr.full&&!T[idx].full){T[idx].url=tr.url;T[idx].d=tr.d;T[idx].origD=tr.origD||tr.d;T[idx].full=true;T[idx].src=tr.src||T[idx].src}
  }
  if(tr.cover&&tr.file)coverCache[tr.file]=tr.cover;
  return idx;
 }
+async function fetchWithTimeout(url,ms=3000,signal){
+ const ac=new AbortController();
+ const tm=setTimeout(()=>ac.abort(),ms);
+ if(signal){if(signal.aborted){clearTimeout(tm);throw new DOMException('Aborted','AbortError')}signal.addEventListener('abort',()=>ac.abort(),{once:true})}
+ try{return await fetch(url,{signal:ac.signal})}finally{clearTimeout(tm)}
+}
 async function fetchAudius(q,limit=20,signal){
  const u='https://discoveryprovider.audius.co/v1/tracks/search?'+new URLSearchParams({query:q,app_name:'EchoMusic',limit:String(limit)});
- const res=await fetch(u,signal?{signal}:undefined);
+ const res=await fetchWithTimeout(u,2800,signal);
  if(!res.ok)return [];
  const data=await res.json();
  return (data.data||[]).filter(it=>it&&it.id).map(it=>{
@@ -895,6 +938,7 @@ function matchAudiusToCanonical(itTrack,audiusList){
  return bestSc>=95?best:null;
 }
 let NOX_API='https://obtained-gzip-installations-buttons.trycloudflare.com';
+let _noxDeadUntil=0,_invDeadUntil=0;
 const NOX_TUNNEL_CONFIGS=[
  'https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/tunnel.json',
  './tunnel.json'
@@ -907,6 +951,7 @@ async function refreshNoxApiUrl(){
    const d=await r.json();
    if(d&&typeof d.url==='string'&&d.url.startsWith('https://')){
     NOX_API=d.url.replace(/\/+$/,'');
+    _noxDeadUntil=0;
     return NOX_API;
    }
   }catch(e){}
@@ -1010,16 +1055,25 @@ async function scDirectSearch(q,limit=25){
    if(!data||!Array.isArray(data.collection))return [];
    const out=[];
    for(const t of data.collection){
+    // Отсекаем SoundCloud Go+ 30-секундные обрывки (SNIP / preview / snipped)
+    if(t.policy==='SNIP'||t.monetization_model==='SUB_HIGH_TIER')continue;
     const dur=Math.floor((t.duration||0)/1000);
+    const fullDur=Math.floor((t.full_duration||0)/1000);
     if(dur<45||dur>540)continue;
+    if(fullDur>45&&dur<fullDur*0.7)continue;
     const rawT=String(t.title||'').trim();
     if(!rawT||(!wantRemix&&_REMIX_RE.test(rawT)))continue;
     const trans=(t.media&&t.media.transcodings)||[];
-    // На iOS предпочитаем progressive MP3, но если его нет — берём HLS (iOS AVPlayer нативно играет HLS!)
-    const prog=trans.find(x=>x&&x.format&&x.format.protocol==='progressive'&&x.url)
-     ||trans.find(x=>x&&x.format&&x.format.protocol==='hls'&&/mpeg|mp4/i.test(String(x.format.mime_type||''))&&x.url)
-     ||trans.find(x=>x&&x.url);
-    if(!prog)continue;
+    // Берём ТОЛЬКО полные (не snipped, не /preview/) потоки, совместимые с iOS (MP3/AAC, без Ogg/Opus)
+    const validTrans=trans.filter(x=>
+     x&&x.url&&!x.snipped&&!/\/preview\b/i.test(x.url)&&
+     !/ogg|opus/i.test(String((x.format&&x.format.mime_type)||''))
+    );
+    const progDirect=validTrans.find(x=>x.format&&x.format.protocol==='progressive');
+    const hlsBest=validTrans.find(x=>x.format&&x.format.protocol==='hls'&&/mpeg/i.test(String(x.format.mime_type||'')))
+     ||validTrans.find(x=>x.format&&x.format.protocol==='hls'&&/mp4|aac/i.test(String(x.format.mime_type||'')));
+    const chosen=progDirect||hlsBest;
+    if(!chosen)continue;
     const meta=_cleanScMeta((t.user&&t.user.username)||'Неизвестный',rawT);
     if(!meta.n)continue;
     // Не берём user.avatar_url (аватарку заливщика) — если нет artwork_url, обложку подтянет точный iTunes findCover!
@@ -1028,8 +1082,11 @@ async function scDirectSearch(q,limit=25){
     out.push({
      id:'sc:'+t.id,file:'sc:'+t.id,n:meta.n,a:meta.a,d:dur,origD:dur,
      cover:cov,c:pickColor(meta.a+meta.n),m:'Все',src:'SoundCloud',
-     full:true,plays,sc_trans_url:prog.url,sc_url:t.permalink_url||'',
-     url:'sc-direct:'+prog.url
+     full:true,plays,
+     sc_trans_url:chosen.url,
+     sc_prog_url:progDirect?progDirect.url:'',
+     sc_url:t.permalink_url||'',
+     url:'sc-direct:'+chosen.url
     });
    }
    return out;
@@ -1049,17 +1106,17 @@ async function scDirectSearch(q,limit=25){
  // Сортируем по релевантности + популярности и убираем дубли
  list.sort((a,b)=>(matchScore(q,b)+Math.min(35,Math.log10((b.plays||0)+1)*6))-(matchScore(q,a)+Math.min(35,Math.log10((a.plays||0)+1)*6)));
  const uniq=dedupAndMerge(list).slice(0,limit);
- // Фоново резолвим прямые MP3-ссылки для топ-3 (старт за 0.3 сек!)
- uniq.slice(0,3).forEach(t=>{scDirectResolve(t).catch(()=>{})});
+ // Фоново резолвим прямые ссылки для топ-4 (мгновенный старт!)
+ uniq.slice(0,4).forEach(t=>{scDirectResolve(t).catch(()=>{})});
  return uniq;
 }
 
-async function scDirectResolve(tr){
+async function scDirectResolve(tr,preferProg=false){
  if(!IS_NATIVE||!tr)return null;
- const transUrl=tr.sc_trans_url||(tr.url&&tr.url.startsWith('sc-direct:')?tr.url.slice(10):'');
- if(!transUrl)return null;
+ const transUrl=(preferProg&&tr.sc_prog_url)?tr.sc_prog_url:(tr.sc_trans_url||(tr.url&&tr.url.startsWith('sc-direct:')?tr.url.slice(10):''));
+ if(!transUrl||/\/preview\b/i.test(transUrl))return null;
  const cached=_SC_DIRECT_CACHE[transUrl];
- if(cached&&Date.now()-cached.ts<25*60*1000){
+ if(cached&&Date.now()-cached.ts<20*60*1000){
   tr.url=cached.url;tr.full=true;return cached.url;
  }
  let cid=await scGetClientId();
@@ -1071,7 +1128,7 @@ async function scDirectResolve(tr){
    cid=await scGetClientId(true);if(!cid)return null;continue;
   }
   const d=r&&r.status===200?(typeof r.data==='string'?JSON.parse(r.data):r.data):null;
-  if(d&&d.url){
+  if(d&&d.url&&!/\/preview\b/i.test(d.url)){
    _SC_DIRECT_CACHE[transUrl]={url:d.url,ts:Date.now()};
    tr.url=d.url;tr.full=true;
    return d.url;
@@ -1161,18 +1218,17 @@ async function fetchNoxServer(q,signal){
   const direct=await scDirectSearch(q,25).catch(()=>[]);
   if(direct.length)return direct;
  }
- if(!NOX_API)return [];
+ if(!NOX_API||Date.now()<_noxDeadUntil)return [];
  try{
-  const ac=new AbortController();
-  const tm=setTimeout(()=>ac.abort(),3500);
-  if(signal)signal.addEventListener('abort',()=>ac.abort(),{once:true});
-  const res=await fetch(NOX_API+'/api/search?'+new URLSearchParams({q}),{signal:ac.signal});
-  clearTimeout(tm);
-  if(!res.ok)return [];
+  const res=await fetchWithTimeout(NOX_API+'/api/search?'+new URLSearchParams({q}),2500,signal);
+  if(!res.ok){_noxDeadUntil=Date.now()+60000;return []}
   const list=await res.json();
   if(!Array.isArray(list))return [];
   return list.filter(t=>t&&t.url&&t.n).map(t=>({...t,url:fixNoxUrl(t.url),file:t.id||('nox:'+t.n),c:pickColor((t.a||'')+t.n),m:'Все',full:true}));
- }catch(e){return []}
+ }catch(e){
+  if(!signal||!signal.aborted)_noxDeadUntil=Date.now()+90000;
+  return [];
+ }
 }
 async function fetchInvidiousTracks(q,limit=15,signal){
  const u=INVIDIOUS_BASE+'/api/v1/search?'+new URLSearchParams({q,type:'video'});
@@ -1203,17 +1259,19 @@ async function fetchInvidiousTracks(q,limit=15,signal){
  return out;
 }
 async function fetchInvidiousStream(tr){
+ if(Date.now()<_invDeadUntil)return null;
  const aMain=tr.a.split(/[,&]|feat/i)[0].trim();
  const tClean=cleanTitle(tr.n);
  const nt=norm(tClean),ntLat=norm(ru2lat(tClean)),na=norm(aMain),naLat=norm(ru2lat(aMain));
  const tWords=[...new Set([...nt.split(/\s+/),...ntLat.split(/\s+/)])].filter(w=>w.length>1);
  const aWords=[...new Set([...na.split(/\s+/),...naLat.split(/\s+/)])].filter(w=>w.length>1);
- const queries=[(aMain+' '+tClean+' audio').trim(),(aMain+' '+tClean).trim()];
+ const queries=[(aMain+' '+tClean+' audio').trim()];
  const _INVIDIOUS_ITAG=audio.canPlayType('audio/webm; codecs="opus"')?'251':'140';
  for(const q of queries){
   const u=INVIDIOUS_BASE+'/api/v1/search?'+new URLSearchParams({q,type:'video'});
-  const res=await fetch(u);
-  if(!res.ok)continue;
+  let res;
+  try{res=await fetchWithTimeout(u,2600)}catch(e){_invDeadUntil=Date.now()+180000;return null}
+  if(!res.ok){_invDeadUntil=Date.now()+120000;continue}
   const list=await res.json();
   if(!Array.isArray(list))continue;
   let best=null,bestSc=-999;
@@ -1249,7 +1307,7 @@ async function fetchInvidiousStream(tr){
 async function resolveFullStream(tr){
  if(!tr||tr.full)return tr;
  const hit=getStreamCache(tr);
- if(hit&&hit.url){
+ if(hit&&hit.url&&!/\/preview\b/i.test(hit.url)){
   tr.url=hit.url;
   tr.d=hit.d||tr.d;
   tr.full=true;
@@ -1262,22 +1320,29 @@ async function resolveFullStream(tr){
  const q2=ru2lat(q1);
  // 1. Сначала пробуем найти полную версию напрямую (в iOS .ipa через SoundCloud Direct, в вебе через Nox Server)
  if(IS_NATIVE||NOX_API){
-  const noxHits=await fetchNoxServer(q1).catch(()=>[]);
-  const noxMatch=matchAudiusToCanonical(tr,noxHits)||noxHits[0];
-  if(noxMatch&&noxMatch.url){
-   let resolvedUrl=noxMatch.url;
-   if(IS_NATIVE&&(noxMatch.sc_trans_url||resolvedUrl.startsWith('sc-direct:'))){
-    resolvedUrl=await scDirectResolve(noxMatch).catch(()=>null);
-   }
-   if(resolvedUrl&&resolvedUrl.startsWith('http')){
-    tr.url=resolvedUrl;
-    tr.sc_trans_url=noxMatch.sc_trans_url||tr.sc_trans_url;
-    tr.d=noxMatch.d||tr.d;
-    tr.vid=noxMatch.vid||tr.vid;
-    tr.full=true;
-    tr.src=noxMatch.src||'SoundCloud';
-    setStreamCache(tr,tr.url,tr.d);
-    return tr;
+  const tryQueries=[q1];
+  if(q2&&q2!==q1.toLowerCase())tryQueries.push(q2);
+  for(const qTry of tryQueries){
+   const noxHits=await fetchNoxServer(qTry).catch(()=>[]);
+   const noxMatch=matchAudiusToCanonical(tr,noxHits)||noxHits[0];
+   if(noxMatch&&noxMatch.url){
+    let resolvedUrl=noxMatch.url;
+    if(IS_NATIVE&&(noxMatch.sc_trans_url||resolvedUrl.startsWith('sc-direct:'))){
+     resolvedUrl=await scDirectResolve(noxMatch).catch(()=>null);
+    }
+    if(resolvedUrl&&resolvedUrl.startsWith('http')&&!/\/preview\b/i.test(resolvedUrl)){
+     tr.url=resolvedUrl;
+     tr.sc_trans_url=noxMatch.sc_trans_url||tr.sc_trans_url;
+     tr.sc_prog_url=noxMatch.sc_prog_url||tr.sc_prog_url;
+     tr.sc_url=noxMatch.sc_url||tr.sc_url;
+     tr.d=noxMatch.d||tr.d;
+     tr.origD=noxMatch.origD||noxMatch.d||tr.origD;
+     tr.vid=noxMatch.vid||tr.vid;
+     tr.full=true;
+     tr.src=noxMatch.src||'SoundCloud';
+     setStreamCache(tr,tr.url,tr.d);
+     return tr;
+    }
    }
   }
  }
@@ -1311,8 +1376,7 @@ function matchScore(q,t){
  const matched=parts.filter(w=>hay.includes(w)).length;
  sc+=matched*25;
  if(parts.length&&matched===parts.length)sc+=40;
- if(t.src==='iTunes')sc+=20;
- if(t.full)sc+=15;
+ if(t.full)sc+=35;
  if(t.cover)sc+=5;
  return sc;
 }
@@ -1408,22 +1472,35 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
    }
    if(seeds.length){
     const picked=seeds.slice(0,4).sort(()=>Math.random()-0.5).slice(0,3);
-    const batches=await Promise.all(picked.map(a=>fetchITunes(a,10).catch(()=>[])));
-    candidates.push(...batches.flat());
+    if(IS_NATIVE){
+     const scBatches=await Promise.all(picked.map(a=>scDirectSearch(a,10).catch(()=>[])));
+     candidates.push(...scBatches.flat());
+    }
+    if(candidates.length<10){
+     const batches=await Promise.all(picked.map(a=>fetchITunes(a,10).catch(()=>[])));
+     candidates.push(...batches.flat());
+    }
     // Добираем открытия из соавторов (фитов) найденных треков
     const coArtists=new Set();
     candidates.forEach(t=>_artistParts(t.a).forEach(a=>{if(!seeds.some(s=>norm(s)===norm(a)))coArtists.add(a)}));
     const coPick=[...coArtists].sort(()=>Math.random()-0.5).slice(0,2);
     if(coPick.length){
-     const coBatches=await Promise.all(coPick.map(a=>fetchITunes(a,6).catch(()=>[])));
+     const coBatches=await Promise.all(coPick.map(a=>(IS_NATIVE?scDirectSearch(a,6):fetchITunes(a,6)).catch(()=>[])));
      candidates.push(...coBatches.flat());
     }
     // 15% свежего российского чарта
-    const ruTop=await fetchRuChart(10);
-    candidates.push(...ruTop.slice(0,5));
+    if(candidates.length<16){
+     const ruTop=await fetchRuChart(10);
+     candidates.push(...ruTop.slice(0,5));
+    }
    }else{
-    // Новый пользователь: чистый российский чарт
-    candidates=await fetchRuChart(25);
+    // Новый пользователь: на iOS сразу полные треки популярных артистов, в вебе — чарт
+    if(IS_NATIVE){
+     const chartPick=RU_CHART_ARTISTS.slice().sort(()=>Math.random()-0.5).slice(0,4);
+     const scChart=await Promise.all(chartPick.map(a=>scDirectSearch(a,6).catch(()=>[])));
+     candidates=scChart.flat();
+    }
+    if(candidates.length<8)candidates.push(...await fetchRuChart(25));
    }
   }else{
    const qPool=ruMood[mood]||['русский хит'];
@@ -1432,8 +1509,12 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
     const moodWord={'Заряд':'энергия','Фокус':'инструментал','Ночь':'ночь','Грусть':'грусть'}[mood]||'';
     queries.unshift(seeds[0]+' '+moodWord);
    }
-   const batches=await Promise.all(queries.map(q=>fetchITunes(q,12).catch(()=>[])));
+   const batches=await Promise.all(queries.map(q=>(IS_NATIVE?scDirectSearch(q,10):fetchITunes(q,12)).catch(()=>[])));
    candidates=batches.flat();
+   if(candidates.length<6){
+    const fb=await Promise.all(queries.map(q=>fetchITunes(q,10).catch(()=>[])));
+    candidates.push(...fb.flat());
+   }
   }
   // Фильтруем ремиксы, пустые ссылки, и артистов с сильным минусом (скипнутых)
   const seen=new Set(),unique=[];
@@ -1519,6 +1600,9 @@ function dedupAndMerge(candidates){
     // Склеиваем лучшее из двух версий: полный поток + эталонные метаданные/обложка
     if(!k.tr.full&&tr.full){
      k.tr.url=tr.url;k.tr.d=tr.d||k.tr.d;k.tr.origD=tr.origD||k.tr.origD;
+     k.tr.sc_trans_url=tr.sc_trans_url||k.tr.sc_trans_url;
+     k.tr.sc_prog_url=tr.sc_prog_url||k.tr.sc_prog_url;
+     k.tr.sc_url=tr.sc_url||k.tr.sc_url;
      k.tr.vid=tr.vid||k.tr.vid;k.tr.full=true;k.tr.src=tr.src||k.tr.src;
     }
     if(tr.src==='iTunes'){
@@ -1572,8 +1656,12 @@ async function onlineSearch(q){
   if(!merged.length)merged=dedupAndMerge(auList);
   merged.sort((a,b)=>matchScore(q,b)-matchScore(q,a));
   const top=merged.slice(0,25);
-  await Promise.all(top.filter(t=>!t.full).slice(0,6).map(t=>resolveFullStream(t).catch(()=>{})));
   const idxs=top.map(upsertTrack);
+  // Не блокируем выдачу поиска ожиданием резолва — резолвим первые 4 трека в фоне!
+  top.slice(0,4).forEach(t=>{
+   if(IS_NATIVE&&(t.sc_trans_url||(t.url&&t.url.startsWith('sc-direct:'))))scDirectResolve(t).catch(()=>{});
+   else if(!t.full)resolveFullStream(t).catch(()=>{});
+  });
   let artistHit='';
   if(idxs.length){
    const firstA=T[idxs[0]].a.split(/[,&]|feat/i)[0].trim();
@@ -1980,7 +2068,7 @@ async function recoverBrokenTrack(idx,seq){
 }
 audio.addEventListener('error',async()=>{
  const seq=_playSeq;
- if(!audio.src||audio.src===location.href)return;
+ if(S.loading||!audio.src||audio.src===location.href)return;
  // Если трек уже начал играть или пользователь переключил — не показываем ошибку
  if(!audio.paused&&audio.currentTime>0)return;
  if(S.cur>=0&&_retryGuard!==S.cur){
@@ -2061,25 +2149,122 @@ function isTrackOffline(t){return !!(t&&offlineIndex[_offKey(t)])}
 function getOfflineTrackIds(){
  return Object.values(offlineIndex).sort((a,b)=>(b.ts||0)-(a.ts||0)).map(x=>_restTrack({...x.meta,full:true})).filter(i=>i>=0);
 }
+function _b64ToBytes(b64){
+ const clean=String(b64||'').replace(/^data:[^;]+;base64,/i,'').replace(/\s+/g,'');
+ const bin=atob(clean);
+ const out=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+ return out;
+}
+function _bytesToB64(bytes){
+ let bin='';
+ const chunk=0x8000;
+ for(let i=0;i<bytes.length;i+=chunk){
+  bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
+ }
+ return btoa(bin);
+}
+function _concatBytes(parts){
+ const total=parts.reduce((s,p)=>s+p.byteLength,0);
+ const out=new Uint8Array(total);
+ let off=0;
+ for(const p of parts){out.set(p,off);off+=p.byteLength}
+ return out;
+}
+async function _fetchTextAny(url){
+ if(IS_NATIVE&&CAP_HTTP){
+  const r=await nativeHttpGet(url);
+  if(r&&r.status>=200&&r.status<300&&typeof r.data==='string')return r.data;
+  return '';
+ }
+ const r=await fetch(url);
+ return r.ok?await r.text():'';
+}
+async function _fetchBytesAny(url){
+ if(IS_NATIVE&&CAP_HTTP){
+  const hr=await CAP_HTTP.get({
+   url,
+   responseType:'blob',
+   headers:{'User-Agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15'},
+   connectTimeout:10000,
+   readTimeout:30000
+  });
+  if(hr&&hr.status>=200&&hr.status<300&&typeof hr.data==='string'&&hr.data.length>0){
+   return _b64ToBytes(hr.data);
+  }
+  throw new Error('HTTP '+(hr?hr.status:'net'));
+ }
+ const r=await fetch(url);
+ if(!r.ok)throw new Error('HTTP '+r.status);
+ return new Uint8Array(await r.arrayBuffer());
+}
+async function _downloadHlsAudio(m3u8Url,onProg){
+ let text=await _fetchTextAny(m3u8Url);
+ let baseUrl=m3u8Url;
+ if(!text||!text.includes('#EXTM3U'))throw new Error('Некорректный HLS-поток');
+ // Если это master-плейлист — берём первый вариант потока
+ if(text.includes('#EXT-X-STREAM-INF')){
+  const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const firstVar=lines.find(l=>!l.startsWith('#'));
+  if(!firstVar)throw new Error('Пустой HLS-плейлист');
+  baseUrl=new URL(firstVar,m3u8Url).href;
+  text=await _fetchTextAny(baseUrl);
+  if(!text||!text.includes('#EXTM3U'))throw new Error('Не удалось прочитать HLS-поток');
+ }
+ const segs=[];
+ let isMp4=false;
+ for(const raw of text.split(/\r?\n/)){
+  const line=raw.trim();
+  if(!line)continue;
+  if(line.startsWith('#EXT-X-MAP:')){
+   const m=line.match(/URI="([^"]+)"/i);
+   if(m&&m[1]){segs.push(new URL(m[1],baseUrl).href);isMp4=true}
+   continue;
+  }
+  if(line.startsWith('#'))continue;
+  const u=new URL(line,baseUrl).href;
+  if(/\.m4[sa]|mp4/i.test(u))isMp4=true;
+  segs.push(u);
+ }
+ if(!segs.length)throw new Error('Нет аудиосегментов');
+ const parts=new Array(segs.length);
+ let done=0;
+ const BATCH=6;
+ for(let i=0;i<segs.length;i+=BATCH){
+  const slice=segs.slice(i,i+BATCH);
+  await Promise.all(slice.map(async(su,j)=>{
+   parts[i+j]=await _fetchBytesAny(su);
+   done++;
+   if(onProg)onProg(done,segs.length);
+  }));
+ }
+ const bytes=_concatBytes(parts);
+ if(bytes.byteLength<30000)throw new Error('Файл слишком маленький');
+ return {bytes,ext:isMp4?'m4a':'mp3',mime:isMp4?'audio/mp4':'audio/mpeg'};
+}
 async function getOfflineBlobUrl(t){
  const k=_offKey(t);
  if(!k||!offlineIndex[k])return null;
- // Нативный путь в iOS .ipa: реальный локальный .mp3 файл в Documents
+ if(_offBlobUrls[k])return _offBlobUrls[k];
+ // Нативный путь в iOS .ipa: реальный локальный .mp3/.m4a файл в Documents -> Blob URL (100% надёжно с перемоткой!)
  if(IS_NATIVE&&CAP_FS&&offlineIndex[k].path){
-  try{
-   const {uri}=await CAP_FS.getUri({path:offlineIndex[k].path,directory:'DOCUMENTS'});
-   if(uri&&CAP.convertFileSrc)return CAP.convertFileSrc(uri);
-  }catch(e){}
-  // Запасной вариант: читаем base64 и отдаём как data:audio/mpeg (работает 100% на любом iOS)
   try{
    const {data}=await CAP_FS.readFile({path:offlineIndex[k].path,directory:'DOCUMENTS'});
    if(data){
     const mime=offlineIndex[k].path.endsWith('.m4a')?'audio/mp4':'audio/mpeg';
-    return `data:${mime};base64,${data}`;
+    const bytes=_b64ToBytes(data);
+    if(bytes.byteLength>10000){
+     _offBlobUrls[k]=URL.createObjectURL(new Blob([bytes],{type:mime}));
+     return _offBlobUrls[k];
+    }
    }
-  }catch(e){return null}
+  }catch(e){}
+  try{
+   const {uri}=await CAP_FS.getUri({path:offlineIndex[k].path,directory:'DOCUMENTS'});
+   if(uri&&CAP.convertFileSrc)return CAP.convertFileSrc(uri);
+  }catch(e){}
+  return null;
  }
- if(_offBlobUrls[k])return _offBlobUrls[k];
  const db=await openOfflineDb();if(!db)return null;
  return new Promise(resolve=>{
   try{
@@ -2121,66 +2306,75 @@ async function toggleOfflineDownload(idx){
  _dlBusy=true;
  toast('Скачиваю трек для оффлайн...');
  try{
-  if(IS_NATIVE&&(tr.sc_trans_url||(tr.url&&tr.url.startsWith('sc-direct:')))){
-   await scDirectResolve(tr).catch(()=>{});
+  if(IS_NATIVE&&(tr.sc_prog_url||tr.sc_trans_url||(tr.url&&tr.url.startsWith('sc-direct:')))){
+   await scDirectResolve(tr,true).catch(()=>{});
   }
-  if(!tr.full||(tr.url&&tr.url.startsWith('sc-direct:'))){
+  if(!tr.full||!tr.url||(tr.url&&tr.url.startsWith('sc-direct:'))){
    await resolveFullStream(tr).catch(()=>{});
   }
   let url=fixNoxUrl(tr.url);
   if(!url||url.startsWith('sc-direct:'))throw new Error('Не удалось получить ссылку на аудио');
-  const meta={n:tr.n,a:tr.a,file:tr.file||('off:'+k),d:tr.d||0,origD:tr.origD||tr.d||0,url,cover:tr.cover||coverCache[tr.file]||'',c:tr.c,src:tr.src||'Offline',full:true};
+  const meta={n:tr.n,a:tr.a,file:tr.file||('off:'+k),d:tr.d||0,origD:tr.origD||tr.d||0,url,cover:tr.cover||coverCache[tr.file]||'',c:tr.c,src:tr.src||'Offline',full:true,sc_trans_url:tr.sc_trans_url||'',sc_prog_url:tr.sc_prog_url||'',sc_url:tr.sc_url||''};
+  const looksLikeHls=/\.m3u8(\?|$)/i.test(url)||url.includes('/hls/')||url.includes('playlist.m3u8');
 
-  // Нативное скачивание в iOS .ipa: настоящий .mp3 файл прямо в Documents без подпапок и без CORS!
+  // Нативное скачивание в iOS .ipa: настоящий .mp3/.m4a файл прямо в Documents (поддержка и progressive MP3, и HLS .m3u8!)
   if(IS_NATIVE&&CAP_FS){
-   const ext=url.includes('.m4a')||url.includes('mp4')?'m4a':'mp3';
+   let audioBytes=null,ext=url.includes('.m4a')||url.includes('mp4')?'m4a':'mp3',mime=ext==='m4a'?'audio/mp4':'audio/mpeg';
+   let lastPct=-1;
+   const onProg=(d,tot)=>{
+    const pct=Math.round((d/tot)*100);
+    if(pct>=lastPct+15||d===tot){lastPct=pct;toast(`Скачиваю... ${pct}%`)}
+   };
+   if(looksLikeHls){
+    const hls=await _downloadHlsAudio(url,onProg);
+    audioBytes=hls.bytes;ext=hls.ext;mime=hls.mime;
+   }else{
+    const rawBytes=await _fetchBytesAny(url);
+    // Проверяем, не оказался ли ответ HLS-плейлистом (#EXTM3U)
+    const head=String.fromCharCode.apply(null,rawBytes.subarray(0,Math.min(32,rawBytes.length)));
+    if(head.includes('#EXTM3U')){
+     const hls=await _downloadHlsAudio(url,onProg);
+     audioBytes=hls.bytes;ext=hls.ext;mime=hls.mime;
+    }else if(rawBytes.byteLength>=30000){
+     audioBytes=rawBytes;
+    }else{
+     throw new Error('Скачался не аудиофайл');
+    }
+   }
    const fileName=`nox_${_safeFileId(k)}.${ext}`;
-   let downloaded=false;
-   // Способ 1: CAP_HTTP.get с responseType:'blob' (возвращает base64) -> writeFile (самый надёжный на iOS!)
-   if(CAP_HTTP){
-    try{
-     const hr=await CAP_HTTP.get({
-      url,
-      responseType:'blob',
-      headers:{'User-Agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15'},
-      connectTimeout:10000,
-      readTimeout:60000
-     });
-     if(hr&&hr.status>=200&&hr.status<300&&typeof hr.data==='string'&&hr.data.length>20000){
-      await CAP_FS.writeFile({path:fileName,data:hr.data,directory:'DOCUMENTS'});
-      downloaded=true;
-     }
-    }catch(e){}
-   }
-   // Способ 2: CAP_FS.downloadFile (резервный)
-   if(!downloaded){
-    await CAP_FS.downloadFile({url,path:fileName,directory:'DOCUMENTS'});
-    downloaded=true;
-   }
-   let fSize=0;
-   try{const st=await CAP_FS.stat({path:fileName,directory:'DOCUMENTS'});fSize=Number(st.size||0)}catch(e){}
-   if(fSize>0&&fSize<20000){
-    try{await CAP_FS.deleteFile({path:fileName,directory:'DOCUMENTS'})}catch(e){}
-    throw new Error('Скачался не аудиофайл');
-   }
+   const b64=_bytesToB64(audioBytes);
+   await CAP_FS.writeFile({path:fileName,data:b64,directory:'DOCUMENTS'});
+   const fSize=audioBytes.byteLength;
+   _offBlobUrls[k]=URL.createObjectURL(new Blob([audioBytes],{type:mime}));
    offlineIndex[k]={meta,path:fileName,size:fSize,ts:Date.now()};
    _saveNativeOfflineIndex();
    renderOfflineCard();upd();
-   toast(fSize?`Скачано (${(fSize/(1024*1024)).toFixed(1)} МБ) · оффлайн`:'Скачано · оффлайн');
+   toast(`Скачано (${(fSize/(1024*1024)).toFixed(1)} МБ) · оффлайн`);
    return;
   }
 
-  // Веб-версия (IndexedDB fallback)
+  // Веб-версия (IndexedDB fallback, тоже поддерживает HLS и progressive)
   if(NOX_API&&url.startsWith(NOX_API+'/api/stream')&&!url.includes('proxy=1')){
    url+=(url.includes('?')?'&':'?')+'proxy=1';
   }
-  const resp=await fetch(url);
-  if(!resp.ok)throw new Error('HTTP '+resp.status);
-  const rawCt=(resp.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-  if(rawCt.includes('text/')||rawCt.includes('mpegurl')||rawCt.includes('json'))throw new Error('Поток не поддерживается');
-  const buf=await resp.arrayBuffer();
-  if(!buf||buf.byteLength<30000)throw new Error('Файл слишком маленький');
-  const mime=rawCt.startsWith('audio/')?rawCt:(url.includes('m4a')||url.includes('mp4')?'audio/mp4':'audio/mpeg');
+  let buf=null,mime='audio/mpeg';
+  if(looksLikeHls){
+   const hls=await _downloadHlsAudio(url);
+   buf=hls.bytes.buffer;mime=hls.mime;
+  }else{
+   const resp=await fetch(url);
+   if(!resp.ok)throw new Error('HTTP '+resp.status);
+   const rawCt=(resp.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+   if(rawCt.includes('mpegurl')){
+    const hls=await _downloadHlsAudio(url);
+    buf=hls.bytes.buffer;mime=hls.mime;
+   }else{
+    if(rawCt.includes('text/')||rawCt.includes('json'))throw new Error('Поток не поддерживается');
+    buf=await resp.arrayBuffer();
+    if(!buf||buf.byteLength<30000)throw new Error('Файл слишком маленький');
+    mime=rawCt.startsWith('audio/')?rawCt:(url.includes('m4a')||url.includes('mp4')?'audio/mp4':'audio/mpeg');
+   }
+  }
   const db=await openOfflineDb();
   if(!db)throw new Error('Хранилище недоступно');
   await new Promise((resolve,reject)=>{
@@ -2199,6 +2393,7 @@ async function toggleOfflineDownload(idx){
 }
 async function deleteOfflineByKey(k){
  if(!k)return;
+ if(_offBlobUrls[k]){try{URL.revokeObjectURL(_offBlobUrls[k])}catch(e){} delete _offBlobUrls[k]}
  if(IS_NATIVE&&CAP_FS&&offlineIndex[k]&&offlineIndex[k].path){
   try{await CAP_FS.deleteFile({path:offlineIndex[k].path,directory:'DOCUMENTS'})}catch(e){}
   delete offlineIndex[k];
