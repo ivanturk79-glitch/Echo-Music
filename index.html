@@ -408,8 +408,10 @@ function prefetchNext(curIdx){
 }
 async function go(i,autoplay=true){
  if(!T.length||i<0||i>=T.length)return;
- S.cur=i;S.t=0;
+ S.cur=i;S.t=0;_retryGuard=-1;
+ if(T[i].url)T[i].url=fixNoxUrl(T[i].url);
  if(!T[i].full){await resolveFullStream(T[i]).catch(()=>{})}
+ if(T[i].url)T[i].url=fixNoxUrl(T[i].url);
  const src=await getCachedAudioSrc(T[i].url);
  audio.src=src;audio.load();addHist(i);upd();
  if(autoplay){try{await audio.play()}catch(e){S.play=false;upd();toast('Не удалось запустить воспроизведение')}}
@@ -784,8 +786,18 @@ async function refreshNoxApiUrl(){
 const INVIDIOUS_BASE='https://yt.chocolatemoo53.com';
 function fixNoxUrl(u){
  if(!u)return u;
- if(u.startsWith('http://')&&u.includes('trycloudflare.com'))return 'https://'+u.slice(7);
+ try{
+  if(u.includes('trycloudflare.com/api/stream')&&NOX_API){
+   const parsed=new URL(u.startsWith('http://')?'https://'+u.slice(7):u);
+   return NOX_API+parsed.pathname+parsed.search;
+  }
+  if(u.startsWith('http://')&&u.includes('trycloudflare.com'))return 'https://'+u.slice(7);
+ }catch(e){}
  return u;
+}
+function rewriteAllNoxUrls(){
+ T.forEach(t=>{if(t&&t.url)t.url=fixNoxUrl(t.url)});
+ Object.keys(streamCache).forEach(k=>{if(streamCache[k]&&streamCache[k].url)streamCache[k].url=fixNoxUrl(streamCache[k].url)});
 }
 async function fetchNoxServer(q,signal){
  if(!NOX_API)return [];
@@ -1087,6 +1099,71 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
  }catch(e){if(!T.length)renderEmpty()}
  finally{_flowLoading=false}
 }
+function canonTrackTitle(t){
+ let n=String((t&&t.n)||'').trim();
+ const sp=n.split(/\s+[-–—|]\s+/);
+ if(sp.length>=2&&sp[0].length>=2&&sp[1].length>=2){
+  const na=norm(ru2lat((t&&t.a)||'')),nl=norm(ru2lat(sp[0]));
+  if((na&&nl&&(na.includes(nl)||nl.includes(na)))||/[,&×x]/.test(sp[0]))n=sp.slice(1).join(' - ').trim();
+ }
+ n=cleanTitle(n).replace(/\s+(?:feat\.?|ft\.?|prod\.?\s*by?)\s+.+$/i,'');
+ return norm(ru2lat(n));
+}
+function trackArtistTokens(t){
+ const extra=String((t&&t.n)||'').match(/(?:feat\.?|ft\.?)\s*([^\)\]]+)/ig)||[];
+ const raw=norm(ru2lat(((t&&t.a)||'')+' '+extra.join(' ')));
+ const stop=new Set(['feat','ft','and','the','prod','by','official','music','media','channel']);
+ return new Set(raw.split(/\s+/).filter(w=>w.length>=2&&!stop.has(w)));
+}
+function isSameTrack(a,b,ca,cb,ta,tb){
+ if(!ca||!cb)return false;
+ let sameTitle=(ca===cb);
+ if(!sameTitle&&ca.length>=4&&cb.length>=4){
+  if((ca.includes(cb)||cb.includes(ca))&&Math.abs(ca.length-cb.length)<=5)sameTitle=true;
+  else{
+   const w1=new Set(ca.split(/\s+/)),w2=new Set(cb.split(/\s+/));
+   let inter=0;w1.forEach(w=>{if(w2.has(w))inter++});
+   if(w1.size&&w2.size&&inter/Math.max(w1.size,w2.size)>=0.8)sameTitle=true;
+  }
+ }
+ if(!sameTitle)return false;
+ let sameArt=false;
+ if(ta.size&&tb.size){ta.forEach(w=>{if(tb.has(w))sameArt=true})}else sameArt=true;
+ const d1=a.d||0,d2=b.d||0;
+ const closeDur=(d1>35&&d2>35&&Math.abs(d1-d2)<=15);
+ return sameArt||closeDur;
+}
+function dedupAndMerge(candidates){
+ const kept=[]; // {tr, ct, at}
+ for(const item of candidates){
+  if(!item||!item.n||!item.url)continue;
+  const tr={...item,url:fixNoxUrl(item.url)};
+  const ct=canonTrackTitle(tr);
+  if(!ct)continue;
+  const at=trackArtistTokens(tr);
+  let mergedHit=false;
+  for(const k of kept){
+   if(isSameTrack(k.tr,tr,k.ct,ct,k.at,at)){
+    mergedHit=true;
+    // Склеиваем лучшее из двух версий: полный поток + эталонные метаданные/обложка
+    if(!k.tr.full&&tr.full){
+     k.tr.url=tr.url;k.tr.d=tr.d||k.tr.d;k.tr.origD=tr.origD||k.tr.origD;
+     k.tr.vid=tr.vid||k.tr.vid;k.tr.full=true;k.tr.src=tr.src||k.tr.src;
+    }
+    if(tr.src==='iTunes'){
+     if(tr.cover)k.tr.cover=tr.cover;
+     if(tr.n&&tr.n.length<=(k.tr.n||'').length+6){k.tr.n=tr.n;k.tr.a=tr.a}
+    }else if(!k.tr.cover&&tr.cover){
+     k.tr.cover=tr.cover;
+    }
+    if((tr.plays||0)>(k.tr.plays||0))k.tr.plays=tr.plays;
+    break;
+   }
+  }
+  if(!mergedHit)kept.push({tr,ct,at});
+ }
+ return kept.map(x=>x.tr);
+}
 let _sTimer=null,_sAbort=null;
 async function onlineSearch(q){
  if(_sAbort)_sAbort.abort();
@@ -1117,35 +1194,12 @@ async function onlineSearch(q){
    const sub=await Promise.all(words.slice(0,2).map(w=>fetchITunes(ru2lat(w)!==w.toLowerCase()?ru2lat(w):w,15,_sAbort.signal).catch(()=>[])));
    itList=sub.flat().filter(t=>wantRemix||!_REMIX_RE.test(t.n));
   }
-  const merged=[];
-  const seenKey=new Set();
-  // 1. Полные треки с нашего Nox Android Server (YouTube Music + SoundCloud)
-  for(const st of srvList){
-   const k=norm(st.a)+'|'+norm(cleanTitle(st.n));
-   if(!seenKey.has(k)){seenKey.add(k);merged.push(st)}
-  }
-  // 2. Эталонные треки iTunes + полные потоки Audius
-  for(const it of itList){
-   const k=norm(it.a)+'|'+norm(cleanTitle(it.n));
-   if(seenKey.has(k))continue;
-   seenKey.add(k);
+  const enrichedIt=itList.map(it=>{
    const fullMatch=matchAudiusToCanonical(it,auList);
-   if(fullMatch){
-    merged.push({...it,url:fullMatch.url,d:fullMatch.d||it.d,full:true,src:'Audius+iTunes'});
-   }else{
-    merged.push(it);
-   }
-  }
-  for(const yt of ytList){
-   const k=norm(yt.a)+'|'+norm(cleanTitle(yt.n));
-   if(!seenKey.has(k)){seenKey.add(k);merged.push(yt)}
-  }
-  if(!merged.length){
-   for(const au of auList){
-    const k=norm(au.a)+'|'+norm(au.n);
-    if(!seenKey.has(k)){seenKey.add(k);merged.push(au)}
-   }
-  }
+   return fullMatch?{...it,url:fullMatch.url,d:fullMatch.d||it.d,full:true,src:'Audius+iTunes'}:it;
+  });
+  let merged=dedupAndMerge([...srvList,...enrichedIt,...ytList]);
+  if(!merged.length)merged=dedupAndMerge(auList);
   merged.sort((a,b)=>matchScore(q,b)-matchScore(q,a));
   const top=merged.slice(0,25);
   await Promise.all(top.filter(t=>!t.full).slice(0,6).map(t=>resolveFullStream(t).catch(()=>{})));
@@ -1527,7 +1581,32 @@ audio.addEventListener('timeupdate',()=>{
  }
 });
 audio.addEventListener('play',()=>{if(_endedGuard!==S.cur)_endedGuard=-1});audio.addEventListener('loadedmetadata',bars);audio.addEventListener('ended',()=>step(1,true));
-audio.addEventListener('error',()=>{S.play=false;upd();toast('Не удалось открыть аудиофайл')});
+let _retryGuard=-1;
+async function recoverBrokenTrack(idx){
+ if(idx<0||!T[idx]||_retryGuard===idx)return false;
+ _retryGuard=idx;
+ const tr=T[idx];
+ delete streamCache[_sKey(tr)];
+ try{localStorage.setItem(STREAM_STORE,JSON.stringify(streamCache))}catch(e){}
+ const oldUrl=tr.url;
+ tr.full=false;
+ toast('Обновляю ссылку трека...');
+ await resolveFullStream(tr).catch(()=>{});
+ if(tr.url)tr.url=fixNoxUrl(tr.url);
+ if(tr.url&&tr.url!==oldUrl&&tr.full){
+  save();
+  audio.src=tr.url;audio.load();
+  try{await audio.play();return true}catch(e){}
+ }
+ return false;
+}
+audio.addEventListener('error',async()=>{
+ if(S.cur>=0&&_retryGuard!==S.cur){
+  const ok=await recoverBrokenTrack(S.cur);
+  if(ok)return;
+ }
+ S.play=false;upd();toast('Не удалось открыть аудиофайл');
+});
 const cv=$('bg'),cx=cv.getContext('2d');let W,H;
 const rs=()=>{W=cv.width=Math.max(200,innerWidth>>1);H=cv.height=Math.max(300,innerHeight>>1)};rs();addEventListener('resize',rs);
 function frame(ts){const t=ts/1000*(matchMedia('(prefers-reduced-motion:reduce)').matches?.15:1);cx.fillStyle='#000000';cx.fillRect(0,0,W,H);for(let i=0;i<3;i++){const x=W*(.5+.35*Math.sin(t*.2+i*2.1)),y=H*(.42+.28*Math.cos(t*.17+i*1.7)),r=Math.min(W,H)*(.55+.12*Math.sin(t*.28+i));const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,['rgba(255,255,255,.08)','rgba(220,220,230,.05)','rgba(255,255,255,.04)'][i]);g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H)}requestAnimationFrame(frame)}
@@ -1535,6 +1614,6 @@ requestAnimationFrame(frame);
 (()=>{const m=$('mini'),el=[$('mcov'),m.querySelector('.t')];let x0=0,dx=0;const mv=e=>{dx=e.clientX-x0;if(Math.abs(dx)>8)el.forEach(n=>{n.style.transition='none';n.style.transform='translateX('+dx*.6+'px)';n.style.opacity=1-Math.min(Math.abs(dx)/220,.6)})};const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);const sw=Math.abs(dx)>55;if(Math.abs(dx)>8){S.sw=true;setTimeout(()=>S.sw=false,350)}el.forEach(n=>{n.style.transition='none';n.style.transform=sw?'translateX('+(dx<0?50:-50)+'px)':'translateX('+dx*.6+'px)';n.style.opacity=sw?0:''});if(sw)step(dx<0?1:-1);void m.offsetWidth;el.forEach(n=>{n.style.transition='';n.style.transform='';n.style.opacity=''})};m.addEventListener('pointerdown',e=>{if(e.target.closest('[data-act]'))return;x0=e.clientX;dx=0;document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)})})();
 (()=>{function attachSeek(sk){if(!sk)return;const seek=e=>{if(S.cur<0||!audio.duration)return;const r=sk.getBoundingClientRect();audio.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*audio.duration;bars()};sk.addEventListener('pointerdown',e=>{if(S.cur<0)return;sk.setPointerCapture(e.pointerId);sk.classList.add('d');S.drag=true;seek(e)});sk.addEventListener('pointermove',e=>{if(S.drag)seek(e)});const end=()=>{S.drag=false;sk.classList.remove('d')};sk.addEventListener('pointerup',end);sk.addEventListener('pointercancel',end);sk.addEventListener('keydown',e=>{if(!audio.duration)return;if(e.key==='ArrowRight')audio.currentTime=Math.min(audio.duration,audio.currentTime+5);if(e.key==='ArrowLeft')audio.currentTime=Math.max(0,audio.currentTime-5);bars()})}attachSeek($('pbar'));attachSeek($('fseek'))})();
 (()=>{function attachSwipe(area){if(!area)return;let x=0,y=0;area.addEventListener('pointerdown',e=>{x=e.clientX;y=e.clientY});area.addEventListener('pointerup',e=>{const dx=e.clientX-x,dy=e.clientY-y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)step(dx<0?1:-1)})}attachSwipe($('trackSwipe'));attachSwipe(document.querySelector('#s-flow .pill'))})();
-restore();upd();tab('flow');refreshNoxApiUrl().finally(()=>{loadTracks();syncFavsFromServer()});
+restore();upd();tab('flow');refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();loadTracks();syncFavsFromServer()});
 </script>
 </body></html>
