@@ -228,6 +228,8 @@ body.empty #moods,body.empty #fcov,body.empty .fl-ctl,body.empty .fl-top .bar,bo
  <b style="display:block;margin-top:22px">Таймер сна</b>
  <div class="chips" id="sleepChips" style="margin-top:12px"><button class="chip on" data-sleep="0">Выкл</button><button class="chip" data-sleep="15">15 мин</button><button class="chip" data-sleep="30">30 мин</button><button class="chip" data-sleep="45">45 мин</button><button class="chip" data-sleep="60">60 мин</button></div>
  <div id="sleepStatus" class="sub" style="margin-top:8px"></div>
+ <b style="display:block;margin-top:24px">Аккаунт и облако Nox</b>
+ <div id="accBox" style="margin-top:10px"></div>
 </div></div>
 <div id="toast" role="status"></div>
 
@@ -272,18 +274,35 @@ function parseTrack(file){
  return {n:title,a:artist,file:file.name,url:'/stream/'+encodeURIComponent(file.name),c,d:0,m:'Все'};
 }
 const cover=(t,id,cls='',idx=-1)=>{const image=t.cover||coverCache[t.file];return `<div class="cov ${cls} ${image?'has-cover':''}" ${id?`id="${id}"`:''} ${idx>=0?`data-track-cover="${idx}"`:''} style="--a:${t.c[0]};--b:${t.c[1]}${image?`;background-image:url(\'${image}\')`:''}">${image?'':esc((t.n||'?')[0])}</div>`};
-const COVER_STORE='echo-track-covers-v1';let coverCache={};
+const COVER_STORE='echo-track-covers-v2';let coverCache={};
 function applyCover(el,t){if(!el||!t)return;const url=t.cover||coverCache[t.file];if(url){el.style.backgroundImage=`url("${url.replace(/"/g,'%22')}")`;el.classList.add('has-cover');el.textContent=''}else{el.style.backgroundImage='';el.classList.remove('has-cover');el.textContent=(t.n||'?')[0]}}
 function paintCovers(){T.forEach((t,i)=>{document.querySelectorAll(`[data-track-cover="${i}"]`).forEach(el=>applyCover(el,t))});['fcov','mcov','pcov'].forEach(id=>{const el=$(id);if(S.cur>=0)applyCover(el,T[S.cur])})}
 async function findCover(t){
+ if(t.cover)return t.cover;
  if(coverCache[t.file]!==undefined)return coverCache[t.file];
  try{
-  const term=(t.a+' '+t.n).replace(/\s+/g,' ').trim();
-  const url='https://itunes.apple.com/search?'+new URLSearchParams({term,entity:'song',limit:'8',country:'US'});
+  const aMain=String(t.a||'').split(/[,&]|feat\.?|ft\.?/i)[0].trim();
+  const tClean=cleanTitle(t.n||'');
+  const term=(aMain+' '+tClean).replace(/\s+/g,' ').trim();
+  const url='https://itunes.apple.com/search?'+new URLSearchParams({term,entity:'song',limit:'8',country:'KZ'});
   const r=await fetch(url);if(!r.ok)throw new Error('lookup');
-  const data=await r.json();const q=norm(t.n),a=norm(t.a);let best=null,score=-1;
-  for(const x of (data.results||[])){const tn=norm(x.trackName||''),an=norm(x.artistName||'');let sc=(tn===q?5:(tn.includes(q)||q.includes(tn)?2:0))+(an===a?3:(an.includes(a)||a.includes(an)?1:0));if(sc>score&&x.artworkUrl100){score=sc;best=x}}
-  const image=best&&score>=3?best.artworkUrl100.replace('100x100bb','600x600bb'):'';
+  const data=await r.json();
+  const q=norm(ru2lat(tClean)),a=norm(ru2lat(aMain));
+  let best=null,score=-1;
+  for(const x of (data.results||[])){
+   if(!x.artworkUrl100)continue;
+   const tn=norm(ru2lat(cleanTitle(x.trackName||'')));
+   const an=norm(ru2lat(x.artistName||''));
+   // Обязательно должно совпадать название трека!
+   const titleExact=(tn===q&&q.length>=2);
+   const titlePart=(!titleExact&&q.length>=4&&(tn.includes(q)||q.includes(tn)));
+   if(!titleExact&&!titlePart)continue;
+   const artMatch=(!a||an===a||an.includes(a)||a.includes(an));
+   if(!artMatch)continue;
+   const sc=(titleExact?6:3)+(an===a?4:2);
+   if(sc>score){score=sc;best=x}
+  }
+  const image=best&&score>=5?best.artworkUrl100.replace('100x100bb','600x600bb'):'';
   coverCache[t.file]=image||null;try{localStorage.setItem(COVER_STORE,JSON.stringify(coverCache))}catch(e){}return coverCache[t.file];
  }catch(e){return null}
 }
@@ -305,6 +324,7 @@ function save(){
   const plsData=S.pls.map(p=>({n:p.n,tracks:(p.ids||[]).map(_serTrack).filter(Boolean)}));
   const histTracks=S.hist.map(_serTrack).filter(Boolean);
   localStorage.setItem(STORE,JSON.stringify({liked:[...S.liked],likedTracks,pls:S.pls,plsData,rec:S.rec,hist:S.hist,histTracks}));
+  scheduleCloudPush();
  }catch(e){}
 }
 function restore(){
@@ -1002,7 +1022,8 @@ async function scDirectSearch(q,limit=25){
     if(!prog)continue;
     const meta=_cleanScMeta((t.user&&t.user.username)||'Неизвестный',rawT);
     if(!meta.n)continue;
-    const cov=String(t.artwork_url||(t.user&&t.user.avatar_url)||'').replace('-large','-t500x500');
+    // Не берём user.avatar_url (аватарку заливщика) — если нет artwork_url, обложку подтянет точный iTunes findCover!
+    const cov=String(t.artwork_url||'').replace('-large','-t500x500');
     const plays=Number(t.playback_count||t.likes_count||0);
     out.push({
      id:'sc:'+t.id,file:'sc:'+t.id,n:meta.n,a:meta.a,d:dur,origD:dur,
@@ -1780,7 +1801,8 @@ document.addEventListener('click',e=>{
   case'lyrics':return openLyricsSheet();
   case'importpl':return openImportPlaylistSheet();
   case'doimport':return runImportPlaylist();
-  case'closepl':return shut('pl');case'closelist':return shut('listSheet');case'set':return open('set');case'close':return shut('set');
+  case'closepl':return shut('pl');case'closelist':return shut('listSheet');case'set':renderAccountBox();return open('set');case'close':return shut('set');
+  case'acclogin':return accountLogin();case'accsync':return accountManualSync();case'acclogout':return accountLogout();
   case'back10':audio.currentTime=Math.max(0,(audio.currentTime||0)-10);return bars();case'fwd10':audio.currentTime=Math.min(audio.duration||0,(audio.currentTime||0)+10);return bars();
   case'all':S.all=!S.all;return renderLists();case'clr':S.rec=[];save();return search();
   case'newpl':{b.outerHTML=`<div class="ni" style="grid-column:1/-1"><input id="npn" placeholder="Название плейлиста" maxlength="30"><button class="chip on" data-act="savepl">Создать</button></div>`;$('npn').focus();return}
@@ -2227,7 +2249,101 @@ function playAllOffline(){
  }
  S.playSource='offline';S.queue=ids;go(ids[0],true);
 }
+// === Аккаунт и облачная синхронизация лайков и плейлистов ===
+const ACC_STORE='nox-account-v1';
+let _acc=null,_cloudTimer=null;
+try{_acc=JSON.parse(localStorage.getItem(ACC_STORE)||'null')}catch(e){_acc=null}
+function _buildCloudPayload(){
+ return {
+  likedTracks:[...S.liked].map(_serTrack).filter(Boolean),
+  plsData:S.pls.map(p=>({n:p.n,tracks:(p.ids||[]).map(_serTrack).filter(Boolean)})),
+  histTracks:S.hist.map(_serTrack).filter(Boolean)
+ };
+}
+function _mergeCloudData(d){
+ if(!d||typeof d!=='object')return;
+ if(Array.isArray(d.likedTracks)){
+  d.likedTracks.forEach(tr=>{const idx=_restTrack(tr);if(idx>=0)S.liked.add(idx)});
+ }
+ if(Array.isArray(d.plsData)){
+  d.plsData.forEach(cp=>{
+   if(!cp||!cp.n)return;
+   const cIds=(cp.tracks||[]).map(_restTrack).filter(i=>i>=0);
+   let ex=S.pls.find(p=>p.n.toLowerCase()===cp.n.toLowerCase());
+   if(!ex){S.pls.push({n:cp.n,ids:cIds})}
+   else{cIds.forEach(id=>{if(!ex.ids.includes(id))ex.ids.push(id)})}
+  });
+ }
+ if(Array.isArray(d.histTracks)){
+  d.histTracks.forEach(tr=>{const idx=_restTrack(tr);if(idx>=0&&!S.hist.includes(idx))S.hist.push(idx)});
+  S.hist=S.hist.slice(0,12);
+ }
+ rewriteAllNoxUrls();
+ renderLists();paintCovers();loadCovers();
+}
+function renderAccountBox(){
+ const box=$('accBox');if(!box)return;
+ if(_acc&&_acc.login&&_acc.pin){
+  box.innerHTML=`<div class="sub" style="margin-bottom:10px">Вы вошли как <b style="color:var(--tx)">@${esc(_acc.login)}</b> · лайки и плейлисты сохраняются в облако</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="chip on" data-act="accsync">Синхронизировать</button><button class="chip" data-act="acclogout">Выйти</button></div>`;
+ }else{
+  box.innerHTML=`<div class="sub" style="margin-bottom:10px">Введите любой логин и PIN (от 3 символов) — лайки и плейлисты сохранятся при переустановке приложения.</div><div class="ni" style="flex-direction:column;gap:8px"><input id="accLogin" placeholder="Логин (например, ivan)" maxlength="24" autocomplete="username"><input id="accPin" type="password" placeholder="PIN или пароль" maxlength="32" autocomplete="current-password"><button class="wide" style="margin-top:4px;height:46px" data-act="acclogin">Войти / Создать аккаунт</button></div>`;
+ }
+}
+async function _postAccount(payload){
+ if(!NOX_API)await refreshNoxApiUrl();
+ if(!NOX_API)throw new Error('Сервер облака сейчас недоступен');
+ const r=await fetch(NOX_API+'/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok||!d.ok)throw new Error(d.error||'Ошибка синхронизации');
+ return d;
+}
+async function accountLogin(){
+ const login=($('accLogin')&&$('accLogin').value||'').trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'');
+ const pin=($('accPin')&&$('accPin').value||'').trim();
+ if(login.length<2||pin.length<3){toast('Логин от 2 символов, PIN от 3 символов');return}
+ toast('Вхожу в аккаунт...');
+ try{
+  const res=await _postAccount({login,pin,action:'login',data:_buildCloudPayload()});
+  _acc={login,pin};
+  try{localStorage.setItem(ACC_STORE,JSON.stringify(_acc))}catch(e){}
+  _mergeCloudData(res.data);
+  await _postAccount({login,pin,action:'push',data:_buildCloudPayload()}).catch(()=>{});
+  save();renderAccountBox();
+  toast(res.created?`Аккаунт @${login} создан и синхронизирован!`:`С возвращением, @${login}! Плейлисты восстановлены`);
+ }catch(e){toast(e.message||'Не удалось войти')}
+}
+async function accountManualSync(){
+ if(!_acc)return;
+ toast('Синхронизирую...');
+ try{
+  const res=await _postAccount({login:_acc.login,pin:_acc.pin,action:'pull'});
+  _mergeCloudData(res.data);
+  await _postAccount({login:_acc.login,pin:_acc.pin,action:'push',data:_buildCloudPayload()});
+  save();
+  toast('Облако синхронизировано!');
+ }catch(e){toast(e.message||'Ошибка синхронизации')}
+}
+function accountLogout(){
+ _acc=null;
+ try{localStorage.removeItem(ACC_STORE)}catch(e){}
+ renderAccountBox();
+ toast('Вы вышли из аккаунта');
+}
+function scheduleCloudPush(){
+ if(!_acc||!_acc.login||!_acc.pin)return;
+ clearTimeout(_cloudTimer);
+ _cloudTimer=setTimeout(()=>{
+  _postAccount({login:_acc.login,pin:_acc.pin,action:'push',data:_buildCloudPayload()}).catch(()=>{});
+ },1800);
+}
+async function accountAutoSync(){
+ if(!_acc||!_acc.login||!_acc.pin)return;
+ try{
+  const res=await _postAccount({login:_acc.login,pin:_acc.pin,action:'pull'});
+  _mergeCloudData(res.data);
+ }catch(e){}
+}
 setTimeout(()=>{const sp=$('noxSplash');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),550)}},1250);
-restore();upd();tab('flow');loadOfflineIndex().finally(()=>{refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();loadTracks();syncFavsFromServer()})});
+restore();upd();tab('flow');loadOfflineIndex().finally(()=>{refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();loadTracks();syncFavsFromServer();accountAutoSync()})});
 </script>
 </body></html>
