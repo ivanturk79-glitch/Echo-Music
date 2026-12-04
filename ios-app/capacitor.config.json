@@ -3,7 +3,8 @@
   "appName": "Nox",
   "webDir": "www",
   "ios": {
-    "contentInset": "automatic",
+    "contentInset": "never",
+    "scrollEnabled": false,
     "allowsLinkPreview": false,
     "backgroundColor": "#000000"
   },
