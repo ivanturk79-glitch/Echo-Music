@@ -548,6 +548,13 @@ async function go(i,autoplay=true){
   S.play=false;upd();toast('Не удалось загрузить трек');return;
  }
  audio.src=src;audio.load();addHist(i);upd();
+ if(_castDevice){
+  const ct=T[i];
+  postNative({type:'castLoad',url:src,title:ct.n||'Nox',artist:ct.a||'',artwork:ct.cover||coverCache[ct.file]||'',duration:ct.d||0,startTime:0,autoplay:!!autoplay});
+  S.play=!!autoplay;upd();
+  prefetchNext(i);
+  return;
+ }
  if(_connectTarget){
   sendConnectCmd({cmd:'play',track:_serTrack(i),url:src,t:0,playing:!!autoplay});
   S.play=!!autoplay;upd();
@@ -581,6 +588,12 @@ function step(d,auto=false){
 }
 function togglePlay(){
  if(S.cur<0){if(T.length)go(0,true);return}
+ if(_castDevice){
+  S.play=!S.play;
+  postNative({type:S.play?'castPlay':'castPause'});
+  upd();
+  return;
+ }
  if(_connectTarget){
   S.play=!S.play;
   sendConnectCmd({cmd:S.play?'resume':'pause',t:audio.currentTime||0});
@@ -633,7 +646,7 @@ function upd(){
   dlb.title=saved?'Скачано оффлайн (нажмите, чтобы удалить)':'Скачать оффлайн';
  }
  const q=queue(),p=q.indexOf(S.cur),n=q[(p+1+q.length)%q.length];$('fnext').textContent=n===undefined||n===S.cur?'':('Дальше: '+T[n].n+' — '+T[n].a);
- const db=$('devBtn');if(db)db.classList.toggle('on',!!_connectTarget);
+ const db=$('devBtn');if(db)db.classList.toggle('on',!!(_castDevice||_connectTarget));
  setColors();bars();renderLists();updateMediaSession(t,playing);updateTvUi();
 }
 function updateMediaSession(t,playing){
@@ -2012,6 +2025,8 @@ document.addEventListener('click',e=>{
   case'queue':return openQueueSheet();
   case'lyrics':return openLyricsSheet();
   case'devices':return openDevicesSheet();
+  case'castpicker':return openCastPicker();
+  case'castdisconnect':postNative({type:'castDisconnect'});return;
   case'airplay':return openAirPlayPicker();
   case'starttv':return enterTvMode();
   case'exittv':return exitTvMode();
@@ -2742,8 +2757,32 @@ async function accountAutoSync(){
   _mergeCloudData(res.data);
  }catch(e){}
 }
-// === Nox Connect: AirPlay / Bluetooth + ТВ-плеер (как Spotify Connect / Яндекс ТВ) ===
-let _connectTarget='',_tvCode='',_tvPoll=null,_tvLastSeq=0,_tvLyrIdx=-1;
+// === Nox Connect: Google Cast (Chromecast / Android TV) + AirPlay / Bluetooth + ТВ-плеер ===
+let _castDevice='',_connectTarget='',_tvCode='',_tvPoll=null,_tvLastSeq=0,_tvLyrIdx=-1;
+window._onCastState=function(connected,name){
+ if(connected){
+  _castDevice=name||'Chromecast ТВ';
+  try{audio.pause()}catch(e){}
+  upd();
+  toast('Подключено к ТВ: '+_castDevice);
+  if(S.cur>=0&&T[S.cur]&&T[S.cur].url&&T[S.cur].url.startsWith('http')){
+   const ct=T[S.cur];
+   postNative({type:'castLoad',url:ct.url,title:ct.n||'Nox',artist:ct.a||'',artwork:ct.cover||coverCache[ct.file]||'',duration:ct.d||0,startTime:audio.currentTime||0,autoplay:true});
+   S.play=true;upd();
+  }
+ }else{
+  const was=_castDevice;
+  _castDevice='';
+  upd();
+  if(was)toast('Отключено от '+was);
+ }
+};
+function openCastPicker(){
+ haptic('light');
+ shut('listSheet');
+ if(postNative({type:'castPicker'}))return;
+ toast('Google Cast доступен в iOS-приложении Nox');
+}
 function openAirPlayPicker(){
  haptic('light');
  if(postNative({type:'airplay'}))return;
@@ -2753,23 +2792,22 @@ function openAirPlayPicker(){
  toast('Выберите Bluetooth / AirPlay в Пункте управления iPhone');
 }
 function openDevicesSheet(){
- $('listTitle').textContent='Устройства · Nox Connect';
+ $('listTitle').textContent='Устройства';
  $('listActions').innerHTML='';
- const tvUrl='https://ivanturk79-glitch.github.io/Echo-Music/?tv=1';
+ const castHtml=_castDevice
+  ?`<div style="padding:14px;border-radius:18px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);margin-bottom:14px"><b style="display:block;font-size:15px">Играет на ТВ · ${esc(_castDevice)}</b><small class="sub">Google Cast активен · управление с iPhone</small><button class="wide" style="margin-top:10px;height:44px" data-act="castdisconnect">Отключить ТВ</button></div>`
+  :`<button class="wide" style="margin-top:4px;display:flex;align-items:center;justify-content:center;gap:10px" data-act="castpicker"><svg viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>Телевизор (Google Cast / Android TV)</button><p class="sub" style="margin:8px 0 16px;font-size:13px">Автоматически найдёт Chromecast, Android TV, Google TV, Mi Box в вашем Wi-Fi и откроет ТВ-плеер прямо на телевизоре.</p>`;
  const connectedHtml=_connectTarget
-  ?`<div style="padding:14px;border-radius:18px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);margin-bottom:14px"><b style="display:block;font-size:15px">Подключено к ТВ · код ${esc(_connectTarget)}</b><small class="sub">Звук и плеер управляются с этого iPhone</small><button class="wide" style="margin-top:10px;height:44px" data-act="unpairtv">Вернуть звук на iPhone</button></div>`
+  ?`<div style="padding:14px;border-radius:18px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);margin-bottom:14px"><b style="display:block;font-size:15px">Подключено к Nox TV · код ${esc(_connectTarget)}</b><button class="wide" style="margin-top:10px;height:44px" data-act="unpairtv">Вернуть звук на iPhone</button></div>`
   :'';
  $('listTracks').innerHTML=`
+  ${castHtml}
   ${connectedHtml}
-  <button class="wide" style="margin-top:4px;display:flex;align-items:center;justify-content:center;gap:10px" data-act="airplay">
+  <button class="chip" style="width:100%;height:50px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600" data-act="airplay">
    <svg viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><polygon points="12 15 17 21 7 21 12 15"/></svg>
    AirPlay и Bluetooth-устройства
   </button>
-  <p class="sub" style="margin:10px 0 18px;font-size:13px">Наушники AirPods, колонки Bluetooth, Apple TV и телевизоры с AirPlay 2 в одной сети Wi-Fi.</p>
-  <b style="display:block;margin-bottom:8px">Телевизор или ПК (Nox TV)</b>
-  <p class="sub" style="margin:0 0 10px;font-size:13px">Откройте на ТВ или компьютере <span style="color:#fff">${tvUrl}</span> и введите 4-значный код с экрана:</p>
-  <div class="ni"><input id="tvCodeInp" inputmode="numeric" maxlength="4" placeholder="Код с ТВ (4 цифры)"><button class="chip on" data-act="pairtv">Подключить</button></div>
-  <button class="chip" style="margin-top:16px;width:100%;height:46px" data-act="starttv">Открыть режим ТВ-плеера на этом экране</button>
+  <p class="sub" style="margin:8px 0 16px;font-size:13px">AirPods, Bluetooth-колонки, Apple TV и телевизоры с AirPlay 2.</p>
  `;
  open('listSheet');
 }
