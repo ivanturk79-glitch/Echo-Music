@@ -30,9 +30,21 @@ jobs:
           npx cap add ios
           npx cap sync ios
 
-      - name: Configure iOS Background Audio, AVAudioSession & AppIcon
+      - name: Configure iOS Background Audio, Google Cast SDK, AVAudioSession & AppIcon
         working-directory: ios-app
         run: |
+          # Add Google Cast SDK (Wi-Fi / mDNS, no Bluetooth guest mode) to Podfile and install
+          python3 - << 'PODEOF'
+          pf = "ios/App/Podfile"
+          with open(pf, "r", encoding="utf-8") as f:
+              txt = f.read()
+          if "google-cast-sdk-no-bluetooth" not in txt:
+              txt = txt.replace("target 'App' do", "target 'App' do\n  pod 'google-cast-sdk-no-bluetooth'", 1)
+              with open(pf, "w", encoding="utf-8") as f:
+                  f.write(txt)
+          PODEOF
+          (cd ios/App && pod install --repo-update)
+
           PLIST="ios/App/App/Info.plist"
           /usr/libexec/PlistBuddy -c "Delete :UIBackgroundModes" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PLIST"
@@ -41,20 +53,48 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Nox" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Nox" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :NSLocalNetworkUsageDescription" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string Nox использует локальную сеть для поиска телевизоров Chromecast и AirPlay." "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :NSBonjourServices" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSBonjourServices array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:0 string _googlecast._tcp" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:1 string _CC1AD845._googlecast._tcp" "$PLIST"
 
-          # Enable AVAudioSession .playback, enforce Prev/Next lockscreen controls, native WebView polish, Haptics & AirPlay picker
+          # Enable AVAudioSession .playback, Google Cast SDK, Prev/Next lockscreen controls, native WebView polish, Haptics & AirPlay picker
           python3 - << 'PYEOF'
           p = "ios/App/App/AppDelegate.swift"
           with open(p, "r", encoding="utf-8") as f:
               src = f.read()
-          imports = "import AVFoundation\nimport AVKit\nimport MediaPlayer\nimport WebKit\n"
-          if "import AVKit" not in src:
+          imports = "import AVFoundation\nimport AVKit\nimport GoogleCast\nimport MediaPlayer\nimport WebKit\n"
+          if "import GoogleCast" not in src:
               src = imports + src
           helper_class = (
-              "\nfinal class NoxNativeBridge: NSObject, WKScriptMessageHandler {\n"
+              "\nfinal class NoxNativeBridge: NSObject, WKScriptMessageHandler, GCKSessionManagerListener {\n"
               "    weak var bridgeVC: CAPBridgeViewController?\n"
               "    private var attached = false\n"
               "    private var routePicker: AVRoutePickerView?\n"
+              "    func setupGoogleCast() {\n"
+              "        let criteria = GCKDiscoveryCriteria(applicationID: kGCKDefaultMediaReceiverApplicationID)\n"
+              "        let options = GCKCastOptions(discoveryCriteria: criteria)\n"
+              "        options.physicalVolumeButtonsWillControlDeviceVolume = true\n"
+              "        GCKCastContext.setSharedInstanceWith(options)\n"
+              "        GCKCastContext.sharedInstance().sessionManager.add(self)\n"
+              "    }\n"
+              "    private func notifyCastState(_ connected: Bool, name: String) {\n"
+              "        let safe = name.replacingOccurrences(of: \"\\\\\", with: \"\\\\\\\\\").replacingOccurrences(of: \"'\", with: \"\\\\'\")\n"
+              "        DispatchQueue.main.async {\n"
+              "            self.bridgeVC?.webView?.evaluateJavaScript(\"if(typeof window._onCastState==='function')window._onCastState(\\(connected ? \"true\" : \"false\"),'\\(safe)');\", completionHandler: nil)\n"
+              "        }\n"
+              "    }\n"
+              "    func sessionManager(_ sessionManager: GCKSessionManager, didStart session: GCKCastSession) {\n"
+              "        notifyCastState(true, name: session.device.friendlyName ?? \"Chromecast\")\n"
+              "    }\n"
+              "    func sessionManager(_ sessionManager: GCKSessionManager, didResumeCastSession session: GCKCastSession) {\n"
+              "        notifyCastState(true, name: session.device.friendlyName ?? \"Chromecast\")\n"
+              "    }\n"
+              "    func sessionManager(_ sessionManager: GCKSessionManager, didEnd session: GCKCastSession, withError error: Error?) {\n"
+              "        notifyCastState(false, name: \"\")\n"
+              "    }\n"
               "    func attachIfNeeded(window: UIWindow?) {\n"
               "        guard !attached, let vc = window?.rootViewController as? CAPBridgeViewController, let wv = vc.webView else { return }\n"
               "        attached = true\n"
@@ -107,6 +147,31 @@ jobs:
               "            }\n"
               "        }\n"
               "    }\n"
+              "    private func castLoad(_ body: [String: Any]) {\n"
+              "        DispatchQueue.main.async {\n"
+              "            guard let session = GCKCastContext.sharedInstance().sessionManager.currentCastSession,\n"
+              "                  let client = session.remoteMediaClient,\n"
+              "                  let urlStr = body[\"url\"] as? String,\n"
+              "                  let url = URL(string: urlStr) else { return }\n"
+              "            let meta = GCKMediaMetadata(metadataType: .musicTrack)\n"
+              "            if let t = body[\"title\"] as? String { meta.setString(t, forKey: kGCKMetadataKeyTitle) }\n"
+              "            if let a = body[\"artist\"] as? String { meta.setString(a, forKey: kGCKMetadataKeyArtist) }\n"
+              "            if let art = body[\"artwork\"] as? String, let artUrl = URL(string: art) {\n"
+              "                meta.addImage(GCKImage(url: artUrl, width: 600, height: 600))\n"
+              "            }\n"
+              "            let low = urlStr.lowercased()\n"
+              "            let ct = (low.contains(\".m3u8\") || low.contains(\"/hls/\")) ? \"application/x-mpegurl\" : (low.contains(\".m4a\") || low.contains(\"mp4\") ? \"audio/mp4\" : \"audio/mpeg\")\n"
+              "            let builder = GCKMediaInformationBuilder(contentURL: url)\n"
+              "            builder.streamType = .buffered\n"
+              "            builder.contentType = ct\n"
+              "            builder.metadata = meta\n"
+              "            if let dur = body[\"duration\"] as? Double, dur > 0 { builder.streamDuration = dur }\n"
+              "            let loadOpts = GCKMediaLoadOptions()\n"
+              "            loadOpts.autoplay = (body[\"autoplay\"] as? Bool) ?? true\n"
+              "            if let st = body[\"startTime\"] as? Double, st > 0 { loadOpts.playPosition = st }\n"
+              "            client.loadMedia(builder.build(), with: loadOpts)\n"
+              "        }\n"
+              "    }\n"
               "    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {\n"
               "        guard let body = message.body as? [String: Any], let type = body[\"type\"] as? String else { return }\n"
               "        if type == \"haptic\" {\n"
@@ -117,6 +182,16 @@ jobs:
               "            }\n"
               "        } else if type == \"airplay\" {\n"
               "            showAirPlayPicker()\n"
+              "        } else if type == \"castPicker\" {\n"
+              "            DispatchQueue.main.async { GCKCastContext.sharedInstance().presentCastDialog() }\n"
+              "        } else if type == \"castLoad\" {\n"
+              "            castLoad(body)\n"
+              "        } else if type == \"castPlay\" {\n"
+              "            DispatchQueue.main.async { GCKCastContext.sharedInstance().sessionManager.currentCastSession?.remoteMediaClient?.play() }\n"
+              "        } else if type == \"castPause\" {\n"
+              "            DispatchQueue.main.async { GCKCastContext.sharedInstance().sessionManager.currentCastSession?.remoteMediaClient?.pause() }\n"
+              "        } else if type == \"castDisconnect\" {\n"
+              "            DispatchQueue.main.async { GCKCastContext.sharedInstance().sessionManager.endSessionAndStopCasting(true) }\n"
               "        } else if type == \"nowPlaying\" {\n"
               "            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.enforceRemoteCommands() }\n"
               "            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.enforceRemoteCommands() }\n"
@@ -133,6 +208,7 @@ jobs:
           snippet = (
               "try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])\n"
               "        try? AVAudioSession.sharedInstance().setActive(true)\n"
+              "        noxBridge.setupGoogleCast()\n"
               "        noxBridge.enforceRemoteCommands()\n"
               "        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.noxBridge.attachIfNeeded(window: self?.window) }\n"
               "        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.noxBridge.attachIfNeeded(window: self?.window) }\n"
