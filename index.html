@@ -1042,7 +1042,7 @@ function openTrackList(title,ids,kind,plIndex=-1){
  open('listSheet');
 }
 const _TR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
-const _PH={'скалли':'scally','милано':'milano','майот':'mayot','мияги':'miyagi','моргенштерн':'morgenshtern','скриптонит':'scriptonite','кизару':'kizaru','фараон':'pharaoh','оксимирон':'oxxxymoron','тейп':'tape','биг бейби тейп':'big baby tape','ог буда':'og buda','буда':'buda','платина':'platina','сода лав':'soda luv','яникс':'yanix','фэйс':'face','элджей':'eldzhey','федук':'feduk','тимати':'timati','баста':'basta','земфира':'zemfira','инстасамка':'instasamka','гонфладд':'gone fludd','гонфлад':'gone fludd','гон флад':'gone fludd','лсп':'lsp','нойз':'noize mc','слава марлоу':'slava marlow','хаски':'husky','киш':'король и шут','хчо':'xcho','мадкид':'madk1d','мэдкид':'madk1d','вилиан':'villian','виллиан':'villian','макан':'macan','бушидо жо':'bushido zho','бушидо':'bushido zho','френдли таг':'friendly thug 52 ngg','алблак':'alblak 52','арни':'aarne','токсис':'toxi$','айсгергерт':'icegergert','кай энджел':'kai angel','херонвотер':'heronwater','ловв66':'lovv66','лавв66':'lovv66','мона':'mona','нилетто':'niletto','джаконе':'jakone','зиверт':'zivert','джони':'jony','андро':'andro'};
+const _PH={'скалли':'scally','милано':'milano','майот':'mayot','мияги':'miyagi','моргенштерн':'morgenshtern','скриптонит':'scriptonite','кизару':'kizaru','фараон':'pharaoh','оксимирон':'oxxxymoron','тейп':'tape','биг бейби тейп':'big baby tape','ог буда':'og buda','буда':'buda','платина':'platina','сода лав':'soda luv','яникс':'yanix','фэйс':'face','элджей':'eldzhey','федук':'feduk','тимати':'timati','баста':'basta','земфира':'zemfira','инстасамка':'instasamka','гонфладд':'gone fludd','гонфлад':'gone fludd','гон флад':'gone fludd','лсп':'lsp','нойз':'noize mc','слава марлоу':'slava marlow','хаски':'husky','киш':'король и шут','хчо':'xcho','мадкид':'madk1d','мэдкид':'madk1d','вилиан':'villian','виллиан':'villian','макан':'macan','бушидо жо':'bushido zho','бушидо':'bushido zho','френдли таг':'friendly thug 52 ngg','алблак':'alblak 52','арни':'aarne','токсис':'toxi$','айсгергерт':'icegergert','кай энджел':'kai angel','херонвотер':'heronwater','ловв66':'lovv66','лавв66':'lovv66','мона':'mona','нилетто':'niletto','джаконе':'jakone','зиверт':'zivert','джони':'jony','андро':'andro','дрейк':'drake','дрэйк':'drake','плейбой карти':'playboi carti','плэйбой карти':'playboi carti','плей бой карти':'playboi carti','плэй бой карти':'playboi carti','карти':'playboi carti','лил узи верт':'lil uzi vert','лил учи верт':'lil uzi vert','лил узи':'lil uzi vert','тревис скотт':'travis scott','трэвис скотт':'travis scott','тревис':'travis scott','викенд':'the weeknd','уикенд':'the weeknd','кендрик ламар':'kendrick lamar','кендрик':'kendrick lamar','канье уэст':'kanye west','канье вест':'kanye west','канье':'kanye west','фьючер':'future','билли айлиш':'billie eilish','тейлор свифт':'taylor swift','эминем':'eminem','лил пип':'lil peep','джус ворлд':'juice wrld','икстентасьон':'xxxtentacion','метро бумин':'metro boomin','21 сэведж':'21 savage','дон толивер':'don toliver','кен карсон':'ken carson','дестрой лонли':'destroy lonely','йит':'yeat','франк оушен':'frank ocean','асап роки':'a$ap rocky','лана дель рей':'lana del rey','пост малон':'post malone','сза':'sza'};
 function fixArtistQuery(q){
  let low=String(q||'').toLowerCase().trim();
  // Заменяем русские написания артистов на латиницу (майот -> mayot, скалли милано -> scally milano), сохраняя русские названия треков!
@@ -1061,7 +1061,13 @@ function ru2lat(s){
  for(const [k,v] of Object.entries(_PH))low=low.replaceAll(k,v);
  return low.replace(/[а-яё]/g,c=>_TR[c]??c);
 }
-function cleanTitle(s){return String(s||'').replace(/\s*[\(\[](?:feat\.?|ft\.?)[^\)\]]*[\)\]]/gi,'').trim()}
+function cleanTitle(s){
+ return String(s||'')
+  .replace(/^\s*\d+(?:\.\d+)?\s*[-–—.)]\s*/,'')
+  .replace(/\s*[\(\[](?:(?:feat\.?|ft\.?|prod\.?|produced\s+by|official|audio|video|lyric\w*|hq|hd|4k|explicit|clean|full|original\s*mix|free\s*dl)[^\)\]]*)[\)\]]/gi,'')
+  .replace(/\s+\b(?:full|official\s+audio|hq|hd)\b\s*$/gi,'')
+  .replace(/\s+/g,' ').trim();
+}
 function upsertTrack(tr){
  let idx=T.findIndex(x=>x.url===tr.url||(norm(x.a)===norm(tr.a)&&norm(x.n)===norm(tr.n)));
  if(idx<0){idx=T.length;T.push(tr)}
@@ -1125,20 +1131,25 @@ function matchAudiusToCanonical(itTrack,audiusList){
  for(const au of audiusList){
   if(_REMIX_RE.test(au.n)&&!_REMIX_RE.test(itTrack.n))continue;
   if((au.d||0)<50)continue;
-  const hay=norm(au.a+' '+au.n)+' '+norm(ru2lat(au.a+' '+au.n));
+  const auClean=cleanTitle(au.n);
+  const hay=norm(au.a+' '+auClean+' '+au.n)+' '+norm(ru2lat(au.a+' '+auClean+' '+au.n));
   const hasArtist=hay.includes(na)||hay.includes(naLat)||(aWords.length&&aWords.every(w=>hay.includes(w)));
-  if(!hasArtist)continue;
-  let sc=40;
-  if(hay.includes(nt)||hay.includes(ntLat))sc+=65;
+  let sc=hasArtist?45:15;
+  const titleExact=(norm(auClean)===nt||norm(ru2lat(auClean))===ntLat);
+  if(titleExact)sc+=75;
+  else if(hay.includes(nt)||hay.includes(ntLat))sc+=65;
   else if(tWords.length&&tWords.every(w=>hay.includes(w)))sc+=55;
   else continue;
+  // Если артист не совпал (заливщик без имени артиста в заголовке), требуем точное совпадение названия И длительности!
+  if(!hasArtist&&!titleExact)continue;
   if(itTrack.d>45&&au.d>0){
    const diff=Math.abs(au.d-itTrack.d);
    if(diff<=10)sc+=30; else if(diff<=25)sc+=15; else if(diff>45)continue;
   }
+  if(au.plays>0)sc+=Math.min(20,Math.log10(au.plays+1)*2.5);
   if(sc>bestSc){bestSc=sc;best=au}
  }
- return bestSc>=95?best:null;
+ return bestSc>=90?best:null;
 }
 let NOX_API='https://obtained-gzip-installations-buttons.trycloudflare.com';
 let _noxDeadUntil=0,_invDeadUntil=0;
@@ -1253,7 +1264,7 @@ async function scDirectSearch(q,limit=25){
  const wantRemix=_REMIX_RE.test(q);
  const runOne=async(query)=>{
   for(let att=0;att<2;att++){
-   const u='https://api-v2.soundcloud.com/search/tracks?'+new URLSearchParams({q:query,client_id:cid,limit:String(Math.max(25,limit))});
+   const u='https://api-v2.soundcloud.com/search/tracks?'+new URLSearchParams({q:query,client_id:cid,limit:String(Math.max(50,limit))});
    const r=await nativeHttpGet(u);
    if(r&&(r.status===401||r.status===403)&&att===0){
     cid=await scGetClientId(true);if(!cid)return [];continue;
@@ -1946,13 +1957,14 @@ async function openArtistSheet(artistName){
  open('listSheet');
  try{
   const q=ru2lat(artistName);
-  const [noxArt,uRes,itSongRes,itAlbRes,auTracks,ytTracks]=await Promise.all([
-   NOX_API?fetch(NOX_API+'/api/artist?'+new URLSearchParams({name:artistName})).then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null),
+  const [noxArt,scArtTracks,uRes,itSongRes,itAlbRes,auTracks,ytTracks]=await Promise.all([
+   NOX_API&&!IS_NATIVE?fetch(NOX_API+'/api/artist?'+new URLSearchParams({name:artistName})).then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null),
+   IS_NATIVE?scDirectSearch(fixArtistQuery(artistName),25).catch(()=>[]):Promise.resolve([]),
    fetch('https://discoveryprovider.audius.co/v1/users/search?'+new URLSearchParams({query:q,app_name:'EchoMusic',limit:'3'})).then(r=>r.ok?r.json():{data:[]}).catch(()=>({data:[]})),
-   fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:artistName,entity:'song',limit:'50',country:'RU'})).then(r=>r.ok?r.json():{results:[]}).catch(()=>({results:[]})),
-   fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:artistName,entity:'album',limit:'25',country:'RU'})).then(r=>r.ok?r.json():{results:[]}).catch(()=>({results:[]})),
-   fetchAudius(q,15).catch(()=>[]),
-   fetchInvidiousTracks(artistName,15).catch(()=>[])
+   fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:fixArtistQuery(artistName),entity:'song',limit:'50',country:'RU'})).then(r=>r.ok?r.json():{results:[]}).catch(()=>({results:[]})),
+   fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:fixArtistQuery(artistName),entity:'album',limit:'25',country:'RU'})).then(r=>r.ok?r.json():{results:[]}).catch(()=>({results:[]})),
+   IS_NATIVE?Promise.resolve([]):fetchAudius(q,15).catch(()=>[]),
+   IS_NATIVE?Promise.resolve([]):fetchInvidiousTracks(artistName,15).catch(()=>[])
   ]);
   const na=norm(artistName),naLat=norm(q);
   const matchA=a=>{const x=norm(a);return x.includes(na)||na.includes(x)||x.includes(naLat)||naLat.includes(x)};
@@ -1986,7 +1998,7 @@ async function openArtistSheet(artistName){
    url:x.previewUrl,cover:x.artworkUrl100?x.artworkUrl100.replace('100x100bb','600x600bb'):'',
    c:pickColor(x.artistName+x.trackName),m:'Все',src:'iTunes',full:false
   }));
-  const all=[...noxSongs,...iTracks,...ytTracks.filter(t=>matchA(t.a)&&!_REMIX_RE.test(t.n)),...auTracks.filter(t=>matchA(t.a)&&!_REMIX_RE.test(t.n))];
+  const all=[...noxSongs,...scArtTracks.filter(t=>matchA(t.a)&&!_REMIX_RE.test(t.n)),...iTracks,...ytTracks.filter(t=>matchA(t.a)&&!_REMIX_RE.test(t.n)),...auTracks.filter(t=>matchA(t.a)&&!_REMIX_RE.test(t.n))];
   if(!avatar){const w=all.find(t=>t.cover);if(w)avatar=w.cover}
   if(!banner)banner=avatar;
   const solo=[],feats=[],seen=new Set();
@@ -2800,7 +2812,7 @@ function renderAccountBox(){
  if(_acc&&_acc.login&&_acc.pin){
   box.innerHTML=`<div class="sub" style="margin-bottom:10px">Вы вошли как <b style="color:var(--tx)">@${esc(_acc.login)}</b> · лайки и плейлисты сохраняются в облако</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="chip on" data-act="accsync">Синхронизировать</button><button class="chip" data-act="acclogout">Выйти</button></div>`;
  }else{
-  box.innerHTML=`<div class="sub" style="margin-bottom:10px">Введите любой логин и PIN (от 3 символов) — лайки и плейлисты сохранятся при переустановке приложения.</div><div class="ni" style="flex-direction:column;gap:8px"><input id="accLogin" placeholder="Логин (например, ivan)" maxlength="24" autocomplete="username"><input id="accPin" type="password" placeholder="PIN или пароль" maxlength="32" autocomplete="current-password"><button class="wide" style="margin-top:4px;height:46px" data-act="acclogin">Войти / Создать аккаунт</button></div>`;
+  box.innerHTML=`<div class="sub" style="margin-bottom:10px">Введите любой логин и PIN (от 3 символов) — лайки и плейлисты сохранятся при переустановке приложения.</div><div class="ni" style="flex-direction:column;gap:8px"><input id="accLogin" placeholder="Логин (например, listener)" maxlength="24" autocomplete="username"><input id="accPin" type="password" placeholder="PIN или пароль" maxlength="32" autocomplete="current-password"><button class="wide" style="margin-top:4px;height:46px" data-act="acclogin">Войти / Создать аккаунт</button></div>`;
  }
 }
 async function _postAccount(payload){
