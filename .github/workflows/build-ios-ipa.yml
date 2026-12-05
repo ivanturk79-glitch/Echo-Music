@@ -42,43 +42,118 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Nox" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Nox" "$PLIST"
 
-          # Enable AVAudioSession .playback so audio keeps playing when locked or muted
+          # Enable AVAudioSession .playback, enforce Prev/Next lockscreen controls, native WebView polish, Haptics & AirPlay picker
           python3 - << 'PYEOF'
           p = "ios/App/App/AppDelegate.swift"
           with open(p, "r", encoding="utf-8") as f:
               src = f.read()
-          if "import AVFoundation" not in src:
-              src = "import AVFoundation\nimport MediaPlayer\n" + src
-          elif "import MediaPlayer" not in src:
-              src = "import MediaPlayer\n" + src
+          imports = "import AVFoundation\nimport AVKit\nimport MediaPlayer\nimport WebKit\n"
+          if "import AVKit" not in src:
+              src = imports + src
+          helper_class = """
+final class NoxNativeBridge: NSObject, WKScriptMessageHandler {
+    weak var bridgeVC: CAPBridgeViewController?
+    private var attached = false
+    private var routePicker: AVRoutePickerView?
+
+    func attachIfNeeded(window: UIWindow?) {
+        guard !attached, let vc = window?.rootViewController as? CAPBridgeViewController, let wv = vc.webView else { return }
+        attached = true
+        bridgeVC = vc
+        wv.configuration.userContentController.removeScriptMessageHandler(forName: "noxNative")
+        wv.configuration.userContentController.add(self, name: "noxNative")
+        wv.allowsLinkPreview = false
+        wv.scrollView.bounces = false
+        wv.scrollView.isScrollEnabled = false
+        wv.scrollView.pinchGestureRecognizer?.isEnabled = false
+        enforceRemoteCommands()
+    }
+
+    func enforceRemoteCommands() {
+        let rc = MPRemoteCommandCenter.shared()
+        rc.skipBackwardCommand.isEnabled = false
+        rc.skipForwardCommand.isEnabled = false
+        rc.skipBackwardCommand.removeTarget(nil)
+        rc.skipForwardCommand.removeTarget(nil)
+        rc.seekBackwardCommand.isEnabled = false
+        rc.seekForwardCommand.isEnabled = false
+        rc.previousTrackCommand.removeTarget(nil)
+        rc.nextTrackCommand.removeTarget(nil)
+        rc.previousTrackCommand.isEnabled = true
+        rc.nextTrackCommand.isEnabled = true
+        rc.nextTrackCommand.addTarget { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.bridgeVC?.webView?.evaluateJavaScript("if(typeof step==='function')step(1);", completionHandler: nil)
+            }
+            return .success
+        }
+        rc.previousTrackCommand.addTarget { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.bridgeVC?.webView?.evaluateJavaScript("if(typeof step==='function')step(-1);", completionHandler: nil)
+            }
+            return .success
+        }
+    }
+
+    private func showAirPlayPicker() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, let view = self.bridgeVC?.view else { return }
+            let picker = self.routePicker ?? AVRoutePickerView(frame: CGRect(x: -100, y: -100, width: 44, height: 44))
+            picker.prioritizesVideoDevices = false
+            if picker.superview == nil { view.addSubview(picker) }
+            self.routePicker = picker
+            for sub in picker.subviews {
+                if let btn = sub as? UIButton {
+                    btn.sendActions(for: .touchUpInside)
+                    break
+                }
+            }
+        }
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        if type == "haptic" {
+            let styleStr = (body["style"] as? String) ?? "light"
+            DispatchQueue.main.async {
+                let gen = UIImpactFeedbackGenerator(style: styleStr == "medium" ? .medium : .light)
+                gen.impactOccurred()
+            }
+        } else if type == "airplay" {
+            showAirPlayPicker()
+        } else if type == "nowPlaying" {
+            // Re-enforce Prev/Next AFTER WebKit's MediaSessionManageriOS attempts to overwrite MPRemoteCommandCenter
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+                self?.enforceRemoteCommands()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                self?.enforceRemoteCommands()
+            }
+        }
+    }
+}
+"""
+          if "class NoxNativeBridge" not in src:
+              src = src + "\n" + helper_class
+          prop_anchor = "var window: UIWindow?"
+          if "let noxBridge = NoxNativeBridge()" not in src and prop_anchor in src:
+              src = src.replace(prop_anchor, prop_anchor + "\n    let noxBridge = NoxNativeBridge()", 1)
           hook = "return true"
           snippet = (
               "try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])\n"
               "        try? AVAudioSession.sharedInstance().setActive(true)\n"
-              "        let rc = MPRemoteCommandCenter.shared()\n"
-              "        rc.skipBackwardCommand.isEnabled = false\n"
-              "        rc.skipForwardCommand.isEnabled = false\n"
-              "        rc.previousTrackCommand.isEnabled = true\n"
-              "        rc.nextTrackCommand.isEnabled = true\n"
-              "        rc.nextTrackCommand.addTarget { [weak self] _ in\n"
-              "            DispatchQueue.main.async {\n"
-              "                if let vc = self?.window?.rootViewController as? CAPBridgeViewController {\n"
-              "                    vc.webView?.evaluateJavaScript(\"if(typeof step==='function')step(1);\", completionHandler: nil)\n"
-              "                }\n"
-              "            }\n"
-              "            return .success\n"
+              "        noxBridge.enforceRemoteCommands()\n"
+              "        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.noxBridge.attachIfNeeded(window: self?.window) }\n"
+              "        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.noxBridge.attachIfNeeded(window: self?.window) }\n"
+              "        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in\n"
+              "            self?.noxBridge.enforceRemoteCommands()\n"
               "        }\n"
-              "        rc.previousTrackCommand.addTarget { [weak self] _ in\n"
-              "            DispatchQueue.main.async {\n"
-              "                if let vc = self?.window?.rootViewController as? CAPBridgeViewController {\n"
-              "                    vc.webView?.evaluateJavaScript(\"if(typeof step==='function')step(-1);\", completionHandler: nil)\n"
-              "                }\n"
-              "            }\n"
-              "            return .success\n"
+              "        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in\n"
+              "            self?.noxBridge.enforceRemoteCommands()\n"
               "        }\n"
               "        return true"
           )
-          if "MPRemoteCommandCenter" not in src and hook in src:
+          if "noxBridge.enforceRemoteCommands()" not in src and hook in src:
               src = src.replace(hook, snippet, 1)
           with open(p, "w", encoding="utf-8") as f:
               f.write(src)
