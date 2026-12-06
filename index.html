@@ -362,12 +362,24 @@ window._onNativeAudio=function(ev){
  if(!ev||!ev.event)return;
  if(ev.event==='time'){
   _nat.t=Number(ev.t||0);_nat.tTs=performance.now();
-  if(Number(ev.d)>0)_nat.d=Number(ev.d);
+  const tr=S.cur>=0?T[S.cur]:null;
+  const rawD=Number(ev.d||0);
+  if(rawD>0){
+   // Защита от бага удвоенной длительности YouTube DASH m4a в iOS AVPlayer
+   _nat.d=(tr&&tr.origD>45&&rawD>tr.origD*1.45)?tr.origD:rawD;
+  }
   _nat.buffering=!ev.playing&&!_nat.paused;
   if(ev.playing)_nat.paused=false;
   bars();syncLyricsHighlight();
+  // Защита от тишины после конца трека
+  if(tr&&tr.full&&tr.origD>45&&_nat.t>=tr.origD+2&&_endedGuard!==S.cur){
+   _endedGuard=S.cur;
+   step(1,true);
+  }
  }else if(ev.event==='meta'){
-  if(Number(ev.d)>0)_nat.d=Number(ev.d);
+  const tr=S.cur>=0?T[S.cur]:null;
+  const rawD=Number(ev.d||0);
+  if(rawD>0)_nat.d=(tr&&tr.origD>45&&rawD>tr.origD*1.45)?tr.origD:rawD;
   bars();
  }else if(ev.event==='play'){
   _nat.paused=false;_nat.ended=false;_nat.tTs=performance.now();
