@@ -1280,11 +1280,10 @@ const NOX_TUNNEL_CONFIGS=[
 async function checkNoxHealth(){
  if(!NOX_API){_noxAlive=false;return false}
  try{
-  const r=await fetchWithTimeout(NOX_API+'/api/health',1500);
+  const r=await fetchWithTimeout(NOX_API+'/api/health',3000);
   _noxAlive=!!(r&&r.ok);
-  if(!_noxAlive)_noxDeadUntil=Date.now()+90000;
-  else _noxDeadUntil=0;
- }catch(e){_noxAlive=false;_noxDeadUntil=Date.now()+90000}
+  if(_noxAlive)_noxDeadUntil=0;
+ }catch(e){_noxAlive=false}
  return _noxAlive;
 }
 async function refreshNoxApiUrl(){
@@ -1604,16 +1603,20 @@ async function importPlaylistDirect(rawUrl){
  return {ok:false,error:'Неподдерживаемая ссылка.'};
 }
 
-async function fetchNoxBackendOnly(q,signal){
- if(!NOX_API||!_noxAlive||Date.now()<_noxDeadUntil)return [];
+async function fetchNoxBackendOnly(q,signal,timeoutMs=7500){
+ if(!NOX_API||Date.now()<_noxDeadUntil)return [];
  try{
-  const res=await fetchWithTimeout(NOX_API+'/api/search?'+new URLSearchParams({q}),2600,signal);
-  if(!res.ok){_noxAlive=false;_noxDeadUntil=Date.now()+60000;return []}
+  const res=await fetchWithTimeout(NOX_API+'/api/search?'+new URLSearchParams({q}),timeoutMs,signal);
+  if(!res.ok){
+   if(res.status>=502)_noxDeadUntil=Date.now()+25000;
+   return [];
+  }
+  _noxAlive=true;_noxDeadUntil=0;
   const list=await res.json();
   if(!Array.isArray(list))return [];
   return list.filter(t=>t&&t.url&&t.n).map(t=>({...t,url:fixNoxUrl(t.url),file:t.id||('nox:'+t.n),c:pickColor((t.a||'')+t.n),m:'Все',full:true}));
  }catch(e){
-  if(!signal||!signal.aborted){_noxAlive=false;_noxDeadUntil=Date.now()+90000}
+  // Не «убиваем» сервер навсегда из-за одного таймаута холодного поиска!
   return [];
  }
 }
@@ -1743,9 +1746,9 @@ async function resolveFullStream(tr){
    if(m&&await applyMatch(m))return tr;
   }
  }
- // 2. Гибридный путь (если Nox Server онлайн): студийный оригинал с YouTube Music (закрывает Go+ хиты вроде Ransom, Drake и т.д.!)
- if(_noxAlive){
-  const ytHits=await fetchNoxBackendOnly(qArt||q1).catch(()=>[]);
+ // 2. Гибридный путь (Nox Server -> YouTube Topic студийный оригинал для Go+ хитов вроде Ransom, Drake и т.д.!)
+ if(NOX_API&&Date.now()>=_noxDeadUntil){
+  const ytHits=await fetchNoxBackendOnly(qArt||q1,undefined,8000).catch(()=>[]);
   const mYt=matchAudiusToCanonical(tr,ytHits);
   if(mYt&&await applyMatch(mYt))return tr;
  }
