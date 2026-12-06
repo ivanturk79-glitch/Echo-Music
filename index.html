@@ -1004,6 +1004,7 @@ async function runImportPlaylist(){
    for(const c of cands){
     if(!c||!c.n||!c.url)continue;
     if(!wantRemix&&_REMIX_RE.test(c.n))continue;
+    if(!wantRemix&&_hasExtraTitleWords(exp.n,exp.a,c.n))continue;
     const cn=cleanTitle(c.n);
     const cnt=norm(ru2lat(cn)),cna=norm(ru2lat(c.a||''));
     const hay=cna+' '+cnt+' '+norm(ru2lat(c.n));
@@ -1134,7 +1135,7 @@ function fixArtistQuery(q){
  }
  return low.replace(/\s+/g,' ').trim();
 }
-const _REMIX_RE=/\b(remix|edit|bootleg|rework|mashup|slowed|slow|reverb|nightcore|sped\s*up|speed\s*up|pitch\w*|8d|bass\s*boost\w*|instrumental|karaoke|cover|ai\s*cover|live|tribute|ringtone|type\s*beat|reaction|reacts|snippet|teaser|ремикс|минус|кавер|караоке|бит|реакция|сниппет|отрывок|слив|разбор|замедл\w*|ускор\w*|басс\w*)\b/i;
+const _REMIX_RE=/\b(remix|edit|bootleg|rework|mashup|slowed|slow|reverb|nightcore|sped\s*up|speed\s*up|pitch\w*|8d|bass\s*boost\w*|instrumental|karaoke|cover|ai\s*cover|ai\s*voice|live|tribute|ringtone|type\s*beat|reaction|reacts|snippet|teaser|parody|meme|freestyle|remake|recreation|flip|acoustic|piano|guitar|orchestra|minecraft|indian\s+version|asian\s+parody|ремикс|минус|кавер|караоке|бит|реакция|сниппет|отрывок|слив|разбор|замедл\w*|ускор\w*|басс\w*|пародия|мем|фристайл|акустик\w*)\b/i;
 const _FEAT_RE=/\b(feat\.?|ft\.?|при\s*уч\.?)\b|,| & | x /i;
 const _COLORS=[['#ff9a6b','#5a2941'],['#6c8cff','#29234e'],['#bd79d8','#42234f'],['#48b7a2','#183b43'],['#df718b','#4a203b']];
 function pickColor(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return _COLORS[h%_COLORS.length]}
@@ -1202,6 +1203,16 @@ async function fetchITunes(q,limit=20,signal,country='KZ'){
   };
  });
 }
+function _hasExtraTitleWords(expTitle,expArtist,candTitle){
+ const stop=new Set(['the','and','for','with','feat','ft','prod','by','official','audio','video','original','explicit','clean','full','version','mix','hd','hq']);
+ const expT=norm(ru2lat(cleanTitle(expTitle))).split(/\s+/).filter(w=>w.length>=2&&!stop.has(w));
+ const expA=norm(ru2lat(fixArtistQuery(expArtist||'')+' '+(expArtist||''))).split(/\s+/).filter(w=>w.length>=2);
+ const allowed=new Set([...expT,...expA]);
+ const candT=norm(ru2lat(cleanTitle(candTitle))).split(/\s+/).filter(w=>w.length>=2&&!stop.has(w));
+ if(!expT.length||!candT.length)return false;
+ const extra=candT.filter(w=>!allowed.has(w)&&![...allowed].some(a=>a.length>=4&&(w.includes(a)||a.includes(w))));
+ return expT.length<=2?extra.length>=1:extra.length>=2;
+}
 function matchAudiusToCanonical(itTrack,audiusList){
  const tClean=cleanTitle(itTrack.n);
  const aMain=itTrack.a.split(/[,&]|feat/i)[0].trim();
@@ -1214,6 +1225,8 @@ function matchAudiusToCanonical(itTrack,audiusList){
  for(const au of audiusList){
   if(_REMIX_RE.test(au.n)&&!_REMIX_RE.test(itTrack.n))continue;
   if((au.d||0)<50)continue;
+  // Системная проверка «чистоты названия»: отсекает пародии и перепевки с лишними непрошеными словами!
+  if(!_REMIX_RE.test(itTrack.n)&&_hasExtraTitleWords(itTrack.n,itTrack.a,au.n))continue;
   const auClean=cleanTitle(au.n);
   const hay=norm(au.a+' '+auClean+' '+au.n)+' '+norm(ru2lat(au.a+' '+auClean+' '+au.n));
   const hasArtist=hay.includes(na)||hay.includes(naLat)||(aWords.length&&aWords.every(w=>hay.includes(w)));
