@@ -1026,13 +1026,14 @@ async function runImportPlaylist(){
      else if(aWords.length&&aWords.some(w=>hay.includes(w)))aSc=40;
      else if(tSc<100)continue; // без точного названия чужого артиста не берём
     }
-    // 3. Строгая проверка длительности (жёстко отсекает скрытые slowed, sped-up, сниппеты и левые треки!)
+    // 3. Строгая проверка длительности (жёстко отсекает скрытые slowed, sped-up на SoundCloud; для YouTube допускаем ±25с на интро)
     let dSc=0;
     if(exp.d>35&&c.d>35){
      const diff=Math.abs(c.d-exp.d);
+     const maxD=(c.src==='YTMusic')?25:16;
      if(diff<=5)dSc=45;
      else if(diff<=10)dSc=25;
-     else if(diff<=16)dSc=5;
+     else if(diff<=maxD)dSc=5;
      else continue;
     }
     const sc=tSc+aSc+dSc+(c.full?25:0)+(!_SC_REUP_RE.test(c.a||'')?10:0)+(c.plays>0?Math.min(18,Math.log10(c.plays+1)*2.5):0);
@@ -1243,10 +1244,11 @@ function matchAudiusToCanonical(itTrack,audiusList){
   if(!wantFeat&&hasFeat)sc-=55;
   if(itTrack.d>45&&au.d>0){
    const diff=Math.abs(au.d-itTrack.d);
-   // Жёсткая защита от скрытых slowed / sped-up / урезанных версий!
+   // Жёсткая защита от скрытых slowed/sped-up на SoundCloud (±14с), а для официального YouTube допускаем ±25с (интро/аутро клипа)!
+   const maxDiff=(au.src==='YTMusic')?25:14;
    if(diff<=5)sc+=50;
    else if(diff<=9)sc+=25;
-   else if(diff<=14)sc+=5;
+   else if(diff<=maxDiff)sc+=5;
    else continue;
   }
   if(au.src==='YTMusic')sc+=35;
