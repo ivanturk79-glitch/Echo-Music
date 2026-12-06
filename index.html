@@ -444,15 +444,18 @@ async function findCover(t){
   let best=null,score=-1;
   for(const x of (data.results||[])){
    if(!x.artworkUrl100)continue;
+   if(/various\s+artists/i.test(String(x.artistName||'')))continue;
    const tn=norm(ru2lat(cleanTitle(x.trackName||'')));
    const an=norm(ru2lat(x.artistName||''));
-   // Обязательно должно совпадать название трека!
+   // Обязательно должно совпадать название трека и строго артист (без ложных 2-буквенных совпадений!)
    const titleExact=(tn===q&&q.length>=2);
    const titlePart=(!titleExact&&q.length>=4&&(tn.includes(q)||q.includes(tn)));
    if(!titleExact&&!titlePart)continue;
-   const artMatch=(!a||an===a||an.includes(a)||a.includes(an));
-   if(!artMatch)continue;
-   const sc=(titleExact?6:3)+(an===a?4:2);
+   const aFix=norm(ru2lat(fixArtistQuery(aMain)));
+   const artExact=(an===a||an===aFix);
+   const artPart=(!artExact&&((a.length>=3&&(an.includes(a)||a.includes(an)))||(aFix.length>=3&&(an.includes(aFix)||aFix.includes(an)))));
+   if(!artExact&&!artPart)continue;
+   const sc=(titleExact?6:3)+(artExact?5:2);
    if(sc>score){score=sc;best=x}
   }
   const image=best&&score>=5?best.artworkUrl100.replace('100x100bb','600x600bb'):'';
@@ -808,15 +811,19 @@ function renderLists(){
 const IMP_HINTS={
  yandex:{
   ph:'https://music.yandex.ru/users/.../playlists/... или /playlists/lk....',
-  html:'<b>Нюансы импорта из Яндекс.Музыки:</b><br>• Плейлист или альбом должен быть <b>публичным по ссылке</b> (⋯ → Поделиться → Копировать ссылку).<br>• Приватные плейлисты и «Мне нравится» по одной ссылке недоступны — их можно перенести скриншотами ниже.<br>• Название плейлиста подтянется автоматически.'
+  html:'<b>Перенос из Яндекс.Музыки:</b><br>• Плейлист или альбом должен быть <b>публичным по ссылке</b> (⋯ → Поделиться → Копировать ссылку).<br>• Поддерживаются обычные и короткие ссылки (до 200 треков), название подтянется автоматически.'
  },
  spotify:{
   ph:'https://open.spotify.com/playlist/... или /album/...',
-  html:'<b>Нюансы импорта из Spotify:</b><br>• Плейлист или альбом должен быть <b>публичным</b> (Поделиться → Копировать ссылку).<br>• Без входа в аккаунт переносятся <b>первые 100 треков</b> плейлиста.<br>• Название плейлиста подтянется автоматически.'
+  html:'<b>Перенос из Spotify:</b><br>• Плейлист или альбом должен быть <b>публичным</b> (Поделиться → Копировать ссылку).<br>• Переносятся до 100 треков с точной сверкой названия, артиста и длительности.'
+ },
+ soundcloud:{
+  ph:'https://soundcloud.com/.../sets/... или https://on.soundcloud.com/...',
+  html:'<b>Перенос из SoundCloud:</b><br>• Вставьте ссылку на любой публичный плейлист или сет SoundCloud (включая короткие ссылки <code>on.soundcloud.com</code>).<br>• Треки переносятся напрямую с оригинальной длительностью и названием плейлиста.'
  },
  other:{
   ph:'Ссылка (YouTube / Audius) или список треков (Артист - Название)',
-  html:'<b>Перенос текстом, ссылкой или скриншотами:</b><br>• Вставьте ссылку YouTube/Audius, список треков по одному на строке или выберите скриншоты плейлиста ниже.'
+  html:'<b>Перенос списком или ссылкой:</b><br>• Вставьте ссылку YouTube/Audius или просто список треков по одному на строке в формате <code>Артист - Название</code>.'
  }
 };
 function selectImportSource(src){
@@ -829,18 +836,15 @@ function openImportPlaylistSheet(){
  $('listTitle').textContent='Перенос плейлиста';
  $('listActions').innerHTML='';
  $('listTracks').innerHTML=`
-  <div class="chips" style="margin:4px 0 12px"><button class="chip on" data-imp-src="yandex">Яндекс.Музыка</button><button class="chip" data-imp-src="spotify">Spotify</button><button class="chip" data-imp-src="other">Текст / Скрины</button></div>
+  <div class="chips" style="margin:4px 0 12px"><button class="chip on" data-imp-src="yandex">Яндекс.Музыка</button><button class="chip" data-imp-src="spotify">Spotify</button><button class="chip" data-imp-src="soundcloud">SoundCloud</button><button class="chip" data-imp-src="other">Список / YT</button></div>
   <div id="impHint" class="sub" style="margin:0 0 12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--ln);line-height:1.45;font-size:13px">${IMP_HINTS.yandex.html}</div>
   <div class="ni" style="flex-direction:column;gap:10px">
    <input id="impName" placeholder="Название плейлиста (необязательно)" maxlength="40">
    <textarea id="impSrc" rows="4" placeholder="${IMP_HINTS.yandex.ph}" style="width:100%;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;color:var(--tx);font:inherit;resize:vertical"></textarea>
-   <label class="chip" style="text-align:center;cursor:pointer;display:block">📷 Выбрать скриншоты плейлиста<input id="impFiles" type="file" accept="image/*" multiple style="display:none"></label>
    <button class="wide" data-act="doimport">Перенести треки</button>
   </div>
   <div id="impStatus" class="sub" style="margin-top:12px"></div>
  `;
- const fi=$('impFiles');
- if(fi)fi.onchange=()=>runOcrFromFiles(fi.files);
  open('listSheet');
 }
 async function loadTesseract(){
@@ -937,7 +941,7 @@ async function runImportPlaylist(){
   const targetUrl=urlMatch?urlMatch[0]:raw;
   const isYandex=/music\.yandex\./i.test(targetUrl);
   const isSpotify=/(?:open\.)?spotify\.(?:com|link)/i.test(targetUrl);
-  const isScSet=/soundcloud\.com\/[^/\s]+\/sets\//i.test(targetUrl);
+  const isScSet=/(?:on\.)?soundcloud\.com\//i.test(targetUrl);
   const ytMatch=targetUrl.match(/[?&]list=([a-zA-Z0-9_-]+)/);
   if(isYandex||isSpotify||isScSet){
    st.textContent=isYandex?'Загружаем плейлист из Яндекс.Музыки...':(isSpotify?'Загружаем плейлист из Spotify...':'Загружаем плейлист из SoundCloud...');
@@ -1018,19 +1022,19 @@ async function runImportPlaylist(){
      else if(aWords.length&&aWords.some(w=>hay.includes(w)))aSc=40;
      else if(tSc<100)continue; // без точного названия чужого артиста не берём
     }
-    // 3. Проверка длительности (защищает от сниппетов, slowed, live и ремиксов!)
+    // 3. Строгая проверка длительности (жёстко отсекает скрытые slowed, sped-up, сниппеты и левые треки!)
     let dSc=0;
     if(exp.d>35&&c.d>35){
      const diff=Math.abs(c.d-exp.d);
-     if(diff<=8)dSc=35;
-     else if(diff<=18)dSc=20;
-     else if(diff<=35)dSc=0;
+     if(diff<=5)dSc=45;
+     else if(diff<=10)dSc=25;
+     else if(diff<=16)dSc=5;
      else continue;
     }
-    const sc=tSc+aSc+dSc+(c.full?25:0)+(c.plays>0?Math.min(18,Math.log10(c.plays+1)*2.5):0);
+    const sc=tSc+aSc+dSc+(c.full?25:0)+(!_SC_REUP_RE.test(c.a||'')?10:0)+(c.plays>0?Math.min(18,Math.log10(c.plays+1)*2.5):0);
     if(sc>bestSc){bestSc=sc;best=c}
    }
-   return bestSc>=95?best:null;
+   return bestSc>=105?best:null;
   };
 
   const findOne=async(exp)=>{
@@ -1127,7 +1131,7 @@ function fixArtistQuery(q){
  }
  return low.replace(/\s+/g,' ').trim();
 }
-const _REMIX_RE=/\b(remix|edit|bootleg|rework|mashup|slowed|reverb|nightcore|sped\s*up|instrumental|karaoke|cover|live|tribute|ringtone|type\s*beat|reaction|reacts|snippet|teaser|ремикс|минус|кавер|караоке|бит|реакция|сниппет|разбор)\b/i;
+const _REMIX_RE=/\b(remix|edit|bootleg|rework|mashup|slowed|slow|reverb|nightcore|sped\s*up|speed\s*up|pitch\w*|8d|bass\s*boost\w*|instrumental|karaoke|cover|ai\s*cover|live|tribute|ringtone|type\s*beat|reaction|reacts|snippet|teaser|ремикс|минус|кавер|караоке|бит|реакция|сниппет|отрывок|слив|разбор|замедл\w*|ускор\w*|басс\w*)\b/i;
 const _FEAT_RE=/\b(feat\.?|ft\.?|при\s*уч\.?)\b|,| & | x /i;
 const _COLORS=[['#ff9a6b','#5a2941'],['#6c8cff','#29234e'],['#bd79d8','#42234f'],['#48b7a2','#183b43'],['#df718b','#4a203b']];
 function pickColor(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return _COLORS[h%_COLORS.length]}
@@ -1219,12 +1223,17 @@ function matchAudiusToCanonical(itTrack,audiusList){
   if(!hasArtist&&!titleExact)continue;
   if(itTrack.d>45&&au.d>0){
    const diff=Math.abs(au.d-itTrack.d);
-   if(diff<=10)sc+=30; else if(diff<=25)sc+=15; else if(diff>45)continue;
+   // Жёсткая защита от скрытых slowed / sped-up / урезанных версий!
+   if(diff<=5)sc+=45;
+   else if(diff<=10)sc+=25;
+   else if(diff<=16)sc+=5;
+   else continue;
   }
+  if(!_SC_REUP_RE.test(au.a||''))sc+=12;
   if(au.plays>0)sc+=Math.min(20,Math.log10(au.plays+1)*2.5);
   if(sc>bestSc){bestSc=sc;best=au}
  }
- return bestSc>=90?best:null;
+ return bestSc>=100?best:null;
 }
 let NOX_API='https://obtained-gzip-installations-buttons.trycloudflare.com';
 let _noxDeadUntil=0,_invDeadUntil=0;
@@ -1512,27 +1521,32 @@ async function importPlaylistDirect(rawUrl){
    return {ok:true,title:ent.name||ent.title||'Spotify',tracks};
   }catch(e){return {ok:false,error:'Ошибка разбора плейлиста Spotify.'}}
  }
- if(/soundcloud\.com\/[^/\s]+\/sets\//i.test(url)){
+ if(/(?:on\.)?soundcloud\.com\//i.test(url)){
+  let clean=url;
+  if(/on\.soundcloud\.com/i.test(clean)){
+   const rr=await nativeHttpGet(clean);
+   if(rr&&rr.url)clean=rr.url;
+  }
   const cid=await scGetClientId();
   if(!cid)return {ok:false,error:'Не удалось подключиться к SoundCloud.'};
-  const r=await nativeHttpGet('https://api-v2.soundcloud.com/resolve?'+new URLSearchParams({url,client_id:cid}));
+  const r=await nativeHttpGet('https://api-v2.soundcloud.com/resolve?'+new URLSearchParams({url:clean,client_id:cid}));
   const pl=r&&r.status===200?(typeof r.data==='string'?JSON.parse(r.data):r.data):null;
-  if(!pl||!Array.isArray(pl.tracks))return {ok:false,error:'Не удалось загрузить плейлист SoundCloud.'};
+  if(!pl||!Array.isArray(pl.tracks))return {ok:false,error:'Убедитесь, что это ссылка на публичный плейлист или сет SoundCloud.'};
   const tracks=[],missIds=[];
   for(const t of pl.tracks){
    if(t&&t.title){
     const m=_cleanScMeta((t.user&&t.user.username)||'',t.title);
-    tracks.push({a:m.a,n:m.n,d:Math.round((t.duration||0)/1000)});
+    tracks.push({a:m.a,n:m.n,d:Math.round((t.full_duration||t.duration||0)/1000)});
    }else if(t&&t.id){missIds.push(String(t.id))}
   }
-  for(let i=0;i<Math.min(missIds.length,150);i+=50){
+  for(let i=0;i<Math.min(missIds.length,200);i+=50){
    const tr=await nativeHttpGet('https://api-v2.soundcloud.com/tracks?'+new URLSearchParams({ids:missIds.slice(i,i+50).join(','),client_id:cid}));
    const arr=tr&&tr.status===200?(typeof tr.data==='string'?JSON.parse(tr.data):tr.data):[];
    if(Array.isArray(arr)){
     for(const t of arr){
      if(!t||!t.title)continue;
      const m=_cleanScMeta((t.user&&t.user.username)||'',t.title);
-     tracks.push({a:m.a,n:m.n,d:Math.round((t.duration||0)/1000)});
+     tracks.push({a:m.a,n:m.n,d:Math.round((t.full_duration||t.duration||0)/1000)});
     }
    }
   }
@@ -2163,9 +2177,11 @@ async function openArtistSheet(artistName){
     trackCount:rt==='album'?10:(rt==='ep'?4:1)
    });
   });
-  const addItAlbs=(res)=>{
+  const addItAlbs=(res,expectedArtId)=>{
    ((res&&res.results)||[]).forEach(al=>{
     if(!al||al.wrapperType!=='collection'||!al.collectionId||!al.collectionName)return;
+    if(expectedArtId&&al.artistId&&String(al.artistId)!==String(expectedArtId))return;
+    if(/various\s+artists/i.test(String(al.artistName||''))||String(al.collectionType||'').toLowerCase()==='compilation')return;
     if(al.artistName&&!matchA(al.artistName))return;
     const tc=Number(al.trackCount||0);
     const isSingle=/\s*-\s*Single\s*$/i.test(al.collectionName)||tc<=2;
@@ -2180,8 +2196,8 @@ async function openArtistSheet(artistName){
     });
    });
   };
-  addItAlbs(itKzAlbs);
-  addItAlbs(itUsAlbs);
+  addItAlbs(itKzAlbs,itKz&&itKz.artistId);
+  addItAlbs(itUsAlbs,itUs&&itUs.artistId);
   ((noxArt&&noxArt.albums)||[]).forEach(al=>{
    if(!al||!al.id)return;
    addRel({id:'yt:'+al.id,title:al.title||'',cover:al.cover||'',date:al.year?String(al.year)+'-01-01':'',kind:'album',trackCount:8});
@@ -2421,7 +2437,7 @@ function _saveLyrOffset(tr,val){
  _lyrOffsets[k]=val;
  try{localStorage.setItem(LYR_OFF_STORE,JSON.stringify(_lyrOffsets))}catch(e){}
 }
-function parseLrc(lrc){
+function parseLrc(lrc,lrcDur=0,audioDur=0){
  const lines=[];
  let headerOffsetSec=0;
  String(lrc||'').split(/\r?\n/).forEach(row=>{
@@ -2436,6 +2452,14 @@ function parseLrc(lrc){
   }
  });
  lines.sort((a,b)=>a.t-b.t);
+ // Авто-масштабирование таймкодов (убирает линейный дрейф текста к середине трека из-за разницы скорости/битрейта!)
+ if(lines.length>=4&&lrcDur>30&&audioDur>30){
+  const diff=Math.abs(audioDur-lrcDur);
+  const ratio=audioDur/lrcDur;
+  if(diff>=1.5&&ratio>=0.88&&ratio<=1.12){
+   lines.forEach(l=>{l.t=l.t*ratio});
+  }
+ }
  return lines;
 }
 function startLyricsLoop(){
@@ -2545,7 +2569,7 @@ async function openLyricsSheet(){
   return;
  }
  if(data.synced){
-  _lyrSynced=parseLrc(data.synced);
+  _lyrSynced=parseLrc(data.synced,data.lrcDur||0,pDur()||tr.d||0);
   if(_lyrSynced.length){
    const offTxt=(_lyrOffset>0?'+':'')+_lyrOffset.toFixed(1)+'с';
    $('listActions').innerHTML=`<div style="display:flex;align-items:center;gap:4px"><button class="chip" style="padding:5px 9px;font-size:12px" data-lyr-shift="-0.2">-0.2с</button><span id="lyrOffLbl" class="sub" style="font-size:12px;min-width:38px;text-align:center">${offTxt}</span><button class="chip" style="padding:5px 9px;font-size:12px" data-lyr-shift="0.2">+0.2с</button></div>`;
@@ -3284,7 +3308,7 @@ function updateTvUi(){
   fetchBestLyrics(t).then(data=>{
    if(_tvLyrIdx!==S.cur||!$('tvView').classList.contains('on'))return;
    if(data&&data.found&&data.synced){
-    _lyrSynced=parseLrc(data.synced);
+    _lyrSynced=parseLrc(data.synced,data.lrcDur||0,pDur()||t.d||0);
     if(_lyrSynced.length){
      $('tvLyr').innerHTML=_lyrSynced.map((l,idx)=>`<div class="lyr-line" data-lyr-idx="${idx}">${esc(l.text)}</div>`).join('');
      syncLyricsHighlight();
