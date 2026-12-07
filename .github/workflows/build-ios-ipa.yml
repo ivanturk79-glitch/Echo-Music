@@ -24,8 +24,9 @@ jobs:
       - name: Prepare web assets & Capacitor iOS project
         working-directory: ios-app
         run: |
-          mkdir -p www
+          mkdir -p www/fonts
           cp ../index.html www/index.html
+          cp -r ../fonts/* www/fonts/ 2>/dev/null || true
           npm install
           npx cap add ios
           npx cap sync ios
@@ -51,7 +52,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" "$PLIST"
           /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Nox" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Nox" "$PLIST"
           /usr/libexec/PlistBuddy -c "Delete :NSLocalNetworkUsageDescription" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string Nox использует локальную сеть для поиска телевизоров Chromecast и AirPlay." "$PLIST"
