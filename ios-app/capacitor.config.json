@@ -2,12 +2,6 @@
   "appId": "com.nox.music",
   "appName": "Nox",
   "webDir": "www",
-  "ios": {
-    "contentInset": "never",
-    "scrollEnabled": false,
-    "allowsLinkPreview": false,
-    "backgroundColor": "#000000"
-  },
   "plugins": {
     "CapacitorHttp": {
       "enabled": true
@@ -15,7 +9,26 @@
   },
   "server": {
     "allowNavigation": [
-      "*"
+      "soundcloud.com",
+      "api-v2.soundcloud.com",
+      "on.soundcloud.com",
+      "*.sndcdn.com",
+      "itunes.apple.com",
+      "*.mzstatic.com",
+      "api.deezer.com",
+      "*.dzcdn.net",
+      "discoveryprovider.audius.co",
+      "*.audius.co",
+      "lrclib.net",
+      "music.yandex.ru",
+      "api.music.yandex.net",
+      "open.spotify.com",
+      "spotify.link",
+      "yt.chocolatemoo53.com",
+      "i.ytimg.com",
+      "*.googlevideo.com",
+      "*.trycloudflare.com",
+      "raw.githubusercontent.com"
     ]
   }
 }
