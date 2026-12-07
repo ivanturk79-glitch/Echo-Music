@@ -30,8 +30,9 @@ jobs:
       - name: Prepare Capacitor Android project
         working-directory: ios-app
         run: |
-          mkdir -p www
+          mkdir -p www/fonts
           cp ../index.html www/index.html
+          cp -r ../fonts/* www/fonts/ 2>/dev/null || true
           npm install
           npm install @capacitor/android@^6.0.0
           npx cap add android
@@ -42,13 +43,6 @@ jobs:
         run: |
           python3 - << 'PYEOF'
           import os, shutil
-          mf = "android/app/src/main/AndroidManifest.xml"
-          with open(mf, "r", encoding="utf-8") as f:
-              txt = f.read()
-          if "usesCleartextTraffic" not in txt:
-              txt = txt.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
-          with open(mf, "w", encoding="utf-8") as f:
-              f.write(txt)
           icon = "icon-1024.png"
           if os.path.exists(icon):
               for d in ["mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
