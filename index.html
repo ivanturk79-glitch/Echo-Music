@@ -2268,13 +2268,14 @@ async function resolveFullStream(tr){
  // Запускаем SoundCloud + мгновенную SQLite/YouTube-базу сервера (/api/resolve_track) в гонке Race-with-Trust!
  if(!_noxTunnelLoaded)await refreshNoxApiUrl().catch(()=>{});
  const tryQueries=[...new Set([qArt,q1].filter(Boolean))];
- let scDone=false,mSc=null,scTrusted=false;
+ let scDone=false,scHitsList=[],mSc=null,scTrusted=false;
  const scProm=(IS_NATIVE
   ? Promise.all(tryQueries.slice(0,2).map(qTry=>scDirectSearch(qTry,25).catch(()=>[]))).then(b=>b.flat())
   : Promise.resolve([])
  ).then(hits=>{
   scDone=true;
-  mSc=hits&&hits.length?matchAudiusToCanonical(tr,hits):null;
+  scHitsList=Array.isArray(hits)?hits:[];
+  mSc=scHitsList.length?matchAudiusToCanonical(tr,scHitsList):null;
   scTrusted=!!(mSc&&_isTrustedScTrack(mSc,aMain));
   return {kind:'sc',mSc,scTrusted};
  });
@@ -2305,9 +2306,30 @@ async function resolveFullStream(tr){
   const mYt=matchAudiusToCanonical(tr,ytHits);
   if(mYt&&await applyMatch(mYt))return tr;
  }
- // 4. Последний резерв: неподтверждённый SoundCloud — только при строгом совпадении длительности (±5с от студийной)!
+ // 4. Последний резерв SoundCloud (неподтверждённый / ослабленный подбор при сбое сервера; тишину обрежет studioD/maxDuration)
  const refD=tr.studioD||tr.d||0;
- if(mSc&&(refD<45||!mSc.d||Math.abs(mSc.d-refD)<=5)&&await applyMatch(mSc))return tr;
+ if(mSc&&(refD<45||!mSc.d||Math.abs(mSc.d-refD)<=18)&&await applyMatch(mSc))return tr;
+ if(scHitsList.length){
+  const wantRemix=_REMIX_RE.test(tr.n||'');
+  const ntW=norm(ru2lat(tClean)).split(/\s+/).filter(w=>w.length>=2);
+  const naL=norm(ru2lat(aMain));
+  let relaxed=null,bestRSc=-1;
+  for(const c of scHitsList){
+   if(!c||!c.url||!c.n||(c.d&&c.d<45))continue;
+   if(!wantRemix&&_REMIX_RE.test(c.n))continue;
+   if(refD>=45&&c.d&&Math.abs(c.d-refD)>25)continue;
+   const cnt=norm(ru2lat(cleanTitle(c.n)));
+   const hasTitle=ntW.length?ntW.some(w=>cnt.includes(w)):cnt.includes(norm(ru2lat(tClean)));
+   if(!hasTitle)continue;
+   const artMatch=naL.length>=2&&norm(ru2lat(c.a||'')).includes(naL);
+   const rSc=(artMatch?100:0)+Math.min(30,Math.log10((c.plays||0)+1)*5)-(refD>=45&&c.d?Math.abs(c.d-refD):0);
+   if(rSc>bestRSc){bestRSc=rSc;relaxed=c}
+  }
+  if(relaxed&&await applyMatch(relaxed))return tr;
+ }
+ // 5. Крайний фоллбэк: YouTube через Invidious (если и сервер, и SoundCloud не нашли поток)
+ const inv=await fetchInvidiousStream(tr).catch(()=>null);
+ if(inv&&inv.url&&await applyMatch({...inv,src:'YouTube'}))return tr;
  return tr;
 }
 function _queryMatchesTrack(q,tr){
@@ -2612,6 +2634,7 @@ function isSameTrack(a,b,ca,cb,ta,tb){
 }
 function dedupAndMerge(candidates){
  const kept=[]; // {tr, ct, at}
+ const srvUp=_noxAlive&&Date.now()>=_noxDeadUntil;
  for(const item of candidates){
   if(!item||!item.n||!item.url)continue;
   const tr={...item,url:fixNoxUrl(item.url)};
@@ -2622,17 +2645,18 @@ function dedupAndMerge(candidates){
   let mergedHit=false;
   for(const k of kept){
    if(isSameTrack(k.tr,tr,k.ct,ct,k.at,at)){
-    // Не приклеиваем сомнительный SoundCloud-перезалив (без галочки/совпадения логина) к официальному iTunes-треку!
-    if(tr.src==='iTunes'&&k.tr.src==='SoundCloud'&&!_isTrustedScTrack(k.tr,tr.a)){
+    // Когда сервер живой — не даём сомнительному SoundCloud-перезаливу заслонить YT Topic; если сервер оффлайн — склеиваем!
+    if(srvUp&&tr.src==='iTunes'&&k.tr.src==='SoundCloud'&&!_isTrustedScTrack(k.tr,tr.a)){
      continue;
     }
     mergedHit=true;
     // Склеиваем лучшее из двух версий: полный поток + эталонные метаданные/обложка + студийная длительность
     if(!k.tr.full&&tr.full){
      const refStudio=k.tr.studioD||k.tr.d||0;
-     const trustedFull=(tr.src!=='SoundCloud')||_isTrustedScTrack(tr,k.tr.a);
-     // Берём полный поток только от доверенного источника и без раздутой тишины (>7с от iTunes)
-     if(trustedFull&&!(refStudio>45&&tr.d>45&&Math.abs(tr.d-refStudio)>7)){
+     const trustedFull=!srvUp||(tr.src!=='SoundCloud')||_isTrustedScTrack(tr,k.tr.a);
+     const maxDiff=srvUp?7:8;
+     // Берём полный поток только от доверенного источника (или любого SC при оффлайн-сервере) и без раздутой тишины
+     if(trustedFull&&!(refStudio>45&&tr.d>45&&Math.abs(tr.d-refStudio)>maxDiff)){
       k.tr.url=tr.url;k.tr.d=tr.d||k.tr.d;k.tr.origD=tr.origD||k.tr.origD;
       k.tr.sc_trans_url=tr.sc_trans_url||k.tr.sc_trans_url;
       k.tr.sc_prog_url=tr.sc_prog_url||k.tr.sc_prog_url;
@@ -4554,7 +4578,7 @@ if(_bfi)_bfi.addEventListener('change',async e=>{
  e.target.value='';
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.6',APP_BUILD=560,NATIVE_BUILD=550;
+const APP_VERSION='5.6.1',APP_BUILD=561,NATIVE_BUILD=550;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
