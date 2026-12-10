@@ -1,8 +1,8 @@
 {
-  "version": "5.3",
-  "build": 530,
+  "version": "5.4",
+  "build": 540,
   "minNative": 530,
-  "notes": "OTA-автообновления, выбор источника в поиске (YouTube/SoundCloud/MP3), обрезка тишины в конце и свайп вверх для текста",
+  "notes": "Выбор любимых артистов, караоке-текст + PNG-цитаты, Винил, Режим машины, Скорость, Nox Jam, 2×2 обложки, поиск по тексту и бэкап",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "f8e4e28cd67c53fefad1c96b894e514004261dca44d417faba3273dda249a9bc"
+  "sha256": "b7f451662d5641d0f2f236ccb9c002324b8507e4497539bf6626c4d2106c15c1"
 }
