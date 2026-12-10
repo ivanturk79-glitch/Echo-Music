@@ -27,6 +27,8 @@
       "yt.chocolatemoo53.com",
       "i.ytimg.com",
       "*.googlevideo.com",
+      "mp3party.net",
+      "*.mp3party.net",
       "*.trycloudflare.com",
       "raw.githubusercontent.com"
     ]
