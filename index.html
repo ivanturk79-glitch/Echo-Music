@@ -317,7 +317,8 @@ body.theme-eco *{backdrop-filter:none!important}
  <b style="display:block;margin-top:4px">Плавный переход (Crossfade)</b>
  <div class="chips" id="cfChips" style="margin-top:12px"><button class="chip" data-cf="0">Выкл</button><button class="chip" data-cf="3">3 сек</button><button class="chip on" data-cf="5">5 сек</button><button class="chip" data-cf="8">8 сек</button></div>
  <b style="display:block;margin-top:22px">Таймер сна</b>
- <div class="chips" id="sleepChips" style="margin-top:12px"><button class="chip on" data-sleep="0">Выкл</button><button class="chip" data-sleep="15">15 мин</button><button class="chip" data-sleep="30">30 мин</button><button class="chip" data-sleep="45">45 мин</button><button class="chip" data-sleep="60">60 мин</button></div>
+ <div class="chips" id="sleepChips" style="margin-top:12px"><button class="chip on" data-sleep="0">Выкл</button><button class="chip" data-sleep="15">15 мин</button><button class="chip" data-sleep="30">30 мин</button><button class="chip" data-sleep="45">45 мин</button><button class="chip" data-sleep="60">60 мин</button><button class="chip" id="sleepCustomBtn" data-act="customsleep">Своё...</button></div>
+ <div class="ni" id="sleepCustomBox" style="display:none;margin-top:10px"><input id="sleepCustomInp" type="number" min="1" max="480" inputmode="numeric" placeholder="Минуты (например, 25)"><button class="chip on" data-act="setcustomsleep">Задать</button></div>
  <div id="sleepStatus" class="sub" style="margin-top:8px"></div>
  <b style="display:block;margin-top:22px">Тема оформления</b>
  <div class="chips" id="themeChips" style="margin-top:12px"><button class="chip on" data-theme="auto">Под обложку</button><button class="chip" data-theme="oled">Чистый OLED</button><button class="chip" data-theme="eco">Экономия батареи</button></div>
@@ -3194,6 +3195,24 @@ document.addEventListener('click',e=>{
   case'importjson':{const inp=$('backupFileInp');if(inp)inp.click();return}
   case'sharestats':return shareStatsCard();
   case'sharelyr':return shareLyricsCard();
+  case'customsleep':{
+   const bx=$('sleepCustomBox');
+   if(bx){
+    const show=bx.style.display==='none';
+    bx.style.display=show?'flex':'none';
+    if(show){const inp=$('sleepCustomInp');if(inp)inp.focus()}
+   }
+   return;
+  }
+  case'setcustomsleep':{
+   const inp=$('sleepCustomInp');
+   const mins=Math.max(0,Math.min(480,Math.round(Number(inp&&inp.value)||0)));
+   if(mins<1){toast('Введите число минут от 1 до 480');return}
+   setSleepTimer(mins);
+   const cb=$('sleepCustomBtn');if(cb)cb.classList.add('on');
+   const bx=$('sleepCustomBox');if(bx)bx.style.display='none';
+   return;
+  }
   case'back10':audio.currentTime=Math.max(0,(audio.currentTime||0)-10);return bars();case'fwd10':audio.currentTime=Math.min(audio.duration||0,(audio.currentTime||0)+10);return bars();
   case'all':S.all=!S.all;return renderLists();case'clr':S.rec=[];save();return search();
   case'newpl':{b.outerHTML=`<div class="ni" style="grid-column:1/-1"><input id="npn" placeholder="Название плейлиста" maxlength="30"><button class="chip on" data-act="savepl">Создать</button></div>`;$('npn').focus();return}
@@ -3411,6 +3430,7 @@ function setSleepTimer(mins){
  _sleepTimer=null;_sleepTick=null;_sleepFadeIv=null;_sleepEnd=0;
  _setOutVol(1);
  document.querySelectorAll('[data-sleep]').forEach(x=>x.classList.toggle('on',+x.dataset.sleep===mins));
+ const cb=$('sleepCustomBtn');if(cb)cb.classList.toggle('on',mins>0&&![15,30,45,60].includes(mins));
  const st=$('sleepStatus');
  if(!mins){if(st)st.textContent='';toast('Таймер сна выключен');return}
  _sleepEnd=Date.now()+mins*60000;
@@ -4392,7 +4412,7 @@ if(_bfi)_bfi.addEventListener('change',async e=>{
  e.target.value='';
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.4',APP_BUILD=540,NATIVE_BUILD=530;
+const APP_VERSION='5.4.1',APP_BUILD=541,NATIVE_BUILD=530;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
