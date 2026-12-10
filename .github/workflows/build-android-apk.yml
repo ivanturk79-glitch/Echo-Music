@@ -50,6 +50,14 @@ jobs:
                   if os.path.isdir(dst_dir):
                       for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
                           shutil.copy2(icon, os.path.join(dst_dir, name))
+          # Register nox:// URL scheme in AndroidManifest.xml
+          mf = "android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(mf):
+              mt = open(mf, "r", encoding="utf-8").read()
+              if 'android:scheme="nox"' not in mt and "</activity>" in mt:
+                  deeplink = '            <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="nox"/></intent-filter>\n        </activity>'
+                  mt = mt.replace("</activity>", deeplink, 1)
+                  open(mf, "w", encoding="utf-8").write(mt)
           # Inject native OTA Updater (NoxAndroidOTA JS bridge + setServerBasePath + auto-rollback)
           ma = "android/app/src/main/java/com/nox/music/MainActivity.java"
           if os.path.exists(ma):
