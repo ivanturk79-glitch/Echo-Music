@@ -1,8 +1,8 @@
 {
-  "version": "5.4.1",
-  "build": 541,
+  "version": "5.5",
+  "build": 550,
   "minNative": 530,
-  "notes": "Своё время в таймере сна (1–480 мин) + все функции v5.4",
+  "notes": "Быстрый поиск (<0.5с), защита от чужих каверов (God's Plan / Ransom), обрезка тишины, нативный Shake-to-Skip без окна отмены ввода",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "7763a46721db67a154fba91ef9cd7bdffb315f21fccd41607622cb44cace7a65"
+  "sha256": "8c90f284e33386bff2e49b65a0e99d3631d8c70de25d1443c762af0043fc0aa0"
 }
