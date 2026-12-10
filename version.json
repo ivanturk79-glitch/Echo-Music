@@ -1,0 +1,8 @@
+{
+  "version": "5.3",
+  "build": 530,
+  "minNative": 530,
+  "notes": "OTA-автообновления, выбор источника в поиске (YouTube/SoundCloud/MP3), обрезка тишины в конце и свайп вверх для текста",
+  "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
+  "sha256": "f8e4e28cd67c53fefad1c96b894e514004261dca44d417faba3273dda249a9bc"
+}
