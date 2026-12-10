@@ -624,24 +624,26 @@ async function ensureStudioDuration(tr){
   const tClean=cleanTitle(tr.n||'');
   if(!tClean)return;
   const term=(aMain+' '+tClean).replace(/\s+/g,' ').trim();
-  const r=await fetchWithTimeout('https://itunes.apple.com/search?'+new URLSearchParams({term,entity:'song',limit:'6',country:'KZ'}),3500);
-  if(!r.ok)return;
-  const data=await r.json();
   const q=norm(ru2lat(tClean)),a=norm(ru2lat(aMain)),aFix=norm(ru2lat(fixArtistQuery(aMain)));
   const wantRemix=_REMIX_RE.test(tr.n||'');
-  for(const x of (data.results||[])){
-   if(!x.trackTimeMillis||x.trackTimeMillis<45000)continue;
-   if(_REMIX_RE.test(x.trackName||'')!==wantRemix)continue;
-   const tn=norm(ru2lat(cleanTitle(x.trackName||''))),an=norm(ru2lat(x.artistName||''));
-   const tOk=(tn===q)||(q.length>=4&&(tn.includes(q)||q.includes(tn)));
-   const aOk=!a||(an===a||an===aFix||(a.length>=3&&(an.includes(a)||a.includes(an))));
-   if(tOk&&aOk){
-    tr.studioD=Math.round(x.trackTimeMillis/1000);
-    if(S.cur>=0&&T[S.cur]===tr){
-     postNative({type:'avSetMaxDuration',maxDuration:tr.studioD+1.5});
-     if(_nat.d>tr.studioD+5){_nat.d=tr.studioD+1;bars()}
+  for(const cc of ['KZ','US']){
+   const r=await fetchWithTimeout('https://itunes.apple.com/search?'+new URLSearchParams({term,entity:'song',limit:'6',country:cc}),3200).catch(()=>null);
+   if(!r||!r.ok)continue;
+   const data=await r.json().catch(()=>null);
+   for(const x of ((data&&data.results)||[])){
+    if(!x.trackTimeMillis||x.trackTimeMillis<45000)continue;
+    if(_REMIX_RE.test(x.trackName||'')!==wantRemix)continue;
+    const tn=norm(ru2lat(cleanTitle(x.trackName||''))),an=norm(ru2lat(x.artistName||''));
+    const tOk=(tn===q)||(q.length>=4&&(tn.includes(q)||q.includes(tn)));
+    const aOk=!a||(an===a||an===aFix||(a.length>=3&&(an.includes(a)||a.includes(an))));
+    if(tOk&&aOk){
+     tr.studioD=Math.round(x.trackTimeMillis/1000);
+     if(S.cur>=0&&T[S.cur]===tr){
+      postNative({type:'avSetMaxDuration',maxDuration:tr.studioD+1.5});
+      if(_nat.d>tr.studioD+5){_nat.d=tr.studioD+1;bars()}
+     }
+     return;
     }
-    return;
    }
   }
  }catch(e){}
@@ -846,7 +848,7 @@ async function loadTracks(){
  }
  await loadFlow(S.mood||'Все',false);
 }
-const STREAM_STORE='echo-stream-cache-v1',STREAM_TTL=90*60*1000,AUDIO_CACHE='echo-audio-v1',AUDIO_CACHE_MAX=10;
+const STREAM_STORE='echo-stream-cache-v4',STREAM_TTL=90*60*1000,AUDIO_CACHE='echo-audio-v1',AUDIO_CACHE_MAX=10;
 let streamCache={};
 try{streamCache=JSON.parse(localStorage.getItem(STREAM_STORE)||'{}')||{}}catch(e){streamCache={}}
 function _sKey(t){return norm(t.a)+'|'+norm(cleanTitle(t.n))}
@@ -1516,7 +1518,7 @@ function fixArtistQuery(q){
  }
  return low.replace(/\s+/g,' ').trim();
 }
-const _REMIX_RE=/\b(remix|edit|bootleg|rework|mashup|slowed|slow|reverb|nightcore|sped\s*up|speed\s*up|pitch\w*|8d|bass\s*boost\w*|instrumental|karaoke|cover|ai\s*cover|ai\s*voice|live|tribute|ringtone|type\s*beat|reaction|reacts|snippet|teaser|parody|meme|freestyle|remake|recreation|flip|acoustic|piano|guitar|orchestra|minecraft|indian\s+version|asian\s+parody|ремикс|минус|кавер|караоке|бит|реакция|сниппет|отрывок|слив|разбор|замедл\w*|ускор\w*|басс\w*|пародия|мем|фристайл|акустик\w*)\b/i;
+const _REMIX_RE=/\b(remix|edit|bootleg|rework|mashup|slowed|slow|reverb|nightcore|sped\s*up|speed\s*up|pitch\w*|8d|bass\s*boost\w*|bassboosted|432\s*hz|chopped|screwed|sing\s*off|retouch|alternate\s*intro|1\s*hour|looped|instrumental|karaoke|cover|ai\s*cover|ai\s*voice|live|tribute|ringtone|type\s*beat|reaction|reacts|snippet|teaser|parody|meme|freestyle|remake|recreation|flip|acoustic|piano|guitar|orchestra|minecraft|indian\s+version|asian\s+parody|ремикс|минус|кавер|караоке|бит|реакция|сниппет|отрывок|слив|разбор|замедл\w*|ускор\w*|басс\w*|пародия|мем|фристайл|акустик\w*)\b/i;
 const _FEAT_RE=/\b(feat\.?|ft\.?|при\s*уч\.?)\b|,| & | x /i;
 const _COLORS=[['#ff9a6b','#5a2941'],['#6c8cff','#29234e'],['#bd79d8','#42234f'],['#48b7a2','#183b43'],['#df718b','#4a203b']];
 function pickColor(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return _COLORS[h%_COLORS.length]}
@@ -1881,7 +1883,8 @@ async function scDirectSearch(q,limit=25){
      ||validTrans.find(x=>x.format.protocol==='hls'&&/mp4|aac/i.test(String(x.format.mime_type||'')));
     const chosen=progDirect||hlsBest;
     if(!chosen)continue;
-    const meta=_cleanScMeta((t.user&&t.user.username)||'Неизвестный',rawT);
+    const rawScUser=String((t.user&&t.user.username)||'').trim();
+    const meta=_cleanScMeta(rawScUser||'Неизвестный',rawT);
     if(!meta.n)continue;
     // Не берём user.avatar_url (аватарку заливщика) — если нет artwork_url, обложку подтянет точный iTunes findCover!
     const cov=String(t.artwork_url||'').replace('-large','-t500x500');
@@ -1889,7 +1892,7 @@ async function scDirectSearch(q,limit=25){
     out.push({
      id:'sc:'+t.id,file:'sc:'+t.id,n:meta.n,a:meta.a,d:dur,origD:dur,
      cover:cov,c:pickColor(meta.a+meta.n),m:'Все',src:'SoundCloud',
-     full:true,plays,verified:!!(t.user&&t.user.verified),
+     full:true,plays,verified:!!(t.user&&t.user.verified),sc_user:rawScUser,
      sc_trans_url:chosen.url,
      sc_prog_url:progDirect?progDirect.url:'',
      sc_url:t.permalink_url||'',
@@ -2160,6 +2163,13 @@ async function fetchInvidiousStream(tr){
  }
  return null;
 }
+function _isTrustedScTrack(m,expArtist){
+ if(!m||m.src!=='SoundCloud')return true;
+ if(m.verified===true)return true;
+ const exp=norm(ru2lat(String(expArtist||'').split(/[,&]|feat\.?|ft\.?/i)[0].trim()));
+ const usr=norm(ru2lat(m.sc_user||m.a||''));
+ return exp.length>=3&&usr.includes(exp)&&!_SC_REUP_RE.test(m.sc_user||'');
+}
 async function resolveFullStream(tr){
  if(!tr||tr.full)return tr;
  const hit=getStreamCache(tr);
@@ -2174,7 +2184,6 @@ async function resolveFullStream(tr){
  const tClean=cleanTitle(tr.n);
  const q1=(aMain+' '+tClean).trim();
  const qArt=fixArtistQuery(q1);
- const q2=ru2lat(q1);
  const applyMatch=async(m)=>{
   if(!m||!m.url)return false;
   let resolvedUrl=m.url;
@@ -2196,7 +2205,7 @@ async function resolveFullStream(tr){
   }
   return false;
  };
- // Запускаем SoundCloud + мгновенную SQLite-базу сервера (/api/resolve_track) ПАРАЛЛЕЛЬНО!
+ // Запускаем SoundCloud + мгновенную SQLite/YouTube-базу сервера (/api/resolve_track) ПАРАЛЛЕЛЬНО!
  if(!_noxTunnelLoaded)await refreshNoxApiUrl().catch(()=>{});
  const tryQueries=[...new Set([qArt,q1].filter(Boolean))];
  const scTask=IS_NATIVE
@@ -2207,20 +2216,20 @@ async function resolveFullStream(tr){
      .then(r=>r&&r.ok?r.json():null).then(d=>(d&&d.ok&&d.track)?{...d.track,url:fixNoxUrl(d.track.url),full:true}:null).catch(()=>null)
   : Promise.resolve(null);
  const [scHits,dbHit]=await Promise.all([scTask,resolveDbTask]);
- // 1. Если SoundCloud нашёл чистый студийный оригинал — берём его (мгновенный старт)
- if(scHits.length){
-  const mSc=matchAudiusToCanonical(tr,scHits);
-  if(mSc&&await applyMatch(mSc))return tr;
- }
- // 2. Точный студийный оригинал из SQLite track_map / YouTube Topic сервера
+ const mSc=scHits.length?matchAudiusToCanonical(tr,scHits):null;
+ // 1. Если на SoundCloud найден ПОДТВЕРЖДЁННЫЙ / авторский оригинал (verified или логин совпадает с артистом) — берём сразу!
+ if(mSc&&_isTrustedScTrack(mSc,aMain)&&await applyMatch(mSc))return tr;
+ // 2. Иначе отдаём приоритет официальному YouTube - Topic (/api/resolve_track), чтобы не попадались чужие каверы вроде God's Plan!
  if(dbHit&&await applyMatch(dbHit))return tr;
- // 3. Резервный полный поиск на сервере (если /api/resolve_track не нашёл)
+ // 3. Резервный поиск на сервере (YouTube / MP3Party)
  if(isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil){
-  const ytHits=await fetchNoxBackendOnly(qArt||q1,undefined,9000).catch(()=>[]);
+  const ytHits=await fetchNoxBackendOnly(qArt||q1,undefined,7500,'all').catch(()=>[]);
   const mYt=matchAudiusToCanonical(tr,ytHits);
   if(mYt&&await applyMatch(mYt))return tr;
  }
- // Не подставляем любительские каверы с Audius — лучше честный оригинал, чем чужой голос!
+ // 4. Последний резерв: неподтверждённый SoundCloud — только при строгом совпадении длительности (±5с от студийной)!
+ const refD=tr.studioD||tr.d||0;
+ if(mSc&&(refD<45||!mSc.d||Math.abs(mSc.d-refD)<=5)&&await applyMatch(mSc))return tr;
  return tr;
 }
 function _queryMatchesTrack(q,tr){
@@ -2535,16 +2544,17 @@ function dedupAndMerge(candidates){
   let mergedHit=false;
   for(const k of kept){
    if(isSameTrack(k.tr,tr,k.ct,ct,k.at,at)){
-    // Не приклеиваем официальный iTunes-трек к сомнительному репостеру SoundCloud с несовпадающей длительностью!
-    if(tr.src==='iTunes'&&k.tr.src==='SoundCloud'&&!k.tr.verified&&(_SC_REUP_RE.test(k.tr.a||'')||(tr.d>45&&Math.abs((k.tr.d||0)-tr.d)>5))){
+    // Не приклеиваем сомнительный SoundCloud-перезалив (без галочки/совпадения логина) к официальному iTunes-треку!
+    if(tr.src==='iTunes'&&k.tr.src==='SoundCloud'&&!_isTrustedScTrack(k.tr,tr.a)){
      continue;
     }
     mergedHit=true;
     // Склеиваем лучшее из двух версий: полный поток + эталонные метаданные/обложка + студийная длительность
     if(!k.tr.full&&tr.full){
      const refStudio=k.tr.studioD||k.tr.d||0;
-     // Берём полный поток только если его длительность не раздута тишиной (>7с от iTunes)
-     if(!(refStudio>45&&tr.d>45&&Math.abs(tr.d-refStudio)>7)){
+     const trustedFull=(tr.src!=='SoundCloud')||_isTrustedScTrack(tr,k.tr.a);
+     // Берём полный поток только от доверенного источника и без раздутой тишины (>7с от iTunes)
+     if(trustedFull&&!(refStudio>45&&tr.d>45&&Math.abs(tr.d-refStudio)>7)){
       k.tr.url=tr.url;k.tr.d=tr.d||k.tr.d;k.tr.origD=tr.origD||k.tr.origD;
       k.tr.sc_trans_url=tr.sc_trans_url||k.tr.sc_trans_url;
       k.tr.sc_prog_url=tr.sc_prog_url||k.tr.sc_prog_url;
@@ -2599,17 +2609,28 @@ async function onlineSearch(q){
   }
   if(srcMode==='yt'||srcMode==='mp3'){
    if(!_noxTunnelLoaded)await refreshNoxApiUrl().catch(()=>{});
-   noxList=await fetchNoxBackendOnly(q,_sAbort.signal,9000,srcMode).catch(()=>[]);
+   noxList=await fetchNoxBackendOnly(q,_sAbort.signal,5500,srcMode).catch(()=>[]);
   }else if(srcMode==='sc'){
    noxList=IS_NATIVE
     ? await scDirectSearch(q,30).catch(()=>[])
-    : await fetchNoxBackendOnly(q,_sAbort.signal,9000,'sc').catch(()=>[]);
+    : await fetchNoxBackendOnly(q,_sAbort.signal,5500,'sc').catch(()=>[]);
   }else{
+   // Быстрый 2-этапный поиск: iTunes + SoundCloud рендерятся мгновенно (~0.4с), а сервер (YT Topic / MP3Party) фоново дообогащает потоки!
+   const srvProm=fetchNoxBackendOnly(q,_sAbort.signal,5500,'all').catch(()=>[]);
    [noxList,itBatches,auBatches]=await Promise.all([
-    fetchNoxServer(q,_sAbort.signal).catch(()=>[]),
+    IS_NATIVE?scDirectSearch(q,25).catch(()=>[]):srvProm,
     Promise.all(queries.slice(0,2).map(qv=>fetchITunes(qv,12,_sAbort.signal).catch(()=>[]))),
     IS_NATIVE?Promise.resolve([]):Promise.all(queries.slice(0,1).map(qv=>fetchAudius(qv,10,_sAbort.signal).catch(()=>[])))
    ]);
+   if(IS_NATIVE){
+    srvProm.then(srvExtra=>{
+     if(mySeq!==_searchSeq||!Array.isArray(srvExtra)||!srvExtra.length)return;
+     srvExtra.filter(t=>(wantRemix||!_REMIX_RE.test(t.n))&&_queryMatchesTrack(q,t)).forEach(t=>{
+      const m=_lastSearchIds.map(i=>T[i]).find(x=>x&&!x.full&&canonTrackTitle(x)===canonTrackTitle(t));
+      if(m){m.url=t.url;m.d=t.d||m.d;m.origD=t.origD||m.origD;m.vid=t.vid||m.vid;m.src=t.src||m.src;m.full=true}
+     });
+    });
+   }
   }
   if(mySeq!==_searchSeq)return;
   let itList=itBatches.flat().filter(t=>(wantRemix||!_REMIX_RE.test(t.n))&&_queryMatchesTrack(q,t));
@@ -4259,11 +4280,19 @@ function toggleShakeSkip(){
  _updSmartBtns();
  toast(_shakeOn?'Встряхните телефон, чтобы переключить трек':'Встряхивание выключено');
 }
+function _triggerShakeSkip(){
+ if(!_shakeOn||!S.play)return false;
+ if(Date.now()-_lastShake<1600)return false;
+ _lastShake=Date.now();haptic('medium');step(1);toast('⏭ Переключено встряхиванием');
+ return true;
+}
+window._onNativeShake=()=>_triggerShakeSkip();
 window.addEventListener('devicemotion',e=>{
+ if(IS_NATIVE&&/iPhone|iPad|iPod/i.test(navigator.userAgent))return; // На iPhone работает нативный _onNativeShake без запроса Undo!
  if(!_shakeOn||!S.play)return;
  const a=e.accelerationIncludingGravity;if(!a)return;
  const mag=Math.abs(a.x||0)+Math.abs(a.y||0)+Math.abs(a.z||0);
- if(mag>36&&Date.now()-_lastShake>1800){_lastShake=Date.now();haptic('medium');step(1);toast('⏭ Переключено встряхиванием')}
+ if(mag>36)_triggerShakeSkip();
 });
 async function _shareCanvasPng(canvas,fname,title){
  const blob=await new Promise(res=>canvas.toBlob(res,'image/png'));
@@ -4412,7 +4441,7 @@ if(_bfi)_bfi.addEventListener('change',async e=>{
  e.target.value='';
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.4.1',APP_BUILD=541,NATIVE_BUILD=530;
+const APP_VERSION='5.5',APP_BUILD=550,NATIVE_BUILD=550;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
