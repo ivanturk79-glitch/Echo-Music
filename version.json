@@ -1,8 +1,8 @@
 {
-  "version": "5.5",
-  "build": 550,
+  "version": "5.6",
+  "build": 560,
   "minNative": 530,
-  "notes": "Быстрый поиск (<0.5с), защита от чужих каверов (God's Plan / Ransom), обрезка тишины, нативный Shake-to-Skip без окна отмены ввода",
+  "notes": "Исправлены фиолетовые артефакты текста песни, починена и ускорена загрузка обложек, ускорен поиск (<0.3с) и включение треков",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "8c90f284e33386bff2e49b65a0e99d3631d8c70de25d1443c762af0043fc0aa0"
+  "sha256": "173de35d9f28742abf95baf80233f9097174253ceb3c37f30e9b827499a98b30"
 }
