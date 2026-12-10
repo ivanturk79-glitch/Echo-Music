@@ -38,7 +38,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Configure Android permissions & Nox AppIcon
+      - name: Configure Android permissions, OTA Updater & Nox AppIcon
         working-directory: ios-app
         run: |
           python3 - << 'PYEOF'
@@ -50,6 +50,81 @@ jobs:
                   if os.path.isdir(dst_dir):
                       for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
                           shutil.copy2(icon, os.path.join(dst_dir, name))
+          # Inject native OTA Updater (NoxAndroidOTA JS bridge + setServerBasePath + auto-rollback)
+          ma = "android/app/src/main/java/com/nox/music/MainActivity.java"
+          if os.path.exists(ma):
+              java_code = (
+                  "package com.nox.music;\n\n"
+                  "import android.content.SharedPreferences;\n"
+                  "import android.os.Bundle;\n"
+                  "import android.webkit.JavascriptInterface;\n"
+                  "import com.getcapacitor.BridgeActivity;\n"
+                  "import java.io.File;\n"
+                  "import java.io.FileOutputStream;\n"
+                  "import java.io.InputStream;\n"
+                  "import java.nio.charset.StandardCharsets;\n\n"
+                  "public class MainActivity extends BridgeActivity {\n"
+                  "    private static final String PREF = \"nox_ota\";\n"
+                  "    @Override\n"
+                  "    public void onCreate(Bundle savedInstanceState) {\n"
+                  "        super.onCreate(savedInstanceState);\n"
+                  "        if (this.bridge != null && this.bridge.getWebView() != null) {\n"
+                  "            this.bridge.getWebView().addJavascriptInterface(new NoxOtaBridge(), \"NoxAndroidOTA\");\n"
+                  "        }\n"
+                  "        SharedPreferences sp = getSharedPreferences(PREF, MODE_PRIVATE);\n"
+                  "        if (sp.getBoolean(\"pending\", false)) {\n"
+                  "            sp.edit().remove(\"path\").putBoolean(\"pending\", false).apply();\n"
+                  "        } else {\n"
+                  "            String otaPath = sp.getString(\"path\", null);\n"
+                  "            if (otaPath != null && new File(otaPath, \"index.html\").exists() && this.bridge != null) {\n"
+                  "                sp.edit().putBoolean(\"pending\", true).apply();\n"
+                  "                this.bridge.setServerBasePath(otaPath);\n"
+                  "            }\n"
+                  "        }\n"
+                  "    }\n"
+                  "    private class NoxOtaBridge {\n"
+                  "        @JavascriptInterface\n"
+                  "        public void otaConfirmBoot() {\n"
+                  "            getSharedPreferences(PREF, MODE_PRIVATE).edit().putBoolean(\"pending\", false).apply();\n"
+                  "        }\n"
+                  "        @JavascriptInterface\n"
+                  "        public void otaApply(final String html) {\n"
+                  "            if (html == null || html.length() < 10000) return;\n"
+                  "            try {\n"
+                  "                File otaDir = new File(getFilesDir(), \"ota_www\");\n"
+                  "                File fontsDir = new File(otaDir, \"fonts\");\n"
+                  "                fontsDir.mkdirs();\n"
+                  "                String[] fontFiles = getAssets().list(\"public/fonts\");\n"
+                  "                if (fontFiles != null) {\n"
+                  "                    for (String fn : fontFiles) {\n"
+                  "                        File dst = new File(fontsDir, fn);\n"
+                  "                        if (!dst.exists()) {\n"
+                  "                            try (InputStream is = getAssets().open(\"public/fonts/\" + fn);\n"
+                  "                                 FileOutputStream os = new FileOutputStream(dst)) {\n"
+                  "                                byte[] buf = new byte[8192];\n"
+                  "                                int n;\n"
+                  "                                while ((n = is.read(buf)) > 0) os.write(buf, 0, n);\n"
+                  "                            }\n"
+                  "                        }\n"
+                  "                    }\n"
+                  "                }\n"
+                  "                File idx = new File(otaDir, \"index.html\");\n"
+                  "                try (FileOutputStream fos = new FileOutputStream(idx)) {\n"
+                  "                    fos.write(html.getBytes(StandardCharsets.UTF_8));\n"
+                  "                }\n"
+                  "                getSharedPreferences(PREF, MODE_PRIVATE).edit()\n"
+                  "                    .putString(\"path\", otaDir.getAbsolutePath())\n"
+                  "                    .putBoolean(\"pending\", true).apply();\n"
+                  "                runOnUiThread(() -> {\n"
+                  "                    if (bridge != null) bridge.setServerBasePath(otaDir.getAbsolutePath());\n"
+                  "                });\n"
+                  "            } catch (Exception ignored) {}\n"
+                  "        }\n"
+                  "    }\n"
+                  "}\n"
+              )
+              with open(ma, "w", encoding="utf-8") as f:
+                  f.write(java_code)
           PYEOF
 
       - name: Build Nox.apk
