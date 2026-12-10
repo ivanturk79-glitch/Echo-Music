@@ -60,6 +60,12 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :NSBonjourServices array" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:0 string _googlecast._tcp" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:1 string _CC1AD845._googlecast._tcp" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.nox.music" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string nox" "$PLIST"
 
           # Enable AVAudioSession .playback, Native AVPlayer + MPNowPlayingInfoCenter, Google Cast SDK, Haptics & AirPlay picker
           python3 - << 'PYEOF'
@@ -85,6 +91,7 @@ jobs:
               "    private var nowDur: Double = 0\n"
               "    private var maxDur: Double = 0\n"
               "    private var maxDurFired = false\n"
+              "    private var playRate: Float = 1.0\n"
               "    private var otaBooted = false\n"
               "    private var nowArt: MPMediaItemArtwork?\n"
               "    private var nowArtUrl = \"\"\n"
@@ -446,6 +453,16 @@ jobs:
               "            if let sec = body[\"time\"] as? Double { avSeek(sec) }\n"
               "        } else if type == \"avSetMaxDuration\" {\n"
               "            if let md = body[\"maxDuration\"] as? Double, md > 45 { self.maxDur = md }\n"
+              "        } else if type == \"avSetRate\" {\n"
+              "            if let r = body[\"rate\"] as? Double {\n"
+              "                let cl = Float(max(0.5, min(2.0, r)))\n"
+              "                self.playRate = cl\n"
+              "                DispatchQueue.main.async { if (self.avPlayer?.rate ?? 0) > 0 { self.avPlayer?.rate = cl } }\n"
+              "            }\n"
+              "        } else if type == \"avSetVolume\" {\n"
+              "            if let v = body[\"volume\"] as? Double {\n"
+              "                DispatchQueue.main.async { self.avPlayer?.volume = Float(max(0.0, min(1.0, v))) }\n"
+              "            }\n"
               "        } else if type == \"otaApply\" {\n"
               "            if let h = body[\"html\"] as? String, h.count > 10000 { applyOtaHtml(h) }\n"
               "        } else if type == \"otaConfirmBoot\" {\n"
