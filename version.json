@@ -1,8 +1,8 @@
 {
-  "version": "5.6",
-  "build": 560,
+  "version": "5.6.1",
+  "build": 561,
   "minNative": 530,
-  "notes": "Исправлены фиолетовые артефакты текста песни, починена и ускорена загрузка обложек, ускорен поиск (<0.3с) и включение треков",
+  "notes": "Исправлено воспроизведение треков при недоступности сервера (усиленный резервный поиск SoundCloud/YouTube)",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "173de35d9f28742abf95baf80233f9097174253ceb3c37f30e9b827499a98b30"
+  "sha256": "34b1e6d62e344b650cc14f15bbc45036583d7c15fc7618d8638f228ce2a03ec8"
 }
