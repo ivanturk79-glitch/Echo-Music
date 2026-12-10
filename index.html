@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://*.sndcdn.com https://i.ytimg.com https://*.googleusercontent.com https://*.audius.co https://*.trycloudflare.com; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.trycloudflare.com https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://raw.githubusercontent.com https://*.trycloudflare.com; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://*.sndcdn.com https://i.ytimg.com https://*.googleusercontent.com https://*.audius.co https://*.mp3party.net https://*.trycloudflare.com; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.mp3party.net https://*.trycloudflare.com https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.mp3party.net https://raw.githubusercontent.com https://*.trycloudflare.com; object-src 'none'; base-uri 'self'">
 <title>Nox</title>
 <link rel="stylesheet" href="./fonts/fonts.css">
 <style>
@@ -170,6 +170,13 @@ body.playing #pcov{transform:scale(1);box-shadow:0 42px 104px -12px rgba(var(--c
 #pbar{cursor:pointer;height:8px;padding:0}
 #toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translate(-50%,-16px);opacity:0;visibility:hidden;pointer-events:none;background:rgba(24,24,32,.92);backdrop-filter:blur(16px);color:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 32px rgba(0,0,0,.55);padding:10px 18px;border-radius:99px;font-size:14px;font-weight:500;z-index:50;transition:opacity .25s,transform .25s,visibility .25s;max-width:88%;text-align:center}
 #toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#otaBanner{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translate(-50%,-120%);opacity:0;visibility:hidden;z-index:60;width:calc(100% - 28px);max-width:452px;padding:12px 14px;border-radius:20px;background:linear-gradient(135deg,rgba(30,30,40,.96),rgba(16,16,22,.98));border:1px solid rgba(255,255,255,.24);box-shadow:0 16px 40px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.18);display:flex;align-items:center;gap:10px;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .28s,visibility .28s}
+#otaBanner.on{transform:translate(-50%,0);opacity:1;visibility:visible}
+#otaBanner .m{flex:1;min-width:0;text-align:left}
+#otaBanner b{display:block;font-size:14px;font-weight:600}
+#otaBanner small{display:block;font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src-bar{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none;margin:12px -20px 2px;padding:2px 20px}
+.src-bar .chip{padding:8px 14px;font-size:13px}
 #mini{touch-action:pan-y;user-select:none;-webkit-user-select:none;box-shadow:0 12px 36px rgba(0,0,0,.6)}
 #mini .cov,#mini .t{transition:transform .25s,opacity .25s}
 .seek{width:100%;padding:16px 0;touch-action:none;cursor:pointer}
@@ -248,6 +255,7 @@ body.empty #moods,body.empty #fcov,body.empty .fl-ctl,body.empty .fl-top .bar,bo
  <section id="s-search" class="scr">
   <div class="hd"><h1>Поиск</h1></div>
   <label class="sf"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Трек или исполнитель" autocomplete="off"></label>
+  <div class="src-bar" id="srcChips"><button class="chip on" data-src="all">Все</button><button class="chip" data-src="yt">YouTube</button><button class="chip" data-src="sc">SoundCloud</button><button class="chip" data-src="mp3">MP3</button></div>
   <div id="sres"></div>
  </section>
   <section id="s-lib" class="scr">
@@ -285,7 +293,16 @@ body.empty #moods,body.empty #fcov,body.empty .fl-ctl,body.empty .fl-top .bar,bo
  <div id="sleepStatus" class="sub" style="margin-top:8px"></div>
  <b style="display:block;margin-top:24px">Аккаунт и облако Nox</b>
  <div id="accBox" style="margin-top:10px"></div>
+ <b style="display:block;margin-top:24px">Приложение и обновления</b>
+ <div id="otaBox" style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--ln)">
+  <div><b style="font-size:14px;display:block" id="appVerLbl">Nox v5.3</b><small class="sub" id="otaStatusLbl">Актуальная версия</small></div>
+  <button class="chip on" data-act="checkota">Проверить</button>
+ </div>
+ <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+  <button class="chip" data-act="clearcache" style="font-size:13px">Очистить кэш ссылок</button>
+ </div>
 </div></div>
+<div id="otaBanner" role="status"><div class="m"><b id="otaTitle">Доступно обновление</b><small id="otaNotes"></small></div><button class="chip on" id="otaApplyBtn" data-act="applyota" style="padding:8px 14px;font-size:13px">Обновить</button><button class="ib" data-act="closeota" style="width:32px;height:32px" aria-label="Скрыть">✕</button></div>
 <div id="tvView" aria-hidden="true">
  <div id="tvBg"></div>
  <div class="tv-top"><div style="font-family:Unbounded,sans-serif;font-weight:700;letter-spacing:.25em">NOX TV</div><div style="display:flex;align-items:center;gap:10px"><span class="tv-code" id="tvCodeBadge">КОД: ----</span><button class="chip" data-act="exittv">Выйти</button></div></div>
@@ -406,6 +423,7 @@ function pLoad(src,tr,autoplay){
    artist:(tr&&tr.a)||'Исполнитель',
    artwork:(tr&&(tr.cover||coverCache[tr.file]))||'',
    duration:(tr&&tr.d)||0,
+   maxDuration:(tr&&tr.studioD>45)?tr.studioD+1.5:0,
    autoplay:!!autoplay
   });
   upd();
@@ -486,7 +504,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
  },{passive:false});
 })();
 const T=[];
-const S={cur:-1,play:false,loading:false,t:0,mood:'Все',liked:new Set(),rec:[],hist:[],pls:[],tab:'flow',queue:[],drag:false,sw:false,all:false,mode:'repeat-all',playSource:''};
+const S={cur:-1,play:false,loading:false,t:0,mood:'Все',liked:new Set(),rec:[],hist:[],pls:[],tab:'flow',queue:[],drag:false,sw:false,all:false,mode:'repeat-all',playSource:'',searchSrc:'all'};
 const STORE='echo-player-v1';
 const fmt=s=>{if(!Number.isFinite(s)||s<0)return '0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
 const translitMap={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'i','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
@@ -538,8 +556,45 @@ async function findCover(t){
    if(sc>score){score=sc;best=x}
   }
   const image=best&&score>=5?best.artworkUrl100.replace('100x100bb','600x600bb'):'';
+  if(best&&score>=5&&best.trackTimeMillis>45000&&!t.studioD){
+   t.studioD=Math.round(best.trackTimeMillis/1000);
+   if(S.cur>=0&&T[S.cur]===t){
+    postNative({type:'avSetMaxDuration',maxDuration:t.studioD+1.5});
+    if(_nat.d>t.studioD+5){_nat.d=t.studioD+1;bars()}
+   }
+  }
   coverCache[t.file]=image||null;try{localStorage.setItem(COVER_STORE,JSON.stringify(coverCache))}catch(e){}return coverCache[t.file];
  }catch(e){return null}
+}
+async function ensureStudioDuration(tr){
+ if(!tr||tr.studioD>45||tr._studioChecked)return;
+ tr._studioChecked=true;
+ try{
+  const aMain=String(tr.a||'').split(/[,&]|feat\.?|ft\.?/i)[0].trim();
+  const tClean=cleanTitle(tr.n||'');
+  if(!tClean)return;
+  const term=(aMain+' '+tClean).replace(/\s+/g,' ').trim();
+  const r=await fetchWithTimeout('https://itunes.apple.com/search?'+new URLSearchParams({term,entity:'song',limit:'6',country:'KZ'}),3500);
+  if(!r.ok)return;
+  const data=await r.json();
+  const q=norm(ru2lat(tClean)),a=norm(ru2lat(aMain)),aFix=norm(ru2lat(fixArtistQuery(aMain)));
+  const wantRemix=_REMIX_RE.test(tr.n||'');
+  for(const x of (data.results||[])){
+   if(!x.trackTimeMillis||x.trackTimeMillis<45000)continue;
+   if(_REMIX_RE.test(x.trackName||'')!==wantRemix)continue;
+   const tn=norm(ru2lat(cleanTitle(x.trackName||''))),an=norm(ru2lat(x.artistName||''));
+   const tOk=(tn===q)||(q.length>=4&&(tn.includes(q)||q.includes(tn)));
+   const aOk=!a||(an===a||an===aFix||(a.length>=3&&(an.includes(a)||a.includes(an))));
+   if(tOk&&aOk){
+    tr.studioD=Math.round(x.trackTimeMillis/1000);
+    if(S.cur>=0&&T[S.cur]===tr){
+     postNative({type:'avSetMaxDuration',maxDuration:tr.studioD+1.5});
+     if(_nat.d>tr.studioD+5){_nat.d=tr.studioD+1;bars()}
+    }
+    return;
+   }
+  }
+ }catch(e){}
 }
 async function loadCovers(){let pending=T.filter(t=>coverCache[t.file]===undefined);for(let i=0;i<pending.length;i+=4)await Promise.all(pending.slice(i,i+4).map(t=>findCover(t)));paintCovers()}
 const queue=()=>S.queue.length?S.queue:T.map((_,i)=>i);
@@ -633,7 +688,8 @@ async function _tryCrossfadeNext(ct,dur){
    _nat.t=0;_nat.tTs=performance.now();_nat.d=nt.d||0;_nat.ended=false;_nat.paused=false;_nat.buffering=true;
    postNative({
     type:'avCrossfade',url:src,title:nt.n||'Nox',artist:nt.a||'Исполнитель',
-    artwork:nt.cover||coverCache[nt.file]||'',duration:nt.d||0,fadeSec:_cfSec
+    artwork:nt.cover||coverCache[nt.file]||'',duration:nt.d||0,
+    maxDuration:(nt.studioD>45)?nt.studioD+1.5:0,fadeSec:_cfSec
    });
    upd();prefetchNext(ni);
   }else{
@@ -881,6 +937,7 @@ async function go(i,autoplay=true){
   return;
  }
  pLoad(src,T[i],autoplay);
+ ensureStudioDuration(T[i]);
  prefetchNext(i);
 }
 function step(d,auto=false){
@@ -1933,10 +1990,12 @@ async function importPlaylistDirect(rawUrl){
  return {ok:false,error:'Неподдерживаемая ссылка.'};
 }
 
-async function fetchNoxBackendOnly(q,signal,timeoutMs=7500){
+async function fetchNoxBackendOnly(q,signal,timeoutMs=7500,srcMode='all'){
  if(!isAllowedNoxUrl(NOX_API)||Date.now()<_noxDeadUntil)return [];
  try{
-  const res=await fetchWithTimeout(NOX_API+'/api/search?'+new URLSearchParams({q}),timeoutMs,signal,{headers:noxHeaders()});
+  const params=new URLSearchParams({q});
+  if(srcMode&&srcMode!=='all')params.set('src',srcMode);
+  const res=await fetchWithTimeout(NOX_API+'/api/search?'+params.toString(),timeoutMs,signal,{headers:noxHeaders()});
   if(!res.ok){
    if(res.status>=502)_noxDeadUntil=Date.now()+25000;
    return [];
@@ -2385,11 +2444,22 @@ async function onlineSearch(q){
   const queries=[q];
   if(qArt&&qArt!==q.toLowerCase())queries.push(qArt);
   const words=q.trim().split(/\s+/).filter(w=>w.length>1);
-  const [noxList,itBatches,auBatches]=await Promise.all([
-   fetchNoxServer(q,_sAbort.signal).catch(()=>[]),
-   Promise.all(queries.slice(0,2).map(qv=>fetchITunes(qv,12,_sAbort.signal).catch(()=>[]))),
-   IS_NATIVE?Promise.resolve([]):Promise.all(queries.slice(0,1).map(qv=>fetchAudius(qv,10,_sAbort.signal).catch(()=>[])))
-  ]);
+  const srcMode=S.searchSrc||'all';
+  let noxList=[],itBatches=[],auBatches=[];
+  if(srcMode==='yt'||srcMode==='mp3'){
+   if(!_noxTunnelLoaded)await refreshNoxApiUrl().catch(()=>{});
+   noxList=await fetchNoxBackendOnly(q,_sAbort.signal,9000,srcMode).catch(()=>[]);
+  }else if(srcMode==='sc'){
+   noxList=IS_NATIVE
+    ? await scDirectSearch(q,30).catch(()=>[])
+    : await fetchNoxBackendOnly(q,_sAbort.signal,9000,'sc').catch(()=>[]);
+  }else{
+   [noxList,itBatches,auBatches]=await Promise.all([
+    fetchNoxServer(q,_sAbort.signal).catch(()=>[]),
+    Promise.all(queries.slice(0,2).map(qv=>fetchITunes(qv,12,_sAbort.signal).catch(()=>[]))),
+    IS_NATIVE?Promise.resolve([]):Promise.all(queries.slice(0,1).map(qv=>fetchAudius(qv,10,_sAbort.signal).catch(()=>[])))
+   ]);
+  }
   if(mySeq!==_searchSeq)return;
   let itList=itBatches.flat().filter(t=>(wantRemix||!_REMIX_RE.test(t.n))&&_queryMatchesTrack(q,t));
   let auList=auBatches.flat().filter(t=>(wantRemix||!_REMIX_RE.test(t.n))&&_queryMatchesTrack(q,t));
@@ -2785,6 +2855,7 @@ const open=id=>{if(id==='listSheet'&&$('listTitle').textContent!=='Текст п
 document.addEventListener('click',e=>{
  const g=s=>e.target.closest(s);let b;
  if(b=g('[data-tab]')){haptic('light');return tab(b.dataset.tab)}
+ if(b=g('[data-src]')){haptic('light');S.searchSrc=b.dataset.src||'all';document.querySelectorAll('[data-src]').forEach(x=>x.classList.toggle('on',x===b));const v=$('q').value.trim();if(v.length>=2){clearTimeout(_sTimer);onlineSearch(v)}return}
  if(b=g('[data-mood]')){haptic('light');document.querySelectorAll('[data-mood]').forEach(x=>x.classList.toggle('on',x===b));loadFlow(b.dataset.mood,true);toast('Волна: '+b.dataset.mood);return}
  if(b=g('[data-imp-src]')){selectImportSource(b.dataset.impSrc);return}
  if(b=g('[data-lyr-shift]')){_lyrOffset=Math.round((_lyrOffset+parseFloat(b.dataset.lyrShift))*10)/10;if(S.cur>=0&&T[S.cur])_saveLyrOffset(T[S.cur],_lyrOffset);const lb=$('lyrOffLbl');if(lb)lb.textContent=(_lyrOffset>0?'+':'')+_lyrOffset.toFixed(1)+'с';_lyrLastActive=-1;syncLyricsHighlight();return}
@@ -2882,6 +2953,14 @@ document.addEventListener('click',e=>{
   case'doimport':return runImportPlaylist();
   case'closepl':return shut('pl');case'closelist':return shut('listSheet');case'set':renderAccountBox();return open('set');case'close':return shut('set');
   case'acclogin':return accountLogin();case'accsync':return accountManualSync();case'acclogout':return accountLogout();
+  case'checkota':return checkAppUpdate(true);
+  case'applyota':return applyOtaUpdate();
+  case'closeota':{$('otaBanner').classList.remove('on');return}
+  case'clearcache':{
+   try{localStorage.removeItem(STREAM_STORE);localStorage.removeItem(COVER_STORE);localStorage.removeItem(SC_CID_STORE)}catch(e){}
+   streamCache={};coverCache={};
+   toast('Кэш ссылок и обложек очищен');return;
+  }
   case'back10':audio.currentTime=Math.max(0,(audio.currentTime||0)-10);return bars();case'fwd10':audio.currentTime=Math.min(audio.duration||0,(audio.currentTime||0)+10);return bars();
   case'all':S.all=!S.all;return renderLists();case'clr':S.rec=[];save();return search();
   case'newpl':{b.outerHTML=`<div class="ni" style="grid-column:1/-1"><input id="npn" placeholder="Название плейлиста" maxlength="30"><button class="chip on" data-act="savepl">Создать</button></div>`;$('npn').focus();return}
@@ -3212,7 +3291,7 @@ function frame(ts){
 requestAnimationFrame(frame);
 (()=>{const m=$('mini'),el=[$('mcov'),m.querySelector('.t')];let x0=0,dx=0;const mv=e=>{dx=e.clientX-x0;if(Math.abs(dx)>8)el.forEach(n=>{n.style.transition='none';n.style.transform='translateX('+dx*.6+'px)';n.style.opacity=1-Math.min(Math.abs(dx)/220,.6)})};const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);const sw=Math.abs(dx)>55;if(Math.abs(dx)>8){S.sw=true;setTimeout(()=>S.sw=false,350)}el.forEach(n=>{n.style.transition='none';n.style.transform=sw?'translateX('+(dx<0?50:-50)+'px)':'translateX('+dx*.6+'px)';n.style.opacity=sw?0:''});if(sw)step(dx<0?1:-1);void m.offsetWidth;el.forEach(n=>{n.style.transition='';n.style.transform='';n.style.opacity=''})};m.addEventListener('pointerdown',e=>{if(e.target.closest('[data-act]'))return;x0=e.clientX;dx=0;document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)})})();
 (()=>{function attachSeek(sk){if(!sk)return;const seek=e=>{const d=pDur();if(S.cur<0||!d)return;const r=sk.getBoundingClientRect();pSeek(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*d)};sk.addEventListener('pointerdown',e=>{if(S.cur<0)return;sk.setPointerCapture(e.pointerId);sk.classList.add('d');S.drag=true;seek(e)});sk.addEventListener('pointermove',e=>{if(S.drag)seek(e)});const end=()=>{S.drag=false;sk.classList.remove('d')};sk.addEventListener('pointerup',end);sk.addEventListener('pointercancel',end);sk.addEventListener('keydown',e=>{const d=pDur();if(!d)return;if(e.key==='ArrowRight')pSeek(Math.min(d,pCurTime()+5));if(e.key==='ArrowLeft')pSeek(Math.max(0,pCurTime()-5))})}attachSeek($('pbar'));attachSeek($('fseek'))})();
-(()=>{function attachSwipe(area){if(!area)return;let x=0,y=0;area.addEventListener('pointerdown',e=>{x=e.clientX;y=e.clientY});area.addEventListener('pointerup',e=>{const dx=e.clientX-x,dy=e.clientY-y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)step(dx<0?1:-1)})}attachSwipe($('trackSwipe'));attachSwipe(document.querySelector('#s-flow .pill'));const pc=$('pcov');if(pc){let py=0;pc.addEventListener('pointerdown',e=>{py=e.clientY});pc.addEventListener('pointerup',e=>{if(e.clientY-py>75)shut('pl')})}})();
+(()=>{function attachSwipe(area){if(!area)return;let x=0,y=0;area.addEventListener('pointerdown',e=>{x=e.clientX;y=e.clientY});area.addEventListener('pointerup',e=>{const dx=e.clientX-x,dy=e.clientY-y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)step(dx<0?1:-1)})}attachSwipe($('trackSwipe'));attachSwipe(document.querySelector('#s-flow .pill'));const pc=$('pcov');if(pc){let py=0;pc.addEventListener('pointerdown',e=>{py=e.clientY});pc.addEventListener('pointerup',e=>{const dy=e.clientY-py;if(dy>75)shut('pl');else if(dy<-75)openLyricsSheet()})}})();
 // === Оффлайн-скачивание треков (в iOS .ipa — нативные .mp3 файлы через Capacitor Filesystem; в браузере — IndexedDB) ===
 const OFFLINE_DB_NAME='nox-offline-v2',OFFLINE_STORE='tracks',NATIVE_OFF_STORE='nox-native-offline-v1';
 let _offDbPromise=null,offlineIndex={},_offBlobUrls={},_dlBusy=false;
@@ -3871,8 +3950,87 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Escape'){exitTvMode()}
  }
 });
+// === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
+const APP_VERSION='5.3',APP_BUILD=530,NATIVE_BUILD=530;
+const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
+let _otaInfo=null,_otaBusy=false;
+function _confirmOtaBoot(){
+ postNative({type:'otaConfirmBoot'});
+ try{if(window.NoxAndroidOTA&&window.NoxAndroidOTA.otaConfirmBoot)window.NoxAndroidOTA.otaConfirmBoot()}catch(e){}
+}
+async function _sha256Hex(str){
+ if(!window.crypto||!crypto.subtle)return '';
+ const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));
+ return Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function checkAppUpdate(manual=false){
+ const lbl=$('otaStatusLbl');
+ if(manual&&lbl)lbl.textContent='Проверяем обновления...';
+ try{
+  const r=await fetchWithTimeout(OTA_VERSION_URL+'?t='+Date.now(),5000);
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const d=await r.json();
+  if(!d||typeof d.build!=='number'||!d.bundleUrl)throw new Error('bad format');
+  if(d.build<=APP_BUILD){
+   if(lbl)lbl.textContent=`Установлена актуальная версия (v${APP_VERSION})`;
+   if(manual)toast(`У вас последняя версия Nox v${APP_VERSION}`);
+   return;
+  }
+  _otaInfo=d;
+  const needNative=(Number(d.minNative||0)>NATIVE_BUILD);
+  const canOta=!needNative&&(USE_NAT_AV()||!!(window.NoxAndroidOTA&&window.NoxAndroidOTA.otaApply));
+  $('otaTitle').textContent=`Доступно обновление v${d.version||d.build}`;
+  $('otaNotes').textContent=needNative?'Требуется новая сборка .ipa / .apk через бота':(d.notes||'Исправления и улучшения');
+  const btn=$('otaApplyBtn');
+  if(btn)btn.textContent=canOta?'Обновить':(needNative?'Через бота':'Обновить');
+  if(lbl)lbl.textContent=`Доступна v${d.version||d.build}`;
+  $('otaBanner').classList.add('on');
+ }catch(e){
+  if(lbl)lbl.textContent=`Nox v${APP_VERSION}`;
+  if(manual)toast('Не удалось проверить обновления');
+ }
+}
+async function applyOtaUpdate(){
+ if(_otaBusy||!_otaInfo)return;
+ if(Number(_otaInfo.minNative||0)>NATIVE_BUILD){
+  toast('Для этой версии скачайте новый файл через Telegram-бота (/download)');
+  return;
+ }
+ const isIosOta=USE_NAT_AV();
+ const isAndOta=!!(window.NoxAndroidOTA&&window.NoxAndroidOTA.otaApply);
+ if(!isIosOta&&!isAndOta){
+  location.reload();return;
+ }
+ _otaBusy=true;
+ const btn=$('otaApplyBtn');
+ if(btn)btn.textContent='Загрузка...';
+ try{
+  const url=String(_otaInfo.bundleUrl||'');
+  if(!url.startsWith('https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/'))throw new Error('Недопустимый источник обновления');
+  const r=await fetchWithTimeout(url+'?t='+Date.now(),18000);
+  if(!r.ok)throw new Error('Ошибка загрузки ('+r.status+')');
+  const html=await r.text();
+  if(!html||html.length<10000||!html.includes('<html'))throw new Error('Повреждённый файл обновления');
+  if(_otaInfo.sha256){
+   const got=await _sha256Hex(html);
+   if(got&&got.toLowerCase()!==String(_otaInfo.sha256).toLowerCase())throw new Error('Не совпала контрольная сумма SHA-256');
+  }
+  if(btn)btn.textContent='Применяю...';
+  toast('Обновление загружено! Перезапускаю Nox...');
+  setTimeout(()=>{
+   if(isIosOta)postNative({type:'otaApply',html});
+   else if(isAndOta)window.NoxAndroidOTA.otaApply(html);
+  },350);
+ }catch(e){
+  toast('Ошибка обновления: '+(e.message||'попробуйте позже'));
+  if(btn)btn.textContent='Обновить';
+ }finally{_otaBusy=false}
+}
+_confirmOtaBoot();
+const _vl=$('appVerLbl');if(_vl)_vl.textContent='Nox v'+APP_VERSION;
 document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dataset.cf===_cfSec));
 setTimeout(()=>{const sp=$('noxSplash');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),550)}},1250);
+setTimeout(()=>checkAppUpdate(false),2800);
 restore();upd();tab('flow');renderHomeFeed();renderStatsCard();loadHomeChart();loadOfflineIndex().finally(()=>{refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();loadTracks();syncFavsFromServer();accountAutoSync();if(new URLSearchParams(location.search).get('tv')==='1')enterTvMode()})});
 </script>
 </body></html>
