@@ -1,8 +1,8 @@
 {
-  "version": "5.7.1",
-  "build": 571,
+  "version": "5.7.2",
+  "build": 572,
   "minNative": 530,
-  "notes": "Починен режим винила и автоисправление старых треков с тишиной в конце (например, 20 Min)",
+  "notes": "Мгновенный запуск треков (0.3-0.7с): прямые 302-ссылки Hitmotop CDN, исправление ошибки открытия файлов (Money Longer) и автопереключение на YouTube",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "e41c7c98ae81f5caa58b01f68b16476a05fe0df274c7fdc6e72f1d2dbf2f4f00"
+  "sha256": "ce4d3f3bd9d3f19861afb70ee7e476e65dccc18359dcd517050e46655e0bb0ee"
 }
