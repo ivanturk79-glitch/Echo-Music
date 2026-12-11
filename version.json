@@ -1,8 +1,8 @@
 {
-  "version": "5.7",
-  "build": 570,
+  "version": "5.7.1",
+  "build": 571,
   "minNative": 530,
-  "notes": "Обложки через iTunes + прокси /api/img, новый MP3-источник Hitmotop, улучшенный поиск с альбомами, мгновенный старт и WOW-текст с автопереключением",
+  "notes": "Починен режим винила и автоисправление старых треков с тишиной в конце (например, 20 Min)",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "5f72d2ed1fd44c88dc35828dd7831e141766144aafaf78af4591aabff2474a34"
+  "sha256": "e41c7c98ae81f5caa58b01f68b16476a05fe0df274c7fdc6e72f1d2dbf2f4f00"
 }
