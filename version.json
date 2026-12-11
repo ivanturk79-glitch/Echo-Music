@@ -1,8 +1,8 @@
 {
-  "version": "5.7.2",
-  "build": 572,
+  "version": "5.8",
+  "build": 580,
   "minNative": 530,
-  "notes": "Мгновенный запуск треков (0.3-0.7с): прямые 302-ссылки Hitmotop CDN, исправление ошибки открытия файлов (Money Longer) и автопереключение на YouTube",
+  "notes": "Обновлённый дизайн: Миксы дня, компактная Волна, скелетоны поиска, крупные обложки плейлистов, меню в плеере и кнопка «Проблема с треком»",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "ce4d3f3bd9d3f19861afb70ee7e476e65dccc18359dcd517050e46655e0bb0ee"
+  "sha256": "21444e06bf9b71bf33599c4f849cf3b0496e23a47148dfd53863b3376b83dc08"
 }
