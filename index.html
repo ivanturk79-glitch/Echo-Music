@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.mp3party.net https://*.trycloudflare.com https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.mp3party.net https://raw.githubusercontent.com https://*.trycloudflare.com; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.mp3party.net https://*.trycloudflare.com https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.mp3party.net https://raw.githubusercontent.com https://*.trycloudflare.com; object-src 'none'; base-uri 'self'">
 <title>Nox</title>
 <link rel="stylesheet" href="./fonts/fonts.css">
 <style>
@@ -2368,15 +2368,16 @@ function _isTrustedScTrack(m,expArtist){
  return exp.length>=3&&usr.includes(exp)&&!_SC_REUP_RE.test(m.sc_user||'');
 }
 const _resolveInFlight=new Map();
-async function resolveFullStream(tr){
- if(!tr||tr.full)return tr;
- const rKey=_sKey(tr);
+async function resolveFullStream(tr,opts={}){
+ if(!tr||(tr.full&&!opts.forceYt))return tr;
+ const forceYt=!!(opts&&opts.forceYt);
+ const rKey=(forceYt?'yt:':'')+_sKey(tr);
  if(_resolveInFlight.has(rKey)){
   await _resolveInFlight.get(rKey).catch(()=>null);
   return tr;
  }
  const p=(async()=>{
- const hit=getStreamCache(tr);
+ const hit=forceYt?null:getStreamCache(tr);
  if(hit&&hit.url&&!/\/preview\b/i.test(hit.url)){
   tr.url=hit.url;
   tr.d=hit.d||tr.d;
@@ -2413,7 +2414,7 @@ async function resolveFullStream(tr){
  if(!_noxTunnelLoaded)await refreshNoxApiUrl().catch(()=>{});
  const tryQueries=[...new Set([qArt,q1].filter(Boolean))];
  let scDone=false,scHitsList=[],mSc=null,scTrusted=false;
- const scProm=(IS_NATIVE
+ const scProm=(IS_NATIVE&&!forceYt
   ? Promise.all(tryQueries.slice(0,2).map(qTry=>scDirectSearch(qTry,25).catch(()=>[]))).then(b=>b.flat())
   : Promise.resolve([])
  ).then(hits=>{
@@ -2424,8 +2425,10 @@ async function resolveFullStream(tr){
   return {kind:'sc',mSc,scTrusted};
  });
  let dbDone=false,dbHit=null;
+ const resParams={artist:aMain,title:tr.n||tClean,dur:String(tr.studioD||tr.d||0)};
+ if(forceYt){resParams.prefer='yt';resParams.skip_cache='1';}
  const dbProm=((isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil)
-  ? fetchWithTimeout(NOX_API+'/api/resolve_track?'+new URLSearchParams({artist:aMain,title:tr.n||tClean,dur:String(tr.studioD||tr.d||0)}),6500,undefined,{headers:noxHeaders()})
+  ? fetchWithTimeout(NOX_API+'/api/resolve_track?'+new URLSearchParams(resParams),6500,undefined,{headers:noxHeaders()})
      .then(r=>r&&r.ok?r.json():null).then(d=>(d&&d.ok&&d.track)?{...d.track,url:fixNoxUrl(d.track.url),full:true}:null).catch(()=>null)
   : Promise.resolve(null)
  ).then(hit=>{dbDone=true;dbHit=hit;return {kind:'db',hit};});
@@ -3837,7 +3840,8 @@ async function recoverBrokenTrack(idx,seq){
  try{localStorage.setItem(STREAM_STORE,JSON.stringify(streamCache))}catch(e){}
  const oldUrl=tr.url;
  tr.full=false;
- await resolveFullStream(tr).catch(()=>{});
+ tr.sc_trans_url='';tr.sc_prog_url='';
+ await resolveFullStream(tr,{forceYt:true}).catch(()=>{});
  if(seq!==_playSeq)return false;
  if(tr.url)tr.url=fixNoxUrl(tr.url);
  if(tr.url&&tr.url!==oldUrl&&tr.full){
@@ -4761,7 +4765,7 @@ if(_bfi)_bfi.addEventListener('change',async e=>{
  e.target.value='';
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.7.1',APP_BUILD=571,NATIVE_BUILD=550;
+const APP_VERSION='5.7.2',APP_BUILD=572,NATIVE_BUILD=550;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
