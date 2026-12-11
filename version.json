@@ -1,8 +1,8 @@
 {
-  "version": "5.8.2",
-  "build": 582,
+  "version": "5.8.3",
+  "build": 583,
   "minNative": 530,
-  "notes": "HD-аватарки у всех артистов, плавный свайп обложки за пальцем (карусель) и фикс зависаний при переключении в Моей волне",
+  "notes": "Автономный MP3 320 kbps прямо с iPhone (работает даже без сервера), стабильный YouTube без зависаний и обрывов + автопереключение при сбое потока",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "b1244351e1d7b34771db86f00bd5aa5cfa180191f396006cf6cdd3c7c5a71656"
+  "sha256": "d4299c04658bd16cda8f625e027cf6489dc343144cfef2acc92b75adfdf4391e"
 }
