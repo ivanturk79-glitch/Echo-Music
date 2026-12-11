@@ -556,7 +556,7 @@ function pLoad(src,tr,autoplay){
    url:src,
    title:(tr&&tr.n)||'Nox',
    artist:(tr&&tr.a)||'Исполнитель',
-   artwork:(tr&&(tr.cover||coverCache[tr.file]))||'',
+   artwork:_artworkUrlForSystem(tr),
    duration:(tr&&tr.d)||0,
    maxDuration:(tr&&tr.studioD>45)?tr.studioD+1.5:0,
    autoplay:!!autoplay
@@ -697,11 +697,22 @@ function applyCover(el,t){
  }
 }
 // Авто-перехват битых обложек (блокировка CDN провайдером -> мгновенный прокси /api/img через Android-сервер -> чистая монограмма!)
+const _failedImgOrigs=new Set();
+function _artworkUrlForSystem(t){
+ const raw=safeUrl(t&&(t.cover||coverCache[t.file]));
+ if(!raw)return '';
+ // Для панели уведомлений / экрана блокировки iOS и Android проксируем обложки через /api/img (кэш на Android-сервере, обход блокировок CDN и WebP!)
+ if(isAllowedNoxUrl(NOX_API)&&!raw.includes('/api/img')&&(_noxAlive||_failedImgOrigs.has(raw)||/(?:dzcdn\.net|ytimg\.com|sndcdn\.com|googleusercontent\.com|ggpht\.com|audius\.co)/i.test(raw))){
+  return NOX_API+'/api/img?u='+encodeURIComponent(raw);
+ }
+ return raw;
+}
 document.addEventListener('error',e=>{
  const img=e.target;
  if(!img||img.tagName!=='IMG')return;
  const orig=img.dataset.orig||img.getAttribute('src')||'';
  if(!img.dataset.proxied&&orig.startsWith('https://')&&!orig.includes('/api/img')&&isAllowedNoxUrl(NOX_API)){
+  _failedImgOrigs.add(orig);
   img.dataset.proxied='1';
   img.src=NOX_API+'/api/img?u='+encodeURIComponent(orig);
   return;
@@ -713,7 +724,15 @@ document.addEventListener('error',e=>{
   if(!box.textContent.trim())box.textContent=box.dataset.init||'♪';
  }
 },true);
-function _paintTrackCover(t){const idx=T.indexOf(t);if(idx>=0)document.querySelectorAll(`[data-track-cover="${idx}"]`).forEach(el=>applyCover(el,t));if(S.cur>=0&&T[S.cur]===t)['fcov','mcov','pcov','tvCov'].forEach(id=>{const el=$(id);if(el)applyCover(el,t)})}
+function _paintTrackCover(t){
+ const idx=T.indexOf(t);
+ if(idx>=0)document.querySelectorAll(`[data-track-cover="${idx}"]`).forEach(el=>applyCover(el,t));
+ if(S.cur>=0&&T[S.cur]===t){
+  ['fcov','mcov','pcov','tvCov'].forEach(id=>{const el=$(id);if(el)applyCover(el,t)});
+  applyDynamicAccent(t);
+  updateMediaSession(t,S.loading?S.play:(!pPaused()&&!pEnded()));
+ }
+}
 function paintCovers(){T.forEach((t,i)=>{document.querySelectorAll(`[data-track-cover="${i}"]`).forEach(el=>applyCover(el,t))});['fcov','mcov','pcov'].forEach(id=>{const el=$(id);if(S.cur>=0)applyCover(el,T[S.cur])})}
 async function findCover(t){
  if(!t||!t.n)return null;
@@ -934,7 +953,7 @@ async function _tryCrossfadeNext(ct,dur){
    _nat.t=0;_nat.tTs=performance.now();_nat.d=nt.d||0;_nat.ended=false;_nat.paused=false;_nat.buffering=true;
    postNative({
     type:'avCrossfade',url:src,title:nt.n||'Nox',artist:nt.a||'Исполнитель',
-    artwork:nt.cover||coverCache[nt.file]||'',duration:nt.d||0,
+    artwork:_artworkUrlForSystem(nt),duration:nt.d||0,
     maxDuration:(nt.studioD>45)?nt.studioD+1.5:0,fadeSec:_cfSec
    });
    upd();prefetchNext(ni);
@@ -1142,10 +1161,14 @@ async function go(i,autoplay=true,resOpts={}){
  S.play=!!autoplay;
  S.cur=i;S.t=0;_retryGuard=-1;
  upd();
+ // Параллельно подтягиваем обложку ДО старта нативного плеера, чтобы экран блокировки сразу получил её!
+ const covProm=(!(T[i].cover||coverCache[T[i].file]))?findCover(T[i]).catch(()=>null):null;
  // 1. Если трек скачан оффлайн — играем мгновенно без интернета!
  const offSrc=forceResolve?null:await getOfflineBlobUrl(T[i]);
  if(seq!==_playSeq)return;
  if(offSrc){
+  if(covProm&&!(T[i].cover||coverCache[T[i].file]))await Promise.race([covProm,new Promise(r=>setTimeout(r,350))]);
+  if(seq!==_playSeq)return;
   S.loading=false;
   pLoad(offSrc,T[i],autoplay);
   prefetchNext(i);
@@ -1182,7 +1205,7 @@ async function go(i,autoplay=true,resOpts={}){
  }
  if(_castDevice){
   const ct=T[i];
-  postNative({type:'castLoad',url:src,title:ct.n||'Nox',artist:ct.a||'',artwork:ct.cover||coverCache[ct.file]||'',duration:ct.d||0,startTime:0,autoplay:!!autoplay});
+  postNative({type:'castLoad',url:src,title:ct.n||'Nox',artist:ct.a||'',artwork:_artworkUrlForSystem(ct),duration:ct.d||0,startTime:0,autoplay:!!autoplay});
   S.play=!!autoplay;upd();
   prefetchNext(i);
   return;
@@ -1193,6 +1216,8 @@ async function go(i,autoplay=true,resOpts={}){
   prefetchNext(i);
   return;
  }
+ if(covProm&&!(T[i].cover||coverCache[T[i].file]))await Promise.race([covProm,new Promise(r=>setTimeout(r,450))]);
+ if(seq!==_playSeq)return;
  pLoad(src,T[i],autoplay);
  ensureStudioDuration(T[i]);
  prefetchNext(i);
@@ -1325,16 +1350,16 @@ function upd(){
 }
 function updateMediaSession(t,playing){
  if(!t)return;
- const cov=t.cover||coverCache[t.file]||'';
- const dur=(Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0)||(t.d||0);
- // Сообщаем нативному iOS AppDelegate — он гарантированно отключает ±10с и ставит кнопки ⏮ / ⏭ на экране блокировки!
+ const cov=_artworkUrlForSystem(t);
+ const dur=pDur()||(t.d||0);
+ // Сообщаем нативному iOS AppDelegate — обновляет метаданные и обложку на экране блокировки!
  postNative({
   type:'nowPlaying',
   title:t.n||'Nox',
   artist:t.a||'Исполнитель',
   artwork:cov,
   duration:dur,
-  currentTime:audio.currentTime||0,
+  currentTime:pCurTime()||0,
   playing:!!playing
  });
  if(!('mediaSession' in navigator))return;
@@ -1343,7 +1368,7 @@ function updateMediaSession(t,playing){
    title:t.n||'Nox',
    artist:t.a||'Исполнитель',
    album:'Nox Music',
-   artwork:cov?[{src:cov,sizes:'512x512',type:'image/jpeg'}]:[]
+   artwork:cov?[{src:cov,sizes:'512x512'},{src:cov,sizes:'256x256'}]:[]
   });
   navigator.mediaSession.playbackState=playing?'playing':'paused';
  }catch(e){}
@@ -5070,7 +5095,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.8',APP_BUILD=580,NATIVE_BUILD=550;
+const APP_VERSION='5.8.1',APP_BUILD=581,NATIVE_BUILD=550;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
