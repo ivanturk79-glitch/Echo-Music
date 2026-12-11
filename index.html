@@ -235,6 +235,9 @@ body.empty #moods,body.empty #fcov,body.empty .fl-ctl,body.empty .fl-top .bar,bo
 #lyrCtl .ib{width:42px;height:42px;color:#fff}
 #lyrCtl .big{width:48px;height:48px;color:#000}
 #lyrCtl .big svg{width:22px;height:22px}
+@keyframes vinylSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+body.vinyl #pcov{border-radius:50%;box-shadow:0 0 0 10px #111116,0 0 0 12px rgba(255,255,255,.18),0 38px 92px -16px rgba(var(--cov-rgb,255,255,255),.52);position:relative}
+body.vinyl.playing #pcov{animation:vinylSpin 14s linear infinite}
 body.vinyl #pcov::after{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:#0a0a0e;border:3px solid rgba(255,255,255,.32);box-shadow:inset 0 0 0 6px rgba(255,255,255,.08);z-index:2}
 body.vinyl.playing #pcov{animation:vinylSpin 14s linear infinite}
 body.drive #pcov{display:none}
@@ -805,6 +808,19 @@ function restore(){
  S.rec=Array.isArray(x.rec)?x.rec.filter(s=>typeof s==='string'):[];
  S.favArtists=new Set(Array.isArray(x.favArtists)?x.favArtists.filter(s=>typeof s==='string'&&s.trim()):[]);
  S.blockedArtists=new Set(Array.isArray(x.blockedArtists)?x.blockedArtists.filter(s=>typeof s==='string'&&s.trim()).map(s=>s.toLowerCase()):[]);
+ try{
+  const _migKey='nox-mig-v571';
+  if(!localStorage.getItem(_migKey)){
+   let changed=false;
+   T.forEach(t=>{
+    if(t&&(t.src==='SoundCloud'||/sndcdn\.com|sc-direct:/i.test(t.url||''))&&!t.verified){
+     t.full=false;t.url='';t.sc_trans_url='';t.sc_prog_url='';changed=true;
+    }
+   });
+   localStorage.setItem(_migKey,'1');
+   if(changed)save();
+  }
+ }catch(e){}
 }
 let _histRecordedCur=-1;
 function addHist(i){if(i<0)return;S.hist=[i,...S.hist.filter(x=>x!==i)].slice(0,12);if(T[i]){recordListenStat(T[i]);if(_autoOffOn&&!isTrackOffline(T[i])&&Object.keys(offlineIndex).length<20)toggleOfflineDownload(i,true).catch(()=>{})}save();renderHomeFeed()}
@@ -968,7 +984,7 @@ async function loadTracks(){
  }
  await loadFlow(S.mood||'Все',false);
 }
-const STREAM_STORE='echo-stream-cache-v4',STREAM_TTL=90*60*1000,AUDIO_CACHE='echo-audio-v1',AUDIO_CACHE_MAX=10;
+const STREAM_STORE='echo-stream-cache-v5',STREAM_TTL=90*60*1000,AUDIO_CACHE='echo-audio-v1',AUDIO_CACHE_MAX=10;
 let streamCache={};
 try{streamCache=JSON.parse(localStorage.getItem(STREAM_STORE)||'{}')||{}}catch(e){streamCache={}}
 function _sKey(t){return norm(t.a)+'|'+norm(cleanTitle(t.n))}
@@ -1069,7 +1085,7 @@ async function go(i,autoplay=true){
   return;
  }
  // 2. В нативном iOS .ipa: прямой быстрый резолв SoundCloud MP3/HLS (0.2-0.4 сек, без Android-сервера!)
- if(IS_NATIVE&&(T[i].sc_trans_url||(T[i].url&&T[i].url.startsWith('sc-direct:')))){
+ if(IS_NATIVE&&((T[i].src==='SoundCloud'&&T[i].sc_trans_url)||(T[i].url&&T[i].url.startsWith('sc-direct:')))){
   await scDirectResolve(T[i]).catch(()=>{});
   if(seq!==_playSeq)return;
  }
@@ -1679,7 +1695,11 @@ function upsertTrack(tr){
   if(tr.sc_prog_url&&!T[idx].sc_prog_url)T[idx].sc_prog_url=tr.sc_prog_url;
   if(tr.sc_url&&!T[idx].sc_url)T[idx].sc_url=tr.sc_url;
   if(tr.vid&&!T[idx].vid)T[idx].vid=tr.vid;
-  if(tr.full&&!T[idx].full){T[idx].url=tr.url;T[idx].d=tr.d;T[idx].origD=tr.origD||tr.d;T[idx].full=true;T[idx].src=tr.src||T[idx].src}
+  if(tr.full&&(!T[idx].full||((tr.src==='YTMusic'||tr.src==='MP3'||tr.verified)&&T[idx].src==='SoundCloud'&&!_isTrustedScTrack(T[idx],T[idx].a)))){
+   T[idx].url=tr.url;T[idx].d=tr.d;T[idx].origD=tr.origD||tr.d;T[idx].full=true;T[idx].src=tr.src||T[idx].src;
+   if(tr.vid)T[idx].vid=tr.vid;
+   if(tr.src==='YTMusic'||tr.src==='MP3'){T[idx].sc_trans_url='';T[idx].sc_prog_url='';T[idx].sc_url=''}
+  }
  }
  if(tr.cover&&tr.file)coverCache[tr.file]=tr.cover;
  return idx;
@@ -3489,6 +3509,8 @@ document.addEventListener('click',e=>{
   case'clearcache':{
    try{localStorage.removeItem(STREAM_STORE);localStorage.removeItem(COVER_STORE);localStorage.removeItem(SC_CID_STORE)}catch(e){}
    streamCache={};coverCache={};
+   T.forEach(t=>{if(t&&!isTrackOffline(t)&&(t.src==='SoundCloud'||/sndcdn\.com|trycloudflare\.com/i.test(t.url||''))){t.full=false;t.sc_trans_url='';t.sc_prog_url=''}});
+   save();
    toast('Кэш ссылок и обложек очищен');return;
   }
   case'clrq':{$('q').value='';const c=$('qClr');if(c)c.style.display='none';search();$('q').focus();return}
@@ -4739,7 +4761,7 @@ if(_bfi)_bfi.addEventListener('change',async e=>{
  e.target.value='';
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.7',APP_BUILD=570,NATIVE_BUILD=550;
+const APP_VERSION='5.7.1',APP_BUILD=571,NATIVE_BUILD=550;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
