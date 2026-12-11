@@ -1,8 +1,8 @@
 {
-  "version": "5.6.1",
-  "build": 561,
+  "version": "5.7",
+  "build": 570,
   "minNative": 530,
-  "notes": "Исправлено воспроизведение треков при недоступности сервера (усиленный резервный поиск SoundCloud/YouTube)",
+  "notes": "Обложки через iTunes + прокси /api/img, новый MP3-источник Hitmotop, улучшенный поиск с альбомами, мгновенный старт и WOW-текст с автопереключением",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "34b1e6d62e344b650cc14f15bbc45036583d7c15fc7618d8638f228ce2a03ec8"
+  "sha256": "5f72d2ed1fd44c88dc35828dd7831e141766144aafaf78af4591aabff2474a34"
 }
