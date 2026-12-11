@@ -221,8 +221,14 @@ body.loading-track #pplay,body.loading-track #fplay,body.loading-track #mplay{an
 .wide{width:100%;height:56px;border-radius:20px;background:var(--tx);color:#000;font-weight:600;margin-top:14px}
 #pl .pn{height:100%;max-height:100%;border-radius:0;border:0;background:radial-gradient(ellipse 95% 58% at 50% 22%,rgba(var(--cov-rgb,255,255,255),.32) 0%,rgba(12,12,18,.96) 66%),#08080c;backdrop-filter:blur(30px);display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(14px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));overflow:hidden;transition:transform .38s cubic-bezier(.22,1,.36,1),background .8s ease}
 #pl .hd{margin:0;flex:none}
-#pcov{width:min(76vw,312px);max-height:37vh;aspect-ratio:1;border-radius:30px;font-size:84px;margin:auto 0;border:1px solid rgba(255,255,255,.22);box-shadow:0 38px 92px -16px rgba(var(--cov-rgb,255,255,255),.48),0 20px 44px rgba(0,0,0,.72);transform:scale(.91);transition:transform .48s cubic-bezier(.22,1,.36,1),box-shadow .6s ease}
+#covStage{position:relative;width:100%;margin:auto 0;display:flex;align-items:center;justify-content:center;touch-action:none;overflow:visible}
+#covTrack{position:relative;width:min(76vw,312px);max-height:37vh;aspect-ratio:1;display:flex;align-items:center;justify-content:center;will-change:transform}
+#pcov{width:100%;height:100%;border-radius:30px;font-size:84px;margin:0;border:1px solid rgba(255,255,255,.22);box-shadow:0 38px 92px -16px rgba(var(--cov-rgb,255,255,255),.48),0 20px 44px rgba(0,0,0,.72);transform:scale(.91);transition:transform .48s cubic-bezier(.22,1,.36,1),box-shadow .6s ease}
 body.playing #pcov{transform:scale(1);box-shadow:0 42px 104px -12px rgba(var(--cov-rgb,255,255,255),.62),0 24px 48px rgba(0,0,0,.75)}
+.cov-side{position:absolute;top:0;width:100%;height:100%;border-radius:30px;font-size:84px;border:1px solid rgba(255,255,255,.2);box-shadow:0 24px 60px rgba(0,0,0,.65);opacity:0;transform:scale(.88);pointer-events:none;will-change:transform,opacity}
+#pcovPrev{right:calc(100% + 26px)}
+#pcovNext{left:calc(100% + 26px)}
+body.vinyl .cov-side{border-radius:50%}
 #pl h1{font-size:22px;margin:4px 0 2px}
 #pa{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,.25);text-underline-offset:3px}
 .tm{display:flex;justify-content:space-between;width:100%;color:var(--mu);font-size:13px;margin-top:6px}
@@ -242,7 +248,9 @@ body.playing #pcov{transform:scale(1);box-shadow:0 42px 104px -12px rgba(var(--c
 #onboard.on{display:flex}
 .onb-grid{flex:1;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;padding:14px 0 20px;align-content:start}
 .onb-item{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
-.onb-av{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-family:Unbounded,sans-serif;font-weight:700;font-size:22px;background:linear-gradient(145deg,var(--a,#2c2c38),var(--b,#101016));border:2px solid rgba(255,255,255,.16);position:relative;transition:transform .2s,border-color .2s,box-shadow .2s}
+.onb-av{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-family:Unbounded,sans-serif;font-weight:700;font-size:22px;background:linear-gradient(145deg,var(--a,#2c2c38),var(--b,#101016));border:2px solid rgba(255,255,255,.16);position:relative;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.onb-av.has-cover{color:transparent;text-shadow:none}
+.onb-av .cov-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .onb-item.on .onb-av{border-color:#ffffff;transform:scale(1.06);box-shadow:0 0 24px rgba(255,255,255,.4)}
 .onb-item.on .onb-av::after{content:"✓";position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:#ffffff;color:#000;font-size:13px;font-weight:700;display:grid;place-items:center}
 .onb-item span{font-size:12.5px;font-weight:500;line-height:1.2;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -300,7 +308,7 @@ body.vinyl #pcov{border-radius:50%;box-shadow:0 0 0 10px #111116,0 0 0 12px rgba
 body.vinyl.playing #pcov{animation:vinylSpin 14s linear infinite}
 body.vinyl #pcov::after{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:#0a0a0e;border:3px solid rgba(255,255,255,.32);box-shadow:inset 0 0 0 6px rgba(255,255,255,.08);z-index:2}
 body.vinyl.playing #pcov{animation:vinylSpin 14s linear infinite}
-body.drive #pcov{display:none}
+body.drive #covStage,body.drive #pcov{display:none}
 body.drive #pt{font-size:30px!important;white-space:normal!important;line-height:1.15}
 body.drive #pa{font-size:18px!important}
 body.drive .ctl{max-width:100%!important;gap:14px;margin-top:26px!important}
@@ -387,7 +395,7 @@ body.theme-eco *{backdrop-filter:none!important}
 
 <div class="sheet" id="pl"><div class="pn">
  <div class="hd" style="width:100%;gap:8px"><button class="ib" data-act="closepl" aria-label="Свернуть"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div style="flex:1;min-width:0;text-align:center"><div id="plCtx">СЕЙЧАС ИГРАЕТ</div><div id="plBadge"></div></div><div style="display:flex;gap:0;flex:none"><button class="ib" id="vinylBtn" data-act="vinyl" aria-label="Режим винила" title="Режим винила"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></button><button class="ib" id="driveBtn" data-act="drive" aria-label="Режим машины" title="Режим машины"><svg viewBox="0 0 24 24"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg></button><button class="ib" data-act="morecur" aria-label="Действия с треком" title="Действия и жалоба"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button></div></div>
- <div style="position:relative;margin:auto 0"><div class="cov" id="pcov"></div><div id="covHeartPop" aria-hidden="true">♥</div></div>
+ <div id="covStage"><div id="covTrack"><div class="cov cov-side" id="pcovPrev" aria-hidden="true"></div><div class="cov" id="pcov"></div><div class="cov cov-side" id="pcovNext" aria-hidden="true"></div></div><div id="covHeartPop" aria-hidden="true">♥</div></div>
  <div style="display:flex;align-items:center;gap:8px;width:100%;max-width:348px"><div id="trackSwipe" style="flex:1;min-width:0;text-align:left;touch-action:pan-y"><h1 id="pt" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></h1><span class="sub" id="pa" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></div><button class="ib" id="dlBtn" data-act="downloadcur" aria-label="Скачать оффлайн" title="Скачать оффлайн"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button><button class="ib" id="plike" data-act="like" aria-label="Нравится"></button></div>
  <div style="width:100%;max-width:348px;margin-top:14px"><div class="seek" id="pbar" role="slider" tabindex="0" aria-label="Перемотка"><div class="bar"><i id="pbi"></i></div></div><div class="tm"><span id="pc">0:00</span><span id="pd">0:00</span></div></div>
  <div class="ctl" style="max-width:348px;margin-top:12px"><button class="ib" id="modeBtn" data-act="mode" aria-label="Режим воспроизведения"></button><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="pplay" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button class="ib" data-act="addcur" aria-label="Добавить в плейлист" title="В плейлист"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
@@ -678,7 +686,7 @@ function applyCover(el,t){
  if(!el||!t)return;
  const init=(t.n||'?')[0];
  el.dataset.init=init;
- const small=!['fcov','pcov','tvCov'].includes(el.id);
+ const small=!['fcov','pcov','pcovPrev','pcovNext','tvCov'].includes(el.id);
  const raw=safeUrl(t.cover||coverCache[t.file]);
  const url=_thumbUrl(raw,small);
  let img=el.querySelector('img.cov-img');
@@ -1038,6 +1046,83 @@ function applyDynamicAccent(t){
  };
  img.src=cov;
 }
+const ARTIST_AV_STORE='nox-artist-avatars-v1';
+let artistAvCache=safeJsonParse(localStorage.getItem(ARTIST_AV_STORE)||'{}',{},v=>typeof v==='object'&&!Array.isArray(v));
+const _artAvMiss=new Set(),_artAvInFlight=new Map();
+let _artAvSaveT=null;
+function _saveArtAvDebounced(){clearTimeout(_artAvSaveT);_artAvSaveT=setTimeout(()=>{try{localStorage.setItem(ARTIST_AV_STORE,JSON.stringify(artistAvCache))}catch(e){}},450)}
+function _artAvKey(name){return String(name||'').trim().toLowerCase()}
+function _isRealArtistPic(u){const s=safeUrl(u);return !!(s&&!/\/images\/artist\/\/|d41d8cd98f00b204e9800998ecf8427e/i.test(s))}
+function _getArtistPic(name){
+ const k=_artAvKey(name);if(!k)return '';
+ if(_isRealArtistPic(artistAvCache[k]))return safeUrl(artistAvCache[k]);
+ const nName=norm(name);
+ const hit=T.find(t=>t&&(t.cover||coverCache[t.file])&&norm(t.a).includes(nName));
+ return hit?safeUrl(hit.cover||coverCache[hit.file]):'';
+}
+function artistCov(name,extraStyle='',cls=''){
+ const k=_artAvKey(name),init=(String(name||'?').trim()[0]||'?');
+ const c=pickColor(name||'art');
+ const pic=_getArtistPic(name);
+ return `<div class="cov ${cls} ${pic?'has-cover':''}" data-art-av="${esc(k)}" data-init="${esc(init)}" style="--a:${c[0]};--b:${c[1]};${extraStyle}">${esc(init)}${pic?`<img class="cov-img" decoding="async" referrerpolicy="no-referrer" src="${esc(pic)}" data-orig="${esc(pic)}" alt="">`:''}</div>`;
+}
+function _paintArtistAvatar(name,url){
+ const k=_artAvKey(name),safe=safeUrl(url);if(!k||!safe)return;
+ document.querySelectorAll('[data-art-av]').forEach(el=>{
+  if(el.dataset.artAv!==k)return;
+  let img=el.querySelector('img.cov-img');
+  if(img&&img.dataset.orig===safe&&el.classList.contains('has-cover'))return;
+  if(!img){
+   img=document.createElement('img');img.className='cov-img';img.decoding='async';img.referrerPolicy='no-referrer';img.alt='';
+   el.textContent=el.dataset.init||'?';el.appendChild(img);
+  }
+  img.dataset.orig=safe;delete img.dataset.proxied;img.src=safe;
+  el.classList.add('has-cover');
+ });
+}
+async function findArtistAvatar(name){
+ const clean=String(name||'').trim(),k=_artAvKey(clean);
+ if(!clean||!k)return '';
+ if(_isRealArtistPic(artistAvCache[k]))return artistAvCache[k];
+ if(_artAvMiss.has(k))return '';
+ if(_artAvInFlight.has(k))return _artAvInFlight.get(k);
+ const task=(async()=>{
+  try{
+   const qArt=fixArtistQuery(clean)||clean;
+   const na=norm(clean),naA=norm(qArt);
+   // 1. Портрет артиста из Deezer (реальное фото артиста!)
+   const dz=await fetchJsonAny('https://api.deezer.com/search/artist?'+new URLSearchParams({q:qArt,limit:'4'}),3800);
+   const list=(dz&&Array.isArray(dz.data))?dz.data:[];
+   const bestDz=list.find(x=>x&&_isRealArtistPic(x.picture_medium||x.picture_big)&&(norm(x.name)===naA||norm(x.name)===na))
+    ||list.find(x=>x&&_isRealArtistPic(x.picture_medium||x.picture_big)&&(norm(x.name).includes(naA)||naA.includes(norm(x.name))));
+   if(bestDz){
+    const pic=safeUrl(bestDz.picture_big||bestDz.picture_medium);
+    if(_isRealArtistPic(pic)){
+     artistAvCache[k]=pic;_saveArtAvDebounced();_paintArtistAvatar(clean,pic);return pic;
+    }
+   }
+   // 2. Резерв: обложка альбома/трека артиста на Apple CDN (mzstatic.com)
+   for(const cc of ['KZ','US']){
+    const it=await fetchJsonAny('https://itunes.apple.com/search?'+new URLSearchParams({term:qArt,entity:'album',limit:'4',country:cc}),3400);
+    const hit=((it&&it.results)||[]).find(x=>x&&x.artworkUrl100&&(norm(x.artistName||'').includes(naA)||norm(x.artistName||'').includes(na)));
+    if(hit){
+     const pic=safeUrl(hit.artworkUrl100.replace('100x100bb','300x300bb'));
+     if(pic){artistAvCache[k]=pic;_saveArtAvDebounced();_paintArtistAvatar(clean,pic);return pic}
+    }
+   }
+   _artAvMiss.add(k);
+  }catch(e){}
+  return '';
+ })();
+ _artAvInFlight.set(k,task);
+ try{return await task}finally{_artAvInFlight.delete(k)}
+}
+async function loadArtistAvatars(names=[]){
+ const uniq=[...new Set((names||[]).map(x=>String(x||'').trim()).filter(x=>x&&!_isRealArtistPic(artistAvCache[_artAvKey(x)])&&!_artAvMiss.has(_artAvKey(x))))];
+ for(let i=0;i<uniq.length;i+=4){
+  await Promise.all(uniq.slice(i,i+4).map(n=>findArtistAvatar(n)));
+ }
+}
 function openArtistOrPicker(tr){
  if(!tr)return;
  const rawA=String(tr.a||'');
@@ -1049,8 +1134,9 @@ function openArtistOrPicker(tr){
  $('listSheet').classList.remove('lyr-mode');
  $('listTitle').textContent='Исполнители';
  $('listActions').innerHTML='';
- $('listTracks').innerHTML=`<p class="sub" style="margin:2px 0 14px">Выберите исполнителя из трека «${esc(tr.n)}»:</p>`+parts.map(a=>`<button class="art-card-hit" data-art="${esc(a)}" style="margin-top:8px"><div class="cov" style="width:46px;height:46px;border-radius:50%;font-size:18px">${esc(a[0]||'?')}</div><span class="m"><b style="display:block;font-size:15px">${esc(a)}</b><small class="sub">Открыть карточку исполнителя</small></span><span class="sub">›</span></button>`).join('');
+ $('listTracks').innerHTML=`<p class="sub" style="margin:2px 0 14px">Выберите исполнителя из трека «${esc(tr.n)}»:</p>`+parts.map(a=>`<button class="art-card-hit" data-art="${esc(a)}" style="margin-top:8px">${artistCov(a,'width:46px;height:46px;border-radius:50%;font-size:18px')}<span class="m"><b style="display:block;font-size:15px">${esc(a)}</b><small class="sub">Открыть карточку исполнителя</small></span><span class="sub">›</span></button>`).join('');
  open('listSheet');
+ loadArtistAvatars(parts);
 }
 function renderEmpty(){
  document.body.classList.toggle('empty',!T.length);
@@ -1149,7 +1235,7 @@ function prefetchNext(curIdx){
   }
  },600);
 }
-let _playSeq=0;
+let _playSeq=0,_flowFailStreak=0;
 async function go(i,autoplay=true,resOpts={}){
  if(!T.length||i<0||i>=T.length)return;
  const seq=++_playSeq;
@@ -1169,40 +1255,51 @@ async function go(i,autoplay=true,resOpts={}){
  if(offSrc){
   if(covProm&&!(T[i].cover||coverCache[T[i].file]))await Promise.race([covProm,new Promise(r=>setTimeout(r,350))]);
   if(seq!==_playSeq)return;
-  S.loading=false;
+  S.loading=false;_flowFailStreak=0;
   pLoad(offSrc,T[i],autoplay);
   prefetchNext(i);
   return;
  }
- // 2. В нативном iOS .ipa: прямой быстрый резолв SoundCloud MP3/HLS (0.2-0.4 сек, без Android-сервера!)
+ // 2. В нативном iOS .ipa: прямой быстрый резолв SoundCloud MP3/HLS (0.2-0.4 сек)
+ let scFailed=false;
  if(!forceResolve&&IS_NATIVE&&((T[i].src==='SoundCloud'&&T[i].sc_trans_url)||(T[i].url&&T[i].url.startsWith('sc-direct:')))){
-  await scDirectResolve(T[i]).catch(()=>{});
+  const scRes=await scDirectResolve(T[i]).catch(()=>null);
   if(seq!==_playSeq)return;
+  if(!scRes)scFailed=true;
  }
  if(T[i].url)T[i].url=fixNoxUrl(T[i].url);
- // Если трек всё ещё неполный (iTunes 30с превью) или запрошен принудительный переподбор — ищем полную версию
- if(forceResolve||!T[i].full||!T[i].url||(T[i].url&&T[i].url.startsWith('sc-direct:'))){
-  await resolveFullStream(T[i],resOpts).catch(()=>{});
+ // Если трек всё ещё неполный, sc-direct не раскрылся или запрошен переподбор — подтягиваем полную версию с сервера (Hitmotop/YouTube)!
+ const needFull=forceResolve||scFailed||!T[i].full||!T[i].url||(T[i].url&&T[i].url.startsWith('sc-direct:'));
+ if(needFull){
+  await resolveFullStream(T[i],scFailed?{...resOpts,skipCache:true}:resOpts).catch(()=>{});
  }
  if(seq!==_playSeq)return;
  if(T[i].url)T[i].url=fixNoxUrl(T[i].url);
  let src=IS_NATIVE?T[i].url:await getCachedAudioSrc(T[i].url);
  if(seq!==_playSeq)return;
- S.loading=false;
- if(!src||src.startsWith('sc-direct:')){
-  S.play=false;upd();toast('Не удалось загрузить трек');return;
- }
- // Никогда не включаем молча 30-сек превью iTunes — делаем повторную попытку резолва полного трека!
- if(!T[i].full&&/itunes\.apple\.com/i.test(src)){
-  await resolveFullStream(T[i]).catch(()=>{});
+ // Вторая страховка: если после первой попытки ссылка всё ещё пустая или sc-direct — принудительно идём на сервер без кэша!
+ if(!src||src.startsWith('sc-direct:')||(!T[i].full&&/itunes\.apple\.com/i.test(src))){
+  T[i].full=false;T[i].sc_trans_url='';T[i].sc_prog_url='';
+  await resolveFullStream(T[i],{skipCache:true}).catch(()=>{});
   if(seq!==_playSeq)return;
-  if(!T[i].full||/itunes\.apple\.com/i.test(T[i].url||'')){
-   S.play=false;upd();
-   toast('Полная версия трека временно недоступна — попробуйте другой вариант');
+  if(T[i].url)T[i].url=fixNoxUrl(T[i].url);
+  src=IS_NATIVE?T[i].url:await getCachedAudioSrc(T[i].url);
+  if(seq!==_playSeq)return;
+ }
+ S.loading=false;
+ if(!src||src.startsWith('sc-direct:')||(!T[i].full&&/itunes\.apple\.com/i.test(src))){
+  // В «Моей волне» не зависаем на мёртвом треке — мягко переходим к следующему (макс. 2 подряд)!
+  if(autoplay&&S.playSource==='flow'&&_flowFailStreak<2){
+   _flowFailStreak++;
+   step(1,true);
    return;
   }
-  src=fixNoxUrl(T[i].url);
+  _flowFailStreak=0;
+  S.play=false;upd();
+  toast('Не удалось загрузить трек — попробуйте следующий');
+  return;
  }
+ _flowFailStreak=0;
  if(_castDevice){
   const ct=T[i];
   postNative({type:'castLoad',url:src,title:ct.n||'Nox',artist:ct.a||'',artwork:_artworkUrlForSystem(ct),duration:ct.d||0,startTime:0,autoplay:!!autoplay});
@@ -1309,6 +1406,13 @@ function upd(){
   if(pb)el.classList.toggle('on',+pb.dataset.play===S.cur);
  });
  ['fcov','mcov','pcov'].forEach(id=>{const e=$(id);e.style.setProperty('--a',t.c[0]);e.style.setProperty('--b',t.c[1]);applyCover(e,t)});
+ const _qNav=queue(),_qPos=_qNav.indexOf(S.cur);
+ if(_qNav.length>1&&_qPos>=0){
+  const _pTr=T[_qNav[(_qPos-1+_qNav.length)%_qNav.length]],_nTr=T[_qNav[(_qPos+1)%_qNav.length]];
+  const _pe=$('pcovPrev'),_ne=$('pcovNext');
+  if(_pe&&_pTr){_pe.style.setProperty('--a',_pTr.c[0]);_pe.style.setProperty('--b',_pTr.c[1]);applyCover(_pe,_pTr)}
+  if(_ne&&_nTr){_ne.style.setProperty('--a',_nTr.c[0]);_ne.style.setProperty('--b',_nTr.c[1]);applyCover(_ne,_nTr)}
+ }
  $('mini').querySelector('[data-act=prev]').innerHTML=IC.prev;$('mini').querySelector('[data-act=next]').innerHTML=IC.next;
  $('ftitle').textContent=$('mt').textContent=$('pt').textContent=t.n;$('fart').textContent=$('ma').textContent=$('pa').textContent=t.a;
  $('fplay').innerHTML=$('pplay').innerHTML=playing?IC.pause:IC.play;$('mplay').innerHTML=playing?IC.pause:IC.play;
@@ -1432,7 +1536,9 @@ function renderLists(){
   ars[name]={t,i:matchIdx,k:0,fav:true};
  });
  L.forEach(i=>{const t=T[i];if(t){const a=t.a;if(!ars[a])ars[a]={t,i,k:0,fav:false};ars[a].k++}});
- $('ars').innerHTML=Object.entries(ars).sort((a,b)=>(b[1].fav?1000:0)+b[1].k-((a[1].fav?1000:0)+a[1].k)).map(([n,o])=>`<button class="ar" data-art="${esc(n)}">${cover(o.t,null,'',o.i)}<b>${esc(n)}</b><small class="sub">${o.fav?'♥ Любимый':(o.k+' '+(o.k>1?'треков':'трек'))}</small></button>`).join('')||'<p class="sub">Выберите любимых исполнителей или поставьте лайк песням.</p>';
+ const arsList=Object.entries(ars).sort((a,b)=>(b[1].fav?1000:0)+b[1].k-((a[1].fav?1000:0)+a[1].k));
+ $('ars').innerHTML=arsList.map(([n,o])=>`<button class="ar" data-art="${esc(n)}">${artistCov(n)}<b>${esc(n)}</b><small class="sub">${o.fav?'♥ Любимый':(o.k+' '+(o.k>1?'треков':'трек'))}</small></button>`).join('')||'<p class="sub">Выберите любимых исполнителей или поставьте лайк песням.</p>';
+ if(arsList.length)loadArtistAvatars(arsList.slice(0,14).map(([n])=>n));
  applyLibTab();
 }
 const IMP_HINTS={
@@ -2595,7 +2701,8 @@ async function resolveFullStream(tr,opts={}){
  const forceYt=!!(opts&&opts.forceYt);
  const preferMode=(opts&&opts.prefer)||(forceYt?'yt':'');
  const skipCache=forceYt||!!(opts&&opts.skipCache);
- if(!tr||(tr.full&&!skipCache))return tr;
+ const needUrl=!tr||!tr.url||tr.url.startsWith('sc-direct:');
+ if(!tr||(tr.full&&!skipCache&&!needUrl))return tr;
  const rKey=(preferMode?preferMode+':':'')+_sKey(tr);
  if(_resolveInFlight.has(rKey)){
   await _resolveInFlight.get(rKey).catch(()=>null);
@@ -2825,9 +2932,10 @@ let _onbPool=STARTER_ARTISTS.slice();
 function renderOnboarding(){
  const g=$('onbGrid');if(!g)return;
  g.innerHTML=_onbPool.map(name=>{
-  const on=isArtistFav(name),c=pickColor(name);
-  return `<button class="onb-item ${on?'on':''}" data-onb-pick="${esc(name)}"><div class="onb-av" style="--a:${c[0]};--b:${c[1]}">${esc(name[0]||'?')}</div><span>${esc(name)}</span></button>`;
+  const on=isArtistFav(name),c=pickColor(name),k=_artAvKey(name),pic=_getArtistPic(name);
+  return `<button class="onb-item ${on?'on':''}" data-onb-pick="${esc(name)}"><div class="onb-av ${pic?'has-cover':''}" data-art-av="${esc(k)}" data-init="${esc(name[0]||'?')}" style="--a:${c[0]};--b:${c[1]};overflow:hidden">${esc(name[0]||'?')}${pic?`<img class="cov-img" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%" decoding="async" referrerpolicy="no-referrer" src="${esc(pic)}" data-orig="${esc(pic)}" alt="">`:''}</div><span>${esc(name)}</span></button>`;
  }).join('');
+ loadArtistAvatars(_onbPool.slice(0,20));
  const cnt=S.favArtists.size;
  const btn=$('onbDoneBtn');
  if(btn)btn.textContent=cnt?`Готово (выбрано: ${cnt})`:'Готово';
@@ -2961,9 +3069,9 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
   const rest=unique.filter(t=>playedKeys.has(norm(t.a)+'|'+norm(t.n))).sort(()=>Math.random()-0.5);
   const picked=[...fresh,...rest].slice(0,20);
   if(!picked.length&&!append){renderEmpty();_flowLoading=false;return}
-  // Не блокируем отрисовку экрана ожиданием резолва — резолвим первые 2 трека в фоне!
+  // Не блокируем отрисовку экрана ожиданием резолва — резолвим первые 3 реальных трека в T[] в фоне!
   const idxs=picked.map(upsertTrack);
-  picked.slice(0,2).forEach(t=>{resolveFullStream(t).catch(()=>{})});
+  idxs.slice(0,3).forEach(id=>{const tr=T[id];if(tr)resolveFullStream(tr).catch(()=>{})});
   if(append){
    const curSet=new Set(S.queue);
    idxs.forEach(id=>{if(!curSet.has(id))S.queue.push(id)});
@@ -3089,10 +3197,8 @@ function _renderSearchList(q,qArt,items,mySeq,isFinal=true,albums=[]){
  if(idxs.length){
   const firstA=T[idxs[0]].a.split(/[,&]|feat/i)[0].trim();
   if(firstA&&firstA!=='Неизвестный'&&!_SC_REUP_RE.test(firstA)){
-   const rawCov=safeUrl(T[idxs[0]].cover||coverCache[T[idxs[0]].file]);
-   const cov=_thumbUrl(rawCov,true);
-   const av=cov?`<div class="cov has-cover" style="width:48px;height:48px;border-radius:50%;font-size:18px" data-init="${esc(firstA[0])}"><img class="cov-img" referrerpolicy="no-referrer" src="${esc(cov)}" data-orig="${esc(rawCov)}" alt=""></div>`:`<div class="cov" style="width:48px;height:48px;border-radius:50%;font-size:18px">${esc(firstA[0])}</div>`;
-   artistHit=`<button class="art-card-hit" data-art="${esc(firstA)}">${av}<span class="m"><b style="display:block;font-size:15px">${esc(firstA)}</b><small class="sub">Исполнитель · Открыть карточку</small></span><span class="sub">›</span></button>`;
+   artistHit=`<button class="art-card-hit" data-art="${esc(firstA)}">${artistCov(firstA,'width:48px;height:48px;border-radius:50%;font-size:18px')}<span class="m"><b style="display:block;font-size:15px">${esc(firstA)}</b><small class="sub">Исполнитель · Открыть карточку</small></span><span class="sub">›</span></button>`;
+   loadArtistAvatars([firstA]);
   }
  }
  let albStrip='';
@@ -3340,6 +3446,13 @@ async function openArtistSheet(artistName){
   const displayName=(dzArt&&dzArt.name)||(itKz&&itKz.artistName)||(itUs&&itUs.artistName)||artistName;
   const fans=Number((dzArt&&dzArt.nb_fan)||0);
   let avatar=(dzArt&&(dzArt.picture_xl||dzArt.picture_big))||(noxArt&&noxArt.avatar)||'';
+  if(_isRealArtistPic(avatar)){
+   artistAvCache[_artAvKey(artistName)]=safeUrl(avatar);
+   artistAvCache[_artAvKey(displayName)]=safeUrl(avatar);
+   _saveArtAvDebounced();
+   _paintArtistAvatar(artistName,avatar);
+   _paintArtistAvatar(displayName,avatar);
+  }
   let banner=avatar;
 
   // 3. Собираем и перепроверяем ВСЕ альбомы, EP и синглы (без обрезки!)
@@ -3629,14 +3742,11 @@ function search(){
    html+=`<div class="sec" style="margin-top:18px"><h2>Недавно искали</h2><button class="link" data-act="clr">Очистить</button></div><div class="chips" style="margin:0 -20px 6px;padding:2px 20px">`+
     S.rec.map(s=>`<button class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join('')+`</div>`;
   }
-  const popPool=[...new Set([...S.favArtists,...STARTER_ARTISTS.slice(0,10)])].slice(0,10);
+  const popPool=[...new Set([...S.favArtists,...STARTER_ARTISTS.slice(0,12)])].slice(0,12);
   if(popPool.length){
    html+=`<div class="sec" style="margin-top:18px"><h2>Популярные артисты</h2></div><div class="ars">`+
-    popPool.map(name=>{
-     const matchIdx=T.findIndex(t=>t&&norm(t.a).includes(norm(name)));
-     const tr=matchIdx>=0?T[matchIdx]:{n:name,a:name,file:'',c:pickColor(name)};
-     return `<button class="ar" data-art="${esc(name)}">${cover(tr,null,'',matchIdx)}<b>${esc(name)}</b></button>`;
-    }).join('')+`</div>`;
+    popPool.map(name=>`<button class="ar" data-art="${esc(name)}">${artistCov(name)}<b>${esc(name)}</b></button>`).join('')+`</div>`;
+   loadArtistAvatars(popPool);
   }
   html+=`<div class="sec" style="margin-top:20px"><h2>Обзор жанров</h2></div><div class="vibe-grid">`+
    GENRE_TILES.map(g=>`<button class="vibe-card" data-q="${esc(g.q)}" style="--va:${g.a};--vb:${g.b}"><b>${g.t}</b><small>${g.sub}</small><span class="vibe-ico" aria-hidden="true">${g.ico||'🎵'}</span></button>`).join('')+`</div>`;
@@ -4212,7 +4322,103 @@ function frame(ts){
 requestAnimationFrame(frame);
 (()=>{const m=$('mini'),el=[$('mcov'),m.querySelector('.t')];let x0=0,dx=0;const mv=e=>{dx=e.clientX-x0;if(Math.abs(dx)>8)el.forEach(n=>{n.style.transition='none';n.style.transform='translateX('+dx*.6+'px)';n.style.opacity=1-Math.min(Math.abs(dx)/220,.6)})};const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);const sw=Math.abs(dx)>55;if(Math.abs(dx)>8){S.sw=true;setTimeout(()=>S.sw=false,350)}el.forEach(n=>{n.style.transition='none';n.style.transform=sw?'translateX('+(dx<0?50:-50)+'px)':'translateX('+dx*.6+'px)';n.style.opacity=sw?0:''});if(sw)step(dx<0?1:-1);void m.offsetWidth;el.forEach(n=>{n.style.transition='';n.style.transform='';n.style.opacity=''})};m.addEventListener('pointerdown',e=>{if(e.target.closest('[data-act]'))return;x0=e.clientX;dx=0;document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)})})();
 (()=>{function attachSeek(sk){if(!sk)return;const seek=e=>{const d=pDur();if(S.cur<0||!d)return;const r=sk.getBoundingClientRect();pSeek(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*d)};sk.addEventListener('pointerdown',e=>{if(S.cur<0)return;sk.setPointerCapture(e.pointerId);sk.classList.add('d');S.drag=true;seek(e)});sk.addEventListener('pointermove',e=>{if(S.drag)seek(e)});const end=()=>{S.drag=false;sk.classList.remove('d')};sk.addEventListener('pointerup',end);sk.addEventListener('pointercancel',end);sk.addEventListener('keydown',e=>{const d=pDur();if(!d)return;if(e.key==='ArrowRight')pSeek(Math.min(d,pCurTime()+5));if(e.key==='ArrowLeft')pSeek(Math.max(0,pCurTime()-5))})}attachSeek($('pbar'));attachSeek($('fseek'))})();
-(()=>{function attachSwipe(area){if(!area)return;let x=0,y=0;area.addEventListener('pointerdown',e=>{x=e.clientX;y=e.clientY});area.addEventListener('pointerup',e=>{const dx=e.clientX-x,dy=e.clientY-y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)step(dx<0?1:-1)})}attachSwipe($('trackSwipe'));attachSwipe(document.querySelector('#s-flow .pill'));const pc=$('pcov');if(pc){let px=0,py=0,lastTap=0;pc.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY});pc.addEventListener('pointerup',e=>{const dx=e.clientX-px,dy=e.clientY-py;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.2){step(dx<0?1:-1);return}if(dy>75){shut('pl');return}if(dy<-75){openLyricsSheet();return}if(Math.abs(dx)<12&&Math.abs(dy)<12){const now=Date.now();if(now-lastTap<320){lastTap=0;if(S.cur>=0){if(!S.liked.has(S.cur))lk(S.cur);haptic('medium');const hp=$('covHeartPop');if(hp){hp.classList.add('pop');setTimeout(()=>hp.classList.remove('pop'),550)}}}else lastTap=now}})}})();
+(()=>{
+ function attachSwipe(area){if(!area)return;let x=0,y=0;area.addEventListener('pointerdown',e=>{x=e.clientX;y=e.clientY});area.addEventListener('pointerup',e=>{const dx=e.clientX-x,dy=e.clientY-y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)step(dx<0?1:-1)})}
+ attachSwipe($('trackSwipe'));attachSwipe(document.querySelector('#s-flow .pill'));
+ const stage=$('covStage'),track=$('covTrack'),pPrev=$('pcovPrev'),pNext=$('pcovNext');
+ if(stage&&track){
+  let px=0,py=0,dx=0,dy=0,t0=0,axis='',dragging=false,busy=false,lastTap=0;
+  const resetTrack=()=>{
+   track.style.transition='';track.style.transform='';
+   if(pPrev){pPrev.style.transition='';pPrev.style.opacity='';pPrev.style.transform=''}
+   if(pNext){pNext.style.transition='';pNext.style.opacity='';pNext.style.transform=''}
+  };
+  stage.addEventListener('pointerdown',e=>{
+   if(busy)return;
+   px=e.clientX;py=e.clientY;dx=0;dy=0;t0=performance.now();axis='';dragging=true;
+   try{stage.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  stage.addEventListener('pointermove',e=>{
+   if(!dragging||busy)return;
+   dx=e.clientX-px;dy=e.clientY-py;
+   if(!axis&&(Math.abs(dx)>8||Math.abs(dy)>8))axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';
+   if(axis==='x'){
+    const slideW=(track.offsetWidth||280)+26;
+    const clamped=Math.max(-slideW*1.08,Math.min(slideW*1.08,dx));
+    const prog=Math.min(1,Math.abs(clamped)/slideW);
+    track.style.transition='none';
+    track.style.transform=`translate3d(${clamped}px,0,0)`;
+    if(pNext){
+     pNext.style.transition='none';
+     pNext.style.opacity=clamped<0?(0.25+prog*0.75):0;
+     pNext.style.transform=`scale(${clamped<0?(0.88+prog*0.12):0.88})`;
+    }
+    if(pPrev){
+     pPrev.style.transition='none';
+     pPrev.style.opacity=clamped>0?(0.25+prog*0.75):0;
+     pPrev.style.transform=`scale(${clamped>0?(0.88+prog*0.12):0.88})`;
+    }
+   }else if(axis==='y'&&dy>0){
+    track.style.transition='none';
+    track.style.transform=`translate3d(0,${Math.min(110,dy*0.48)}px,0)`;
+   }
+  });
+  const finish=()=>{
+   if(!dragging)return;
+   dragging=false;
+   const dt=performance.now()-t0;
+   if(axis==='x'){
+    const slideW=(track.offsetWidth||280)+26;
+    const canSlide=queue().length>1;
+    const commit=canSlide&&(Math.abs(dx)>slideW*0.24||(Math.abs(dx)>42&&dt<240));
+    if(commit){
+     busy=true;
+     const dir=dx<0?1:-1;
+     const targetX=dir>0?-slideW:slideW;
+     const incoming=dir>0?pNext:pPrev;
+     track.style.transition='transform .24s cubic-bezier(.22,1,.36,1)';
+     track.style.transform=`translate3d(${targetX}px,0,0)`;
+     if(incoming){
+      incoming.style.transition='transform .24s cubic-bezier(.22,1,.36,1),opacity .22s ease';
+      incoming.style.opacity='1';incoming.style.transform='scale(1)';
+     }
+     haptic('light');
+     setTimeout(()=>{
+      track.style.transition='none';
+      track.style.transform='translate3d(0,0,0)';
+      if(pPrev){pPrev.style.transition='none';pPrev.style.opacity='0';pPrev.style.transform='scale(.88)'}
+      if(pNext){pNext.style.transition='none';pNext.style.opacity='0';pNext.style.transform='scale(.88)'}
+      step(dir);
+      requestAnimationFrame(()=>{resetTrack();busy=false});
+     },235);
+    }else{
+     track.style.transition='transform .26s cubic-bezier(.22,1,.36,1)';
+     track.style.transform='translate3d(0,0,0)';
+     if(pPrev){pPrev.style.transition='opacity .22s,transform .24s';pPrev.style.opacity='0';pPrev.style.transform='scale(.88)'}
+     if(pNext){pNext.style.transition='opacity .22s,transform .24s';pNext.style.opacity='0';pNext.style.transform='scale(.88)'}
+     setTimeout(resetTrack,260);
+    }
+    return;
+   }
+   resetTrack();
+   if(dy>75){shut('pl');return}
+   if(dy<-75){openLyricsSheet();return}
+   if(Math.abs(dx)<12&&Math.abs(dy)<12){
+    const now=Date.now();
+    if(now-lastTap<320){
+     lastTap=0;
+     if(S.cur>=0){
+      if(!S.liked.has(S.cur))lk(S.cur);
+      haptic('medium');
+      const hp=$('covHeartPop');if(hp){hp.classList.add('pop');setTimeout(()=>hp.classList.remove('pop'),550)}
+     }
+    }else lastTap=now;
+   }
+  };
+  stage.addEventListener('pointerup',finish);
+  stage.addEventListener('pointercancel',()=>{dragging=false;resetTrack()});
+ }
+})();
 // === Оффлайн-скачивание треков (в iOS .ipa — нативные .mp3 файлы через Capacitor Filesystem; в браузере — IndexedDB) ===
 const OFFLINE_DB_NAME='nox-offline-v2',OFFLINE_STORE='tracks',NATIVE_OFF_STORE='nox-native-offline-v1';
 let _offDbPromise=null,offlineIndex={},_offBlobUrls={},_dlBusy=false;
@@ -5095,7 +5301,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.8.1',APP_BUILD=581,NATIVE_BUILD=550;
+const APP_VERSION='5.8.2',APP_BUILD=582,NATIVE_BUILD=550;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
@@ -5179,6 +5385,7 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
 setTimeout(()=>{const sp=$('noxSplash');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),550)}},1250);
 setTimeout(()=>checkAppUpdate(false),2800);
 restore();upd();tab('flow');renderHomeFeed();renderStatsCard();loadHomeChart();loadReleaseRadar();
+setTimeout(()=>loadArtistAvatars([...S.favArtists,...STARTER_ARTISTS.slice(0,12)]),1200);
 if(!localStorage.getItem(ONBOARD_STORE)&&!S.favArtists.size&&!S.liked.size)setTimeout(openOnboarding,1400);
 loadOfflineIndex().finally(()=>{refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();loadTracks();syncFavsFromServer();accountAutoSync();const sp=new URLSearchParams(location.search);if(sp.get('tv')==='1')enterTvMode();if(sp.get('pl'))importSharedPlaylistCode(sp.get('pl'));if(sp.get('q')){tab('search');$('q').value=sp.get('q');const c=$('qClr');if(c)c.style.display='grid';onlineSearch(sp.get('q'))}})});
 </script>

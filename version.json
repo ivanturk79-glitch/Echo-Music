@@ -1,8 +1,8 @@
 {
-  "version": "5.8.1",
-  "build": 581,
+  "version": "5.8.2",
+  "build": 582,
   "minNative": 530,
-  "notes": "Обновлённый дизайн v5.8, кнопка «Проблема с треком» и исправление обложек на экране блокировки и в шторке уведомлений",
+  "notes": "HD-аватарки у всех артистов, плавный свайп обложки за пальцем (карусель) и фикс зависаний при переключении в Моей волне",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "a38f6b09024b4105cd321ab5ef21ac3cdce8b8e835a46362754de33b9b1f2e59"
+  "sha256": "b1244351e1d7b34771db86f00bd5aa5cfa180191f396006cf6cdd3c7c5a71656"
 }
