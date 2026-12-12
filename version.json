@@ -1,8 +1,8 @@
 {
-  "version": "5.8.6",
-  "build": 586,
+  "version": "5.8.7",
+  "build": 587,
   "minNative": 530,
-  "notes": "Поддержка резервного SSH-туннеля (.lhr.life), встроенный анти-DPI для YouTube без ByeDPI VPN и надёжная синхронизация правил треков",
+  "notes": "Быстрый SSH-туннель Serveo без ограничения скорости аудиопотока YouTube (моментальный запуск треков)",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "986e929a1b963d56503122aa01e02c4a1e0c0e53b47cbd4c7af66cf60e7f9ee7"
+  "sha256": "d316c998a961ef7039d34705d6ed91c34b64d5bed988a41b062476252abaeb23"
 }
