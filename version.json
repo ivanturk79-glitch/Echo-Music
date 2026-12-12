@@ -1,8 +1,8 @@
 {
-  "version": "5.8.3",
-  "build": 583,
+  "version": "5.8.4",
+  "build": 584,
   "minNative": 530,
-  "notes": "Автономный MP3 320 kbps прямо с iPhone (работает даже без сервера), стабильный YouTube без зависаний и обрывов + автопереключение при сбое потока",
+  "notes": "Синхронизация чёрного списка битых файлов и эталонов с сервером (исправлен Lil Tecca - Ransom), надёжные обложки на экране блокировки и защита туннеля от api.trycloudflare.com",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "d4299c04658bd16cda8f625e027cf6489dc343144cfef2acc92b75adfdf4391e"
+  "sha256": "ed48c68881a52fa4901e019362cbb746c6dfbbe5866416a503c1500588d0191e"
 }
