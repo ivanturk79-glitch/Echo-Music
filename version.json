@@ -1,8 +1,8 @@
 {
-  "version": "5.8.4",
-  "build": 584,
+  "version": "5.8.5",
+  "build": 585,
   "minNative": 530,
-  "notes": "Синхронизация чёрного списка битых файлов и эталонов с сервером (исправлен Lil Tecca - Ransom), надёжные обложки на экране блокировки и защита туннеля от api.trycloudflare.com",
+  "notes": "Поддержка резервного SSH-туннеля (.lhr.life), встроенный анти-DPI для YouTube без ByeDPI VPN и надёжная синхронизация правил треков",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "ed48c68881a52fa4901e019362cbb746c6dfbbe5866416a503c1500588d0191e"
+  "sha256": "968a8aea6187a0d3409c5aa3b2df26157f31366faea56063b83ab91b326fd4c4"
 }
