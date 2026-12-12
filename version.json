@@ -1,8 +1,8 @@
 {
-  "version": "5.8.5",
-  "build": 585,
+  "version": "5.8.6",
+  "build": 586,
   "minNative": 530,
   "notes": "Поддержка резервного SSH-туннеля (.lhr.life), встроенный анти-DPI для YouTube без ByeDPI VPN и надёжная синхронизация правил треков",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "968a8aea6187a0d3409c5aa3b2df26157f31366faea56063b83ab91b326fd4c4"
+  "sha256": "986e929a1b963d56503122aa01e02c4a1e0c0e53b47cbd4c7af66cf60e7f9ee7"
 }
