@@ -1,8 +1,8 @@
 {
-  "version": "5.9.1",
-  "build": 591,
+  "version": "5.9.2",
+  "build": 592,
   "minNative": 530,
-  "notes": "Честный выбор источника на вкладках YouTube/SoundCloud и бархатные iOS-анимации по всему приложению",
+  "notes": "Минималистичный Obsidian-дизайн, невесомый мини-плеер и навигация, обновлённое меню ⋯",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "9be0ef38417f4d8cabee887c9316391eb6654b9d53b20fcbe0d42e063c412908"
+  "sha256": "9ca4cfbfdaa5469cc1e002e40434fe4dd8a32b05ca939a9a218f5742bc42425b"
 }
