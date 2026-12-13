@@ -1,8 +1,8 @@
 {
-  "version": "5.9.3",
-  "build": 593,
+  "version": "5.9.4",
+  "build": 594,
   "minNative": 530,
-  "notes": "Расширенный выбор артистов с похожими по жанру + умная персонализация всех настроений в «Моей волне»",
+  "notes": "Проверенные официальные фото всех 109 артистов каталога + точный подбор портретов для любых новых",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "048bcae972549abed56245c791d2ce81d0bec3ac6a0dd4c9fa9accba02b5fa43"
+  "sha256": "bd79d712178243719a6bff02e36c2de1d1455b40ff5311dcaf8753b7dc192a73"
 }

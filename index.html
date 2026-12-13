@@ -1140,8 +1140,10 @@ let _artAvSaveT=null;
 function _saveArtAvDebounced(){clearTimeout(_artAvSaveT);_artAvSaveT=setTimeout(()=>{try{localStorage.setItem(ARTIST_AV_STORE,JSON.stringify(artistAvCache))}catch(e){}},450)}
 function _artAvKey(name){return String(name||'').trim().toLowerCase()}
 function _isRealArtistPic(u){const s=safeUrl(u);return !!(s&&!/\/images\/artist\/\/|d41d8cd98f00b204e9800998ecf8427e/i.test(s))}
+const ARTIST_VERIFIED_PICS={"macan":"f228eb5b70ee5ef5295ca1fac4e5455a","jakone":"e265da9a5b06cd6cbe2c5a5474a6803a","a.v.g":"7bc988e955e9ca7164cac25debd5ca05","xcho":"036e0984c30d00c727485a29093b5d86","hammali & navai":"f8c9dcfa83ce0969ee18fdb6f3395b7d","баста":"bac9a8bce57b3feb07a8a69b985032b1","скриптонит":"1c6ab1ccdf8ef4dd26ef9b629a95bafa","гио пика":"520b6e8aa9a6945ddfbc2c863b615e79","каспийский груз":"bfcd4de0ab40dad05290b9d949e88662","гуф":"558b51e014af6930fb6012f65223a345","jah khalib":"1dfa586c17271e30b9acbb10c0996d65","nю":"b1572c3ad36bb8104b96df9b6f58f54e","мот":"447d1f6a567b6cf10002da26f64cd6bd","navai":"0f3aaaae76898b4e2e396ececcad439e","ramil'":"fcda1aec0610631146a87cb04a71332e","friendly thug 52 ngg":"2705c50f4e3c07819be454ec1560a68a","alblak 52":"5e92913b8581b35e507de1ea8cd4ad45","og buda":"07c70d11766cf7c02f1dbb0019ef2f4b","big baby tape":"4d6e77d48beb90bbbfdd46e1a5f52199","kizaru":"429d194e2890a008658dfd7bfa76ece9","bushido zho":"f26d4f4e3bce728b211e4cf982d9793d","scally milano":"dc50658503c16bd5977e7f29a244846d","mayot":"24dda9c4a66250d3b20f54296229e682","soda luv":"0bb7bc47039b6f6b9766ba5291bdc231","aarne":"3c6369646ee72bb4c9bb678533a2b930","obladaet":"1bf6d513192b7c6b60c81c60da8f12ad","toxi$":"c17de4d4941e38152358b512e9756c74","pharaoh":"bd9c2bdc7c2966465d55b1302075b4a7","saluki":"da657e6b5b81d3f7172b2f3738eb6cc7","markul":"ae0cd9b77f8cfac84df30c9a322ea896","платина":"246e897e0c646bb2f8a648c2745b23f5","163onmyneck":"13905e5c24b36360b7af6f9810910c3b","yungway":"4f5aad455e496a2755e3cdcd4010bb45","miyagi & andy panda":"aef3a16adbd173133db8f9a29ab7b693","tumaniyo":"059f9a75953872828ef8a6e31c8150ab","ollane":"5e65ba4571dabf8ce9df4d4e8b9e90d8","jony":"6a11dbc169be453540e31996f40b569c","andro":"121d19e971c8b00c14a0d0a76713792b","elman":"fcbbcb7467aad980774e7c77bb22fafe","mona":"1a93d616a2e649d670510cef1510e1a4","zivert":"b70e5ade40eb6f1ddf44ed6e749045ae","anna asti":"ab711d78e547003bbfb18036822eb307","feduk":"6e09d9b1b937c5d70c0b3b23c0851a87","элджей":"10d1e839459531ebe240de0eb3b4e533","lsp":"ee3602af806a89e777133c988c6bb808","пошлая молли":"fc49b781514e9d08acce063477ab22b9","l'one":"c25902bd74162631ef49f0b19053e1a5","егор крид":"c5b40a823c42ce34ea3240fdd82e60fe","три дня дождя":"88d4df0fa8487ad909983d202395a04b","король и шут":"a2b3908e7fc9bf8493c8fc67f9054c06","кино":"ec428d21f614b586a7b647f8da435913","земфира":"ee51a02702532b92e39ef4927b4ee2cd","нервы":"0a68ad787c9c97143943b41b73b0bfb3","мукка":"8f79ad4b52283c5cee8f87b039aabb97","pyrokinesis":"1f1c5d6af3d19d11ec98f034e664938d","ssshhhiiittt!":"da10e8ea4b0d6305242813076f2c3b7f","молчат дома":"1a2c0a157de5dcf5b675f12dc2047a13","дайте танк (!)":"aa861d755f0c39e4b254a349db9159a3","буерак":"5866db9f6b66025f6617c257a182bbb6","океан ельзи":"74cd2b569722b663ad2bb2156ca299b7","playboi carti":"b90097972a60d9d8598a79a786be1a3a","travis scott":"8d8316146026d7e6ce377e314536df62","lil uzi vert":"aee2db9a69abb62ae05b644d0ea68055","ken carson":"25192e014750bb940db6acbcd89cfbcc","destroy lonely":"98e2c760520bd23457374facecf803fd","yeat":"87f49e3c06e20dcb431717d5ed502bf6","don toliver":"2670219ffd5035c27aab2295dca242dd","future":"1a695ee9c2cb49fab81d408836100ff3","metro boomin":"bc031b73f958987fa103031070be5c16","21 savage":"76b4cd56c7e94e8d2bdc3e2157e1080f","lil tecca":"9f9692bbbbbce78c031416ad11a0d1f0","gunna":"f6ae30d19f7e865c79b070de2087bd96","young thug":"89833703db63ec93f85f7979c2fb37f3","juice wrld":"2ecf2968fbbc8eb042b241b8e60e5d7e","xxxtentacion":"62e6edfaf5461eeb5b7310903229607a","lil peep":"9c3749d65aa59626a0a876ca9381e10e","pop smoke":"ba0332d0d6755b6def09154da8d1736b","drake":"eb0ed5b21d1ea5af021fc074ded0e91f","kendrick lamar":"be0a7c550567f4af0ed202d7235b74d6","kanye west":"bb76c2ee3b068726ab4c37b0aabdb57a","eminem":"0f30bbd33a680030054af004d698d6ac","j. cole":"dc8d97f19855c8ea3f15ee6db784198e","tyler, the creator":"5eceecd683beab6dd901a7931294a121","a$ap rocky":"5eebb137c5f4d0eb8fb5f9227e1b6288","frank ocean":"882155c08dc31d6464d6d580083c968c","post malone":"a5a8cca44e7eab2db7d44e039bed2574","50 cent":"58da3cca2d598e43c7a7823cf75277e5","snoop dogg":"ecee555cd9f4af2617272852ff8562d2","2pac":"dc2743d871b5935004292eed2cd55f68","the weeknd":"581693b4724a7fcfa754455101e13a44","billie eilish":"8eab1a9a644889aabaca1e193e05f984","lana del rey":"8994d3be1a59a72f887f1f8afd2d4c6c","sza":"8ced041da2bed70d5715f0860956169b","dua lipa":"877872aaf75694f11d53c318700ab2b5","arctic monkeys":"6c03e4c7c36800897fd468633286db24","the neighbourhood":"8fdcc9f74aa9f930c28f5b9ea0da0fd4","chase atlantic":"2e427a2e26a088f3717b092a01506289","tame impala":"879015e713cc6ad6ffaeec154c027505","cigarettes after sex":"78a73789b4017103858b9261b8a701d5","joji":"da30a1469009465fb3f130cc4dc6bb1c","ariana grande":"721d8fab84b315502de422b8d0901509","kordhell":"b0e3818ef24fa20e3170814d6a763e59","dvrst":"c16aa18055c7c02a2d012b24f25dc400","interworld":"983ca9673268b4ad9f3b49317ab8a0ee","skeler":"15a98b0877eaf7597544d62edcafdc1c","lxst cxntury":"489140b9cf20516e9d188fb67da2b10b","fred again..":"3f0a4f39334266aa963038d95bbb267f","daft punk":"638e69b9caaf9f9f3f8826febea7b543","calvin harris":"a53031d02dc2f8a8eb15d117c015d5eb"};
 function _getArtistPic(name){
  const k=_artAvKey(name);if(!k)return '';
+ if(ARTIST_VERIFIED_PICS[k])return 'https://cdn-images.dzcdn.net/images/artist/'+ARTIST_VERIFIED_PICS[k]+'/250x250-000000-80-0-0.jpg';
  if(_isRealArtistPic(artistAvCache[k]))return safeUrl(artistAvCache[k]);
  const nName=norm(name);
  const hit=T.find(t=>t&&(t.cover||coverCache[t.file])&&norm(t.a).includes(nName));
@@ -1170,6 +1172,7 @@ function _paintArtistAvatar(name,url){
 async function findArtistAvatar(name){
  const clean=String(name||'').trim(),k=_artAvKey(clean);
  if(!clean||!k)return '';
+ if(ARTIST_VERIFIED_PICS[k]){const vp='https://cdn-images.dzcdn.net/images/artist/'+ARTIST_VERIFIED_PICS[k]+'/250x250-000000-80-0-0.jpg';_paintArtistAvatar(clean,vp);return vp}
  if(_isRealArtistPic(artistAvCache[k]))return artistAvCache[k];
  if(_artAvMiss.has(k))return '';
  if(_artAvInFlight.has(k))return _artAvInFlight.get(k);
@@ -1177,13 +1180,14 @@ async function findArtistAvatar(name){
   try{
    const qArt=fixArtistQuery(clean)||clean;
    const na=norm(clean),naA=norm(qArt);
-   // 1. Портрет артиста из Deezer (реальное фото артиста!)
-   const dz=await fetchJsonAny('https://api.deezer.com/search/artist?'+new URLSearchParams({q:qArt,limit:'4'}),3800);
-   const list=(dz&&Array.isArray(dz.data))?dz.data:[];
-   const bestDz=list.find(x=>x&&_isRealArtistPic(x.picture_medium||x.picture_big)&&(norm(x.name)===naA||norm(x.name)===na))
-    ||list.find(x=>x&&_isRealArtistPic(x.picture_medium||x.picture_big)&&(norm(x.name).includes(naA)||naA.includes(norm(x.name))));
+   // 1. Портрет артиста из Deezer (реальное фото самого популярного точного совпадения!)
+   const dz=await fetchJsonAny('https://api.deezer.com/search/artist?'+new URLSearchParams({q:qArt,limit:'8'}),3800);
+   if(dz&&dz.error)return '';
+   const list=((dz&&Array.isArray(dz.data))?dz.data:[]).filter(x=>x&&_isRealArtistPic(x.picture_medium||x.picture_big)).sort((a,b)=>(b.nb_fan||0)-(a.nb_fan||0));
+   const bestDz=list.find(x=>norm(x.name)===naA||norm(x.name)===na)
+    ||list.find(x=>norm(x.name).includes(naA)||naA.includes(norm(x.name)));
    if(bestDz){
-    const pic=safeUrl(bestDz.picture_big||bestDz.picture_medium);
+    const pic=safeUrl(bestDz.picture_medium||bestDz.picture_big);
     if(_isRealArtistPic(pic)){
      artistAvCache[k]=pic;_saveArtAvDebounced();_paintArtistAvatar(clean,pic);return pic;
     }
@@ -1205,7 +1209,7 @@ async function findArtistAvatar(name){
  try{return await task}finally{_artAvInFlight.delete(k)}
 }
 async function loadArtistAvatars(names=[]){
- const uniq=[...new Set((names||[]).map(x=>String(x||'').trim()).filter(x=>x&&!_isRealArtistPic(artistAvCache[_artAvKey(x)])&&!_artAvMiss.has(_artAvKey(x))))];
+ const uniq=[...new Set((names||[]).map(x=>String(x||'').trim()).filter(x=>{const k=_artAvKey(x);return x&&!ARTIST_VERIFIED_PICS[k]&&!_isRealArtistPic(artistAvCache[k])&&!_artAvMiss.has(k)}))];
  for(let i=0;i<uniq.length;i+=4){
   await Promise.all(uniq.slice(i,i+4).map(n=>findArtistAvatar(n)));
  }
@@ -3432,7 +3436,7 @@ function renderOnboarding(){
  const list=qRaw?_onbPool.filter(n=>n.toLowerCase().includes(qRaw)):_onbPool;
  if(gl)gl.textContent=qRaw?`Найдено (${list.length})`:`Популярные исполнители (${_onbPool.length})`;
  g.innerHTML=list.length?list.map(_onbItemHtml).join(''):`<div style="grid-column:1/-1;text-align:center;color:var(--mu);font-size:13px;padding:18px 8px">Нажмите «＋», чтобы добавить «${esc(($('onbAddInp')&&$('onbAddInp').value||'').trim())}»</div>`;
- loadArtistAvatars([...simList,...list.slice(0,24)]);
+ loadArtistAvatars([...simList,...list]);
  const cnt=S.favArtists.size;
  const btn=$('onbDoneBtn');
  if(btn)btn.textContent=cnt?`Готово (выбрано: ${cnt})`:'Готово';
@@ -5985,7 +5989,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.9.3',APP_BUILD=593,NATIVE_BUILD=550;
+const APP_VERSION='5.9.4',APP_BUILD=594,NATIVE_BUILD=550;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
