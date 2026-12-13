@@ -3396,6 +3396,73 @@ function _getArtistClusters(name){
  }
  return out;
 }
+const _artistDzIdCache={},_liveSimilarCache={},_liveSimilarInFlight=new Set();
+let _onbSearchRes=[],_onbSearchQ='',_onbSearchBusy=false,_onbSearchTimer=null,_onbSearchReqId=0;
+async function fetchLiveSimilarArtists(name){
+ const clean=String(name||'').trim(),low=clean.toLowerCase();
+ if(!clean||_liveSimilarCache[low]||_liveSimilarInFlight.has(low))return _liveSimilarCache[low]||[];
+ _liveSimilarInFlight.add(low);
+ try{
+  let dzId=_artistDzIdCache[low];
+  if(!dzId){
+   const qArt=fixArtistQuery(clean)||clean;
+   const dz=await fetchJsonAny('https://api.deezer.com/search/artist?'+new URLSearchParams({q:qArt,limit:'6'}),3800);
+   const list=((dz&&Array.isArray(dz.data))?dz.data:[]).sort((a,b)=>(b.nb_fan||0)-(a.nb_fan||0));
+   const hit=list.find(x=>x&&(norm(x.name)===norm(clean)||norm(x.name)===norm(qArt)))||list[0];
+   if(hit&&hit.id){
+    dzId=hit.id;_artistDzIdCache[low]=dzId;
+    const p=safeUrl(hit.picture_medium||hit.picture_big);
+    if(_isRealArtistPic(p)&&!ARTIST_VERIFIED_PICS[low]){artistAvCache[low]=p;_saveArtAvDebounced()}
+   }
+  }
+  if(!dzId)return [];
+  const rel=await fetchJsonAny(`https://api.deezer.com/artist/${dzId}/related?limit=10`,3800);
+  const items=((rel&&Array.isArray(rel.data))?rel.data:[]).filter(x=>x&&x.name);
+  const names=[];
+  items.forEach(x=>{
+   const nm=String(x.name).trim(),kl=nm.toLowerCase();
+   if(!nm)return;
+   if(x.id)_artistDzIdCache[kl]=x.id;
+   const p=safeUrl(x.picture_medium||x.picture_big);
+   if(_isRealArtistPic(p)&&!ARTIST_VERIFIED_PICS[kl]){artistAvCache[kl]=p;_saveArtAvDebounced()}
+   names.push(nm);
+  });
+  _liveSimilarCache[low]=names;
+  if($('onboard')&&$('onboard').classList.contains('on'))renderOnboarding();
+  return names;
+ }catch(e){return []}
+ finally{_liveSimilarInFlight.delete(low)}
+}
+async function searchOnboardingArtists(q){
+ const clean=String(q||'').trim(),low=clean.toLowerCase();
+ if(clean.length<2){_onbSearchRes=[];_onbSearchQ='';_onbSearchBusy=false;renderOnboarding();return}
+ const rid=++_onbSearchReqId;
+ _onbSearchQ=low;_onbSearchBusy=true;renderOnboarding();
+ try{
+  const dz=await fetchJsonAny('https://api.deezer.com/search/artist?'+new URLSearchParams({q:clean,limit:'14'}),4000);
+  if(rid!==_onbSearchReqId)return;
+  const raw=((dz&&Array.isArray(dz.data))?dz.data:[]).filter(x=>x&&x.name&&_isRealArtistPic(x.picture_medium||x.picture_big));
+  raw.sort((a,b)=>{
+   const al=a.name.toLowerCase(),bl=b.name.toLowerCase();
+   const sa=(al===low?3:al.startsWith(low)?2:al.includes(low)?1:0);
+   const sb=(bl===low?3:bl.startsWith(low)?2:bl.includes(low)?1:0);
+   if(sb!==sa)return sb-sa;
+   return (b.nb_fan||0)-(a.nb_fan||0);
+  });
+  const names=[],seen=new Set();
+  raw.forEach(x=>{
+   const nm=String(x.name).trim(),kl=nm.toLowerCase();
+   if(!nm||seen.has(kl))return;
+   seen.add(kl);
+   if(x.id)_artistDzIdCache[kl]=x.id;
+   const p=safeUrl(x.picture_medium||x.picture_big);
+   if(_isRealArtistPic(p)&&!ARTIST_VERIFIED_PICS[kl]){artistAvCache[kl]=p;_saveArtAvDebounced()}
+   names.push(nm);
+  });
+  _onbSearchRes=names.slice(0,12);
+ }catch(e){if(rid===_onbSearchReqId)_onbSearchRes=[]}
+ finally{if(rid===_onbSearchReqId){_onbSearchBusy=false;renderOnboarding()}}
+}
 function getSimilarArtists(selectedNames,focusName=''){
  const selLow=new Set((selectedNames||[]).map(x=>String(x||'').trim().toLowerCase()));
  const scores=new Map();
@@ -3409,6 +3476,8 @@ function getSimilarArtists(selectedNames,focusName=''){
   const low=String(raw||'').trim().toLowerCase();
   if(!low)return;
   const boost=idx===0?3.2:1.2;
+  const live=_liveSimilarCache[low];
+  if(live)live.forEach((a,j)=>add(a,boost*(11-j*0.4)));
   const direct=ARTIST_SIMILAR[low];
   if(direct)direct.forEach((a,j)=>add(a,boost*(10-j*0.4)));
   const cids=_getArtistClusters(raw);
@@ -3426,16 +3495,28 @@ function renderOnboarding(){
  const g=$('onbGrid'),sw=$('onbSimWrap'),gl=$('onbGridLbl');if(!g)return;
  const qRaw=($('onbAddInp')&&$('onbAddInp').value||'').trim().toLowerCase();
  const favArr=[...S.favArtists];
- const simList=(favArr.length&&!qRaw)?getSimilarArtists(favArr,_lastOnbPick):[];
+ const focusLbl=(_lastOnbPick&&isArtistFav(_lastOnbPick))?_lastOnbPick:(favArr[favArr.length-1]||'');
+ if(focusLbl&&!qRaw){
+  const fl=focusLbl.toLowerCase();
+  if(!ARTIST_SIMILAR[fl]&&!_liveSimilarCache[fl]&&!_liveSimilarInFlight.has(fl))fetchLiveSimilarArtists(focusLbl);
+ }
+ const simList=(favArr.length&&!qRaw)?getSimilarArtists(favArr,focusLbl):[];
  if(sw){
   if(simList.length){
-   const focusLbl=(_lastOnbPick&&isArtistFav(_lastOnbPick))?_lastOnbPick:favArr[favArr.length-1];
    sw.innerHTML=`<div class="onb-sim"><div class="onb-sim-hd"><b>Похожие на ${esc(focusLbl)}</b><span>по жанру и вайбу</span></div><div class="onb-sim-row">${simList.map(_onbItemHtml).join('')}</div></div>`;
+  }else if(focusLbl&&!qRaw&&_liveSimilarInFlight.has(focusLbl.toLowerCase())){
+   sw.innerHTML=`<div class="onb-sim"><div class="onb-sim-hd"><b>Подбираем похожих на ${esc(focusLbl)}…</b></div></div>`;
   }else sw.innerHTML='';
  }
- const list=qRaw?_onbPool.filter(n=>n.toLowerCase().includes(qRaw)):_onbPool;
- if(gl)gl.textContent=qRaw?`Найдено (${list.length})`:`Популярные исполнители (${_onbPool.length})`;
- g.innerHTML=list.length?list.map(_onbItemHtml).join(''):`<div style="grid-column:1/-1;text-align:center;color:var(--mu);font-size:13px;padding:18px 8px">Нажмите «＋», чтобы добавить «${esc(($('onbAddInp')&&$('onbAddInp').value||'').trim())}»</div>`;
+ let list;
+ if(qRaw){
+  const local=_onbPool.filter(n=>n.toLowerCase().includes(qRaw));
+  const remote=(_onbSearchQ===qRaw)?_onbSearchRes:[];
+  const seen=new Set();list=[];
+  [...local,...remote].forEach(n=>{const kl=n.toLowerCase();if(!seen.has(kl)){seen.add(kl);list.push(n)}});
+ }else list=_onbPool;
+ if(gl)gl.textContent=qRaw?(_onbSearchBusy?`Ищем «${($('onbAddInp')&&$('onbAddInp').value||'').trim()}»…`:`Найдено (${list.length})`):`Популярные исполнители (${_onbPool.length})`;
+ g.innerHTML=list.length?list.map(_onbItemHtml).join(''):`<div style="grid-column:1/-1;text-align:center;color:var(--mu);font-size:13px;padding:18px 8px">${_onbSearchBusy?'Ищем среди миллионов артистов…':`Нажмите «＋», чтобы добавить «${esc(($('onbAddInp')&&$('onbAddInp').value||'').trim())}»`}</div>`;
  loadArtistAvatars([...simList,...list]);
  const cnt=S.favArtists.size;
  const btn=$('onbDoneBtn');
@@ -3444,6 +3525,7 @@ function renderOnboarding(){
 function openOnboarding(){
  S.favArtists.forEach(a=>{if(!_onbPool.some(x=>x.toLowerCase()===a.toLowerCase()))_onbPool.unshift(a)});
  if($('onbAddInp'))$('onbAddInp').value='';
+ _onbSearchRes=[];_onbSearchQ='';_onbSearchBusy=false;
  renderOnboarding();
  $('onboard').classList.add('on');
  $('onboard').setAttribute('aria-hidden','false');
@@ -4499,7 +4581,7 @@ document.addEventListener('click',e=>{
   toast('Отсортировано');return;
  }
  if(b=g('[data-theme]')){haptic('light');setTheme(b.dataset.theme);return}
- if(b=g('[data-onb-pick]')){haptic('light');const nm=b.dataset.onbPick;const wasFav=isArtistFav(nm);toggleFavArtist(nm);if(!wasFav)_lastOnbPick=nm;else if(_lastOnbPick===nm)_lastOnbPick=[...S.favArtists].pop()||'';renderOnboarding();return}
+ if(b=g('[data-onb-pick]')){haptic('light');const nm=b.dataset.onbPick;const wasFav=isArtistFav(nm);toggleFavArtist(nm);if(!wasFav){_lastOnbPick=nm;if(!_onbPool.some(x=>x.toLowerCase()===nm.toLowerCase()))_onbPool.unshift(nm);if($('onbAddInp')&&$('onbAddInp').value.trim()){$('onbAddInp').value='';_onbSearchRes=[];_onbSearchQ='';_onbSearchBusy=false}}else if(_lastOnbPick===nm)_lastOnbPick=[...S.favArtists].pop()||'';renderOnboarding();return}
  if(b=g('[data-q-remove]')){
   const tid=+b.dataset.qRemove;
   if(!S.queue.length)S.queue=T.map((_,i)=>i);
@@ -5989,7 +6071,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.9.4',APP_BUILD=594,NATIVE_BUILD=550;
+const APP_VERSION='5.9.5',APP_BUILD=595,NATIVE_BUILD=550;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
@@ -6068,7 +6150,13 @@ _confirmOtaBoot();
 const _vl=$('appVerLbl');if(_vl)_vl.textContent='Nox v'+APP_VERSION;
 const _onbInp=$('onbAddInp');
 if(_onbInp){
- _onbInp.addEventListener('input',()=>renderOnboarding());
+ _onbInp.addEventListener('input',()=>{
+  const v=(_onbInp.value||'').trim();
+  clearTimeout(_onbSearchTimer);
+  renderOnboarding();
+  if(v.length>=2)_onbSearchTimer=setTimeout(()=>searchOnboardingArtists(v),280);
+  else{_onbSearchRes=[];_onbSearchQ='';_onbSearchBusy=false}
+ });
  _onbInp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const btn=document.querySelector('[data-act="onbadd"]');if(btn)btn.click()}});
 }
 setTheme(localStorage.getItem('nox-theme')||'auto');
