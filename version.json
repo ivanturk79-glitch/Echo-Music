@@ -1,8 +1,8 @@
 {
-  "version": "5.9.0",
-  "build": 590,
+  "version": "5.9.1",
+  "build": 591,
   "minNative": 530,
-  "notes": "Мгновенные обложки в приложении и на экране блокировки (Deezer + Apple без туннеля), полноценный SoundCloud без VPN через ciadpi и ускорение YouTube",
+  "notes": "Честный выбор источника на вкладках YouTube/SoundCloud и бархатные iOS-анимации по всему приложению",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "531dc39b5e248aa3e256ba20aef76e2ae0c51e962ec2d5f66366d5b313f194e1"
+  "sha256": "9be0ef38417f4d8cabee887c9316391eb6654b9d53b20fcbe0d42e063c412908"
 }
