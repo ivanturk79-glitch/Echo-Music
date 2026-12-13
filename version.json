@@ -1,8 +1,8 @@
 {
-  "version": "5.9.2",
-  "build": 592,
+  "version": "5.9.3",
+  "build": 593,
   "minNative": 530,
-  "notes": "Минималистичный Obsidian-дизайн, невесомый мини-плеер и навигация, обновлённое меню ⋯",
+  "notes": "Расширенный выбор артистов с похожими по жанру + умная персонализация всех настроений в «Моей волне»",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "9ca4cfbfdaa5469cc1e002e40434fe4dd8a32b05ca939a9a218f5742bc42425b"
+  "sha256": "048bcae972549abed56245c791d2ce81d0bec3ac6a0dd4c9fa9accba02b5fa43"
 }

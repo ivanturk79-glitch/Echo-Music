@@ -266,9 +266,19 @@ body.vinyl .cov-side{border-radius:50%}
 #otaBanner small{display:block;font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .src-bar{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none;margin:12px -20px 2px;padding:2px 20px}
 .src-bar .chip{padding:8px 14px;font-size:13px}
-#onboard{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse 90% 50% at 50% 0%,rgba(124,58,237,.28),#06060a 65%);display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(22px + env(safe-area-inset-bottom,0px));overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(0,22px,0) scale(.985);transition:opacity .34s var(--ease-ios),transform .40s var(--ease-ios),visibility 0s linear .40s}
+#onboard{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse 90% 45% at 50% 0%,rgba(124,58,237,.18),#06060a 65%);display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(22px + env(safe-area-inset-bottom,0px));overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(0,22px,0) scale(.985);transition:opacity .34s var(--ease-ios),transform .40s var(--ease-ios),visibility 0s linear .40s}
 #onboard.on{opacity:1;visibility:visible;pointer-events:auto;transform:translate3d(0,0,0) scale(1);transition:opacity .34s var(--ease-ios),transform .40s var(--ease-ios),visibility 0s linear 0s}
-.onb-grid{flex:1;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;padding:14px 0 20px;align-content:start}
+.onb-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 0 18px;-webkit-overflow-scrolling:touch}
+.onb-sim{margin:4px 0 14px;padding:12px 12px 10px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);animation:fadeUp .28s var(--ease-ios) both}
+.onb-sim-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.onb-sim-hd b{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.88);letter-spacing:.01em}
+.onb-sim-hd span{font-size:11px;color:var(--mu)}
+.onb-sim-row{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 4px;scrollbar-width:none;touch-action:pan-x}
+.onb-sim-row::-webkit-scrollbar{display:none}
+.onb-sim-row .onb-item{flex:0 0 80px}
+.onb-sim-row .onb-av{width:68px;height:68px;font-size:20px}
+.onb-sec-lbl{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mu);margin:4px 2px 10px}
+.onb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;padding:2px 0 12px;align-content:start}
 .onb-item{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .onb-av{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-family:Unbounded,sans-serif;font-weight:700;font-size:22px;background:linear-gradient(145deg,var(--a,#2c2c38),var(--b,#101016));border:2px solid rgba(255,255,255,.16);position:relative;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
 .onb-av.has-cover{color:transparent;text-shadow:none}
@@ -461,10 +471,14 @@ body.theme-eco *{backdrop-filter:none!important}
 </div></div>
 <div id="otaBanner" role="status"><div class="m"><b id="otaTitle">Доступно обновление</b><small id="otaNotes"></small></div><button class="chip on" id="otaApplyBtn" data-act="applyota" style="padding:8px 14px;font-size:13px">Обновить</button><button class="ib" data-act="closeota" style="width:32px;height:32px" aria-label="Скрыть">✕</button></div>
 <div id="onboard" aria-hidden="true">
- <div class="hd" style="margin-bottom:8px"><h1>Кто вам нравится?</h1><button class="link" data-act="skiponb" style="font-size:14px;padding:6px 10px">Пропустить</button></div>
- <p class="sub" style="margin:0 0 12px;font-size:14px">Выберите любимых исполнителей — мы сразу настроим «Мой поток» под ваш вкус.</p>
- <div class="ni" style="margin-bottom:4px"><input id="onbAddInp" placeholder="Добавить своего артиста..." maxlength="40"><button class="chip on" data-act="onbadd">＋</button></div>
- <div class="onb-grid" id="onbGrid"></div>
+ <div class="hd" style="margin-bottom:6px"><h1>Кто вам нравится?</h1><button class="link" data-act="skiponb" style="font-size:14px;padding:6px 10px">Пропустить</button></div>
+ <p class="sub" style="margin:0 0 10px;font-size:13.5px">Выберите исполнителей — мы подберём похожих и настроим «Мой поток» под ваш вкус.</p>
+ <div class="ni" style="margin-bottom:6px"><input id="onbAddInp" placeholder="Найти или добавить артиста..." maxlength="40"><button class="chip on" data-act="onbadd">＋</button></div>
+ <div class="onb-scroll" id="onbScroll">
+  <div id="onbSimWrap"></div>
+  <div class="onb-sec-lbl" id="onbGridLbl">Популярные исполнители</div>
+  <div class="onb-grid" id="onbGrid"></div>
+ </div>
  <button class="wide" id="onbDoneBtn" data-act="doneonb" style="margin-top:8px">Готово</button>
 </div>
 <div id="tvView" aria-hidden="true">
@@ -3333,21 +3347,99 @@ function blockArtist(name){
  toast(`Артист «${clean}» скрыт из «Моего потока»`);
 }
 const ONBOARD_STORE='nox-onboard-v1';
-const STARTER_ARTISTS=['MACAN','Friendly Thug 52 NGG','Miyagi & Andy Panda','Scally Milano','OG Buda','Big Baby Tape','Kizaru','BUSHIDO ZHO','Xcho','MONA','Lil Tecca','Travis Scott','Playboi Carti','The Weeknd','Drake','Lil Uzi Vert','Kendrick Lamar','Billie Eilish','Eminem','Kanye West'];
+const ARTIST_CLUSTERS={
+ ru_street:['MACAN','Jakone','A.V.G','Xcho','HammAli & Navai','Баста','Скриптонит','Гио Пика','Каспийский Груз','Гуф','Jah Khalib','NЮ','Мот','Navai','Ramil\''],
+ ru_trap:['Friendly Thug 52 NGG','ALBLAK 52','OG Buda','Big Baby Tape','Kizaru','BUSHIDO ZHO','Scally Milano','MAYOT','SODA LUV','Aarne','Obladaet','Toxi$','PHARAOH','Saluki','Markul','Платина','163ONMYNECK','Yungway'],
+ ru_melodic:['Miyagi & Andy Panda','TumaniYO','Ollane','JONY','Andro','Elman','MONA','Zivert','ANNA ASTI','Feduk','Элджей','LSP','Пошлая Молли','L\'One','Егор Крид'],
+ ru_rock:['Три дня дождя','Король и Шут','Кино','Земфира','Нервы','Мукка','pyrokinesis','ssshhhiiittt!','Молчат Дома','Дайте танк (!)','Буерак','Океан Ельзи'],
+ us_trap:['Playboi Carti','Travis Scott','Lil Uzi Vert','Ken Carson','Destroy Lonely','Yeat','Don Toliver','Future','Metro Boomin','21 Savage','Lil Tecca','Gunna','Young Thug','Juice WRLD','XXXTENTACION','Lil Peep','Pop Smoke'],
+ us_hiphop:['Drake','Kendrick Lamar','Kanye West','Eminem','J. Cole','Tyler, The Creator','A$AP Rocky','Frank Ocean','Post Malone','50 Cent','Snoop Dogg','2Pac'],
+ us_pop:['The Weeknd','Billie Eilish','Lana Del Rey','SZA','Dua Lipa','Arctic Monkeys','The Neighbourhood','Chase Atlantic','Tame Impala','Cigarettes After Sex','Joji','Ariana Grande'],
+ phonk_edm:['Kordhell','DVRST','INTERWORLD','Skeler','LXST CXNTURY','Fred again..','Daft Punk','Calvin Harris']
+};
+const ARTIST_SIMILAR={
+ 'macan':['Jakone','A.V.G','Xcho','HammAli & Navai','Баста','Скриптонит','Miyagi & Andy Panda','Гио Пика','Каспийский Груз','NЮ'],
+ 'jakone':['MACAN','A.V.G','Гио Пика','Каспийский Груз','Xcho','Баста','Скриптонит'],
+ 'a.v.g':['MACAN','Jakone','Xcho','HammAli & Navai','Ramil\'','JONY','NЮ'],
+ 'miyagi & andy panda':['TumaniYO','Ollane','Скриптонит','MACAN','Jah Khalib','Xcho','Баста','JONY'],
+ 'friendly thug 52 ngg':['ALBLAK 52','OG Buda','Kizaru','Big Baby Tape','BUSHIDO ZHO','Aarne','Obladaet','Saluki'],
+ 'og buda':['MAYOT','Scally Milano','SODA LUV','163ONMYNECK','Платина','Big Baby Tape','BUSHIDO ZHO','Friendly Thug 52 NGG'],
+ 'big baby tape':['Kizaru','Aarne','OG Buda','Friendly Thug 52 NGG','BUSHIDO ZHO','Obladaet','ALBLAK 52'],
+ 'kizaru':['Big Baby Tape','Friendly Thug 52 NGG','ALBLAK 52','Obladaet','BUSHIDO ZHO','PHARAOH'],
+ 'скриптонит':['Miyagi & Andy Panda','Баста','MACAN','Saluki','Markul','PHARAOH','TumaniYO','Каспийский Груз'],
+ 'три дня дождя':['Мукка','Нервы','pyrokinesis','LSP','Пошлая Молли','ssshhhiiittt!','Земфира','Кино'],
+ 'playboi carti':['Ken Carson','Destroy Lonely','Yeat','Lil Uzi Vert','Travis Scott','Don Toliver','Future','A$AP Rocky'],
+ 'lil uzi vert':['Playboi Carti','Travis Scott','Lil Tecca','Juice WRLD','Yeat','Ken Carson','Future','Young Thug'],
+ 'travis scott':['Don Toliver','Playboi Carti','Metro Boomin','Future','21 Savage','Kanye West','A$AP Rocky','The Weeknd'],
+ 'drake':['The Weeknd','Travis Scott','21 Savage','Future','J. Cole','Kendrick Lamar','Post Malone','Frank Ocean'],
+ 'the weeknd':['Drake','Chase Atlantic','The Neighbourhood','Lana Del Rey','Billie Eilish','SZA','Frank Ocean','Travis Scott'],
+ 'billie eilish':['Lana Del Rey','The Neighbourhood','The Weeknd','Joji','Cigarettes After Sex','Arctic Monkeys','SZA'],
+ 'eminem':['50 Cent','2Pac','Kendrick Lamar','Kanye West','Snoop Dogg','Drake','J. Cole'],
+ 'kanye west':['Travis Scott','Kendrick Lamar','Tyler, The Creator','Drake','A$AP Rocky','Frank Ocean','Playboi Carti']
+};
+const STARTER_ARTISTS=[
+ 'MACAN','Miyagi & Andy Panda','Friendly Thug 52 NGG','Скриптонит','Баста','Big Baby Tape','OG Buda','Kizaru','BUSHIDO ZHO','ALBLAK 52','Scally Milano','MAYOT','Jakone','A.V.G','Xcho','HammAli & Navai','MONA','JONY','Три дня дождя','PHARAOH','Saluki','Markul','Obladaet','Платина','SODA LUV','Гио Пика','Каспийский Груз','Zivert','ANNA ASTI','Король и Шут','Кино','Нервы',
+ 'Playboi Carti','Travis Scott','Lil Uzi Vert','Drake','The Weeknd','Kendrick Lamar','Kanye West','Eminem','Billie Eilish','Lil Tecca','Yeat','Ken Carson','Don Toliver','Future','21 Savage','Juice WRLD','XXXTENTACION','Lana Del Rey','Arctic Monkeys','The Neighbourhood','Chase Atlantic','Kordhell','DVRST','Daft Punk'
+];
 let _onbPool=STARTER_ARTISTS.slice();
+let _lastOnbPick='';
+function _getArtistClusters(name){
+ const low=String(name||'').trim().toLowerCase();
+ if(!low)return [];
+ const out=[];
+ for(const [cid,list] of Object.entries(ARTIST_CLUSTERS)){
+  if(list.some(a=>{const al=a.toLowerCase();return al===low||al.includes(low)||low.includes(al)}))out.push(cid);
+ }
+ return out;
+}
+function getSimilarArtists(selectedNames,focusName=''){
+ const selLow=new Set((selectedNames||[]).map(x=>String(x||'').trim().toLowerCase()));
+ const scores=new Map();
+ const add=(name,w)=>{
+  const low=name.toLowerCase();
+  if(selLow.has(low)||S.blockedArtists.has(low))return;
+  scores.set(name,(scores.get(name)||0)+w);
+ };
+ const ordered=[...(focusName?[focusName]:[]),...(selectedNames||[]).slice().reverse()];
+ ordered.forEach((raw,idx)=>{
+  const low=String(raw||'').trim().toLowerCase();
+  if(!low)return;
+  const boost=idx===0?3.2:1.2;
+  const direct=ARTIST_SIMILAR[low];
+  if(direct)direct.forEach((a,j)=>add(a,boost*(10-j*0.4)));
+  const cids=_getArtistClusters(raw);
+  cids.forEach(cid=>{
+   (ARTIST_CLUSTERS[cid]||[]).forEach((a,j)=>add(a,boost*(5-j*0.15)));
+  });
+ });
+ return [...scores.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0]);
+}
+function _onbItemHtml(name){
+ const on=isArtistFav(name),c=pickColor(name),k=_artAvKey(name),pic=_getArtistPic(name);
+ return `<button class="onb-item ${on?'on':''}" data-onb-pick="${esc(name)}"><div class="onb-av ${pic?'has-cover':''}" data-art-av="${esc(k)}" data-init="${esc(name[0]||'?')}" style="--a:${c[0]};--b:${c[1]};overflow:hidden">${esc(name[0]||'?')}${pic?`<img class="cov-img" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%" decoding="async" referrerpolicy="no-referrer" src="${esc(pic)}" data-orig="${esc(pic)}" alt="">`:''}</div><span>${esc(name)}</span></button>`;
+}
 function renderOnboarding(){
- const g=$('onbGrid');if(!g)return;
- g.innerHTML=_onbPool.map(name=>{
-  const on=isArtistFav(name),c=pickColor(name),k=_artAvKey(name),pic=_getArtistPic(name);
-  return `<button class="onb-item ${on?'on':''}" data-onb-pick="${esc(name)}"><div class="onb-av ${pic?'has-cover':''}" data-art-av="${esc(k)}" data-init="${esc(name[0]||'?')}" style="--a:${c[0]};--b:${c[1]};overflow:hidden">${esc(name[0]||'?')}${pic?`<img class="cov-img" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%" decoding="async" referrerpolicy="no-referrer" src="${esc(pic)}" data-orig="${esc(pic)}" alt="">`:''}</div><span>${esc(name)}</span></button>`;
- }).join('');
- loadArtistAvatars(_onbPool.slice(0,20));
+ const g=$('onbGrid'),sw=$('onbSimWrap'),gl=$('onbGridLbl');if(!g)return;
+ const qRaw=($('onbAddInp')&&$('onbAddInp').value||'').trim().toLowerCase();
+ const favArr=[...S.favArtists];
+ const simList=(favArr.length&&!qRaw)?getSimilarArtists(favArr,_lastOnbPick):[];
+ if(sw){
+  if(simList.length){
+   const focusLbl=(_lastOnbPick&&isArtistFav(_lastOnbPick))?_lastOnbPick:favArr[favArr.length-1];
+   sw.innerHTML=`<div class="onb-sim"><div class="onb-sim-hd"><b>Похожие на ${esc(focusLbl)}</b><span>по жанру и вайбу</span></div><div class="onb-sim-row">${simList.map(_onbItemHtml).join('')}</div></div>`;
+  }else sw.innerHTML='';
+ }
+ const list=qRaw?_onbPool.filter(n=>n.toLowerCase().includes(qRaw)):_onbPool;
+ if(gl)gl.textContent=qRaw?`Найдено (${list.length})`:`Популярные исполнители (${_onbPool.length})`;
+ g.innerHTML=list.length?list.map(_onbItemHtml).join(''):`<div style="grid-column:1/-1;text-align:center;color:var(--mu);font-size:13px;padding:18px 8px">Нажмите «＋», чтобы добавить «${esc(($('onbAddInp')&&$('onbAddInp').value||'').trim())}»</div>`;
+ loadArtistAvatars([...simList,...list.slice(0,24)]);
  const cnt=S.favArtists.size;
  const btn=$('onbDoneBtn');
  if(btn)btn.textContent=cnt?`Готово (выбрано: ${cnt})`:'Готово';
 }
 function openOnboarding(){
  S.favArtists.forEach(a=>{if(!_onbPool.some(x=>x.toLowerCase()===a.toLowerCase()))_onbPool.unshift(a)});
+ if($('onbAddInp'))$('onbAddInp').value='';
  renderOnboarding();
  $('onboard').classList.add('on');
  $('onboard').setAttribute('aria-hidden','false');
@@ -3357,7 +3449,7 @@ function closeOnboarding(applyFlow=false){
  $('onboard').classList.remove('on');
  $('onboard').setAttribute('aria-hidden','true');
  save();renderLists();
- if(applyFlow&&S.favArtists.size)loadFlow('Все',false);
+ if(applyFlow&&S.favArtists.size)loadFlow(S.mood||'Все',false);
 }
 function getWaveSeeds(){
  const scores={};
@@ -3380,17 +3472,107 @@ function getWaveSeeds(){
  });
  return Object.values(scores).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,8).map(x=>x.name);
 }
+const _MOOD_CLUSTER_SEEDS={
+ 'Заряд':{
+  ru_street:['MACAN Кино','MACAN IVL','Jakone По весне','A.V.G Я плачу','Гио Пика Фонтанчик с дельфином','Скриптонит Цепи','Баста Моя игра','Каспийский Груз Табор уходит в небо'],
+  ru_trap:['Big Baby Tape Gimme the Loot','Kizaru Дежавю','BUSHIDO ZHO Водила','Friendly Thug 52 NGG Lost Angels','ALBLAK 52 +7(952)812','OG Buda Бандит','Obladaet David Beckham','Aarne Тесно'],
+  ru_melodic:['Miyagi Captain','Miyagi & Andy Panda I Got Love','Элджей Розовое вино','Zivert Life','Feduk Хлопья летят наверх','L\'One Все танцуют локтями','JONY Комета'],
+  ru_rock:['Король и Шут Лесник','Три дня дождя Демоны','Пошлая Молли Нон стоп','Нервы Слишком влюблен','Кино Группа крови','Земфира Ариведерчи'],
+  us_trap:['Playboi Carti Sky','Playboi Carti FE!N','Travis Scott SICKO MODE','Lil Uzi Vert Just Wanna Rock','Yeat Flawless','Ken Carson Fighting My Demons','Future Mask Off','Pop Smoke Dior'],
+  us_hiphop:['Kendrick Lamar HUMBLE','Eminem Till I Collapse','Kanye West Stronger','Drake Nonstop','50 Cent In Da Club','A$AP Rocky Praise The Lord'],
+  us_pop:['The Weeknd Blinding Lights','Dua Lipa Levitating','Arctic Monkeys Do I Wanna Know','Chase Atlantic Swim','Billie Eilish bad guy','SZA Kill Bill'],
+  phonk_edm:['Kordhell Murder in My Mind','DVRST Close Eyes','INTERWORLD METAMORPHOSIS','Fred again.. Rumble','Daft Punk Harder Better Faster Stronger']
+ },
+ 'Грусть':{
+  ru_street:['MACAN За всех','MACAN Asphalt 8','Xcho Ты и я','HammAli & Navai Прятки','Баста Сансара','NЮ Веснушки','Jakone Там там','Скриптонит Положение','Каспийский Груз Доедешь пиши'],
+  ru_trap:['OG Buda Грусть','MAYOT Море','PHARAOH Дико например','Markul Стрелы','Saluki Огней','Платина Санта Клаус','Friendly Thug 52 NGG Two Thousand Years','Big Baby Tape So Icy Princess'],
+  ru_melodic:['Miyagi & Andy Panda Minor','Miyagi & Andy Panda Патрон','JONY Аллея','MONA Прощание','LSP Монетка','Jah Khalib Лейла','ANNA ASTI По барам'],
+  ru_rock:['Три дня дождя Отпускай','Нервы Кофе мой друг','Кино Спокойная ночь','Земфира Искала','Мукка Девочка с каре','pyrokinesis Цветами радуги','ssshhhiiittt! Самый грустный'],
+  us_trap:['Lil Uzi Vert The Way Life Goes','Juice WRLD Lucid Dreams','XXXTENTACION Jocelyn Flores','Lil Peep Star Shopping','Travis Scott 90210','Don Toliver No Idea','Pop Smoke What You Know Bout Love'],
+  us_hiphop:['Drake Marvins Room','Frank Ocean Nights','Kanye West Runaway','Eminem Mockingbird','Post Malone I Fall Apart','Kendrick Lamar LOVE'],
+  us_pop:['The Weeknd Call Out My Name','Billie Eilish when the partys over','Lana Del Rey Summertime Sadness','Joji Glimpse of Us','Cigarettes After Sex Apocalypse','The Neighbourhood Daddy Issues'],
+  phonk_edm:['Skeler Tel Aviv','DVRST Dream Space','Daft Punk Something About Us','Fred again.. Marea','LXST CXNTURY ODIUM']
+ },
+ 'Ночь':{
+  ru_street:['MACAN Останься образом','Скриптонит Космос','Xcho Вороны','Jah Khalib Медина','HammAli & Navai Пустите меня на танцпол','Баста Выпускной','Гио Пика Листопадом'],
+  ru_trap:['PHARAOH Black Siemens','Saluki Тупик','Friendly Thug 52 NGG No Gletcher Gang','MAYOT Снег','Платина Завидуют','Markul Вредные привычки','Obladaet 666 PRADA'],
+  ru_melodic:['Miyagi & Andy Panda Kosandra','Miyagi & Andy Panda Там ревели горы','TumaniYO Забери меня','JONY Ты беспощадна','Feduk Моряк','MONA Иордан'],
+  ru_rock:['Молчат Дома Судно','Кино Ночь','Три дня дождя Перезаряжай','Буерак Спортивные очки','ssshhhiiittt! Танцы','Дайте танк Маленький'],
+  us_trap:['Travis Scott goosebumps','Don Toliver After Party','Metro Boomin Space Cadet','21 Savage a lot','Playboi Carti Location','Lil Uzi Vert 20 Min','Future Solo'],
+  us_hiphop:['Drake Passionfruit','Frank Ocean Pink White','A$AP Rocky L$D','Kanye West Flashing Lights','Post Malone Circles','Kendrick Lamar PRIDE'],
+  us_pop:['The Weeknd After Hours','The Weeknd Starboy','Chase Atlantic Into It','The Neighbourhood Sweater Weather','Lana Del Rey West Coast','Arctic Monkeys 505','Tame Impala Let It Happen'],
+  phonk_edm:['Skeler Night Drive','LXST CXNTURY ODIUM','Daft Punk Instant Crush','Fred again.. Delilah','Calvin Harris Slide']
+ },
+ 'Фокус':{
+  ru_street:['Скриптонит инструментал','Баста инструментал','Miyagi chill instrumental','lofi hip hop beats','chillhop study beats'],
+  ru_trap:['chill trap instrumental','lofi hip hop beats','ambient trap beat','nujabes feather','chillhop beats'],
+  ru_melodic:['Miyagi & Andy Panda Brooklyn','TumaniYO chill','lofi beats chill','deep house chill','ambient instrumental'],
+  ru_rock:['Кино инструментал','Cigarettes After Sex Sunsetz','Tame Impala Feels Like We Only Go Backwards','ambient post rock','piano focus'],
+  us_trap:['nujabes Aruarian Dance','chill trap beats','lofi hip hop instrumental','Frank Ocean instrumental','ambient synth'],
+  us_hiphop:['J Dilla Donuts','Nujabes Luv sic','lofi hip hop beats','jazz hop instrumental','chillhop beats'],
+  us_pop:['Cigarettes After Sex K','Tame Impala Yes Im Changing','Tycho Awake','Bonobo Kong','Ludovico Einaudi Experience'],
+  phonk_edm:['Tycho Dive','Bonobo Cirrus','Daft Punk Veridis Quo','ambient electronic focus','deep focus beats']
+ }
+};
+const _MOOD_REJECT_RE={
+ 'Заряд':/\b(lullaby|sleep|колыбель|медленн|sad piano|rain sounds|asmr)\b/i,
+ 'Грусть':/\b(phonk|hardstyle|club mix|workout|gym|party mix|dance mix|rage beat|twerk)\b/i,
+ 'Фокус':/\b(phonk|hardstyle|metal|rage|screamo|club mix|party|diss|twerk)\b/i,
+ 'Ночь':/\b(workout|gym|children|детск|lullaby)\b/i
+};
+function _detectUserClusters(seeds){
+ const counts={};
+ (seeds||[]).forEach((name,idx)=>{
+  const w=Math.max(1,6-idx*0.6);
+  _getArtistClusters(name).forEach(cid=>{counts[cid]=(counts[cid]||0)+w});
+ });
+ const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+ if(ranked.length)return ranked.slice(0,3);
+ // Если артисты пользователя не в базе — определяем по языку имён
+ const hasRu=(seeds||[]).some(s=>/[а-яё]/i.test(s));
+ return hasRu?['ru_street','ru_melodic','ru_trap']:['us_trap','us_pop','ru_street'];
+}
+async function _flowSearch(q,limit=8){
+ const out=[];
+ if(IS_NATIVE){
+  try{
+   const direct=await (_isScDirectBlocked()?mp3DirectSearch(q,limit):scDirectSearch(q,limit));
+   if(Array.isArray(direct)&&direct.length)out.push(...direct);
+  }catch(e){}
+ }
+ if(out.length<Math.min(4,limit)){
+  try{
+   const it=await fetchITunes(q,limit);
+   if(Array.isArray(it)&&it.length)out.push(...it);
+  }catch(e){}
+ }
+ return out;
+}
+function _interleaveByArtist(list,maxPerArtist=2){
+ const byA=new Map();
+ list.forEach(t=>{
+  const a=norm(_artistParts(t.a)[0]||t.a||'');
+  if(!byA.has(a))byA.set(a,[]);
+  const arr=byA.get(a);
+  if(arr.length<maxPerArtist)arr.push(t);
+ });
+ const keys=[...byA.keys()].sort(()=>Math.random()-0.5);
+ const out=[];
+ let added=true;
+ while(added){
+  added=false;
+  for(const k of keys){
+   const arr=byA.get(k);
+   if(arr&&arr.length){out.push(arr.shift());added=true}
+  }
+ }
+ return out;
+}
 let _flowLoading=false;
 async function loadFlow(mood='Все',autoplay=false,append=false){
  if(_flowLoading)return;
  _flowLoading=true;
  S.mood=mood;
- const ruMood={
-  'Заряд':['русский рэп хит','phonk','энергичный поп','танцевальная музыка'],
-  'Фокус':['lofi beats','ambient instrumental','chillhop','piano focus'],
-  'Ночь':['ночная лирика','synthwave','deep house','ночной вайб'],
-  'Грусть':['грустная музыка','русская лирика','sad indie','меланхолия']
- };
  try{
   const seeds=getWaveSeeds();
   const playedKeys=new Set(S.hist.map(i=>T[i]?norm(T[i].a)+'|'+norm(T[i].n):''));
@@ -3415,20 +3597,15 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
    }
    if(seeds.length){
     const picked=seeds.slice(0,4).sort(()=>Math.random()-0.5).slice(0,3);
-    if(IS_NATIVE){
-     const directBatches=await Promise.all(picked.map(a=>(_isScDirectBlocked()?mp3DirectSearch(a,10):scDirectSearch(a,10)).catch(()=>[])));
-     candidates.push(...directBatches.flat());
-    }
-    if(candidates.length<10){
-     const batches=await Promise.all(picked.map(a=>fetchITunes(a,10).catch(()=>[])));
-     candidates.push(...batches.flat());
-    }
-    // Добираем открытия из соавторов (фитов) найденных треков
-    const coArtists=new Set();
+    const batches=await Promise.all(picked.map(a=>_flowSearch(a,10).catch(()=>[])));
+    candidates.push(...batches.flat());
+    // Добираем открытия из похожих артистов + соавторов (фитов)
+    const simPick=getSimilarArtists(seeds,seeds[0]).sort(()=>Math.random()-0.5).slice(0,2);
+    const coArtists=new Set(simPick);
     candidates.forEach(t=>_artistParts(t.a).forEach(a=>{if(!seeds.some(s=>norm(s)===norm(a)))coArtists.add(a)}));
     const coPick=[...coArtists].sort(()=>Math.random()-0.5).slice(0,2);
     if(coPick.length){
-     const coBatches=await Promise.all(coPick.map(a=>(IS_NATIVE?(_isScDirectBlocked()?mp3DirectSearch(a,6):scDirectSearch(a,6)):fetchITunes(a,6)).catch(()=>[])));
+     const coBatches=await Promise.all(coPick.map(a=>_flowSearch(a,6).catch(()=>[])));
      candidates.push(...coBatches.flat());
     }
     // 15% свежего российского чарта
@@ -3440,29 +3617,53 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
     // Новый пользователь: на iOS сразу полные треки популярных артистов, в вебе — чарт
     if(IS_NATIVE){
      const chartPick=RU_CHART_ARTISTS.slice().sort(()=>Math.random()-0.5).slice(0,4);
-     const scChart=await Promise.all(chartPick.map(a=>(_isScDirectBlocked()?mp3DirectSearch(a,6):scDirectSearch(a,6)).catch(()=>[])));
+     const scChart=await Promise.all(chartPick.map(a=>_flowSearch(a,6).catch(()=>[])));
      candidates=scChart.flat();
     }
     if(candidates.length<8)candidates.push(...await fetchRuChart(25));
    }
   }else{
-   const qPool=ruMood[mood]||['русский хит'];
-   const queries=qPool.slice().sort(()=>Math.random()-0.5).slice(0,2);
-   if(seeds.length){
-    const moodWord={'Заряд':'энергия','Фокус':'инструментал','Ночь':'ночь','Грусть':'грусть'}[mood]||'';
-    queries.unshift(seeds[0]+' '+moodWord);
-   }
-   const batches=await Promise.all(queries.map(q=>(IS_NATIVE?scDirectSearch(q,10):fetchITunes(q,12)).catch(()=>[])));
+   // Персонализированная «Моя волна» под настроение на основе вкусов пользователя!
+   const clusters=_detectUserClusters(seeds);
+   const moodMap=_MOOD_CLUSTER_SEEDS[mood]||{};
+   const clusterQueries=[];
+   clusters.forEach((cid,ci)=>{
+    const pool=(moodMap[cid]||[]).slice().sort(()=>Math.random()-0.5);
+    clusterQueries.push(...pool.slice(0,ci===0?4:2));
+   });
+   // Плюс подбираем точечные mood-запросы напрямую с любимыми артистами пользователя (с учётом языка!)
+   const userMoodQueries=[];
+   const seedPick=seeds.slice(0,4).sort(()=>Math.random()-0.5).slice(0,2);
+   seedPick.forEach(art=>{
+    const isRu=/[а-яё]/i.test(art)||_getArtistClusters(art).some(c=>c.startsWith('ru_'));
+    const hints={
+     'Заряд':isRu?['хит','кач']:['hype','club'],
+     'Грусть':isRu?['грустная','лирика']:['sad','slow'],
+     'Ночь':isRu?['ночь','атмосфера']:['night','late'],
+     'Фокус':isRu?['инструментал','chill']:['instrumental','chill']
+    }[mood]||[''];
+    const h=hints[Math.floor(Math.random()*hints.length)];
+    // Если этот артист уже есть в курированных clusterQueries — не дублируем
+    if(h&&!clusterQueries.some(q=>q.toLowerCase().includes(art.toLowerCase()))){
+     userMoodQueries.push(art+' '+h);
+    }
+   });
+   const finalQueries=[...new Set([...clusterQueries,...userMoodQueries])].sort(()=>Math.random()-0.5).slice(0,6);
+   // Для конкретных треков из курированного пула ищем быстро по 4 трека (iTunes даёт точный оригинал + _flowSearch на iOS)
+   const batches=await Promise.all(finalQueries.map((q,qi)=>_flowSearch(q,qi<4?5:7).catch(()=>[])));
    candidates=batches.flat();
-   if(candidates.length<6){
-    const fb=await Promise.all(queries.map(q=>fetchITunes(q,10).catch(()=>[])));
+   if(candidates.length<8){
+    const extra=(moodMap[clusters[0]]||[]).slice(0,3);
+    const fb=await Promise.all(extra.map(q=>fetchITunes(q,6).catch(()=>[])));
     candidates.push(...fb.flat());
    }
   }
-  // Фильтруем ремиксы, пустые ссылки, и артистов с сильным минусом (скипнутых)
+  // Фильтруем ремиксы, несоответствия настроению, пустые ссылки и скипнутых артистов
+  const rejRe=_MOOD_REJECT_RE[mood]||null;
   const seen=new Set(),unique=[];
   for(const t of candidates){
    if(!t||!t.url||!t.n||_REMIX_RE.test(t.n)||isArtistBlocked(t.a))continue;
+   if(rejRe&&rejRe.test((t.n||'')+' '+(t.a||'')))continue;
    const mainA=_artistParts(t.a)[0]||'';
    if(mainA&&(waveTaste[mainA.toLowerCase()]||0)<=-5)continue;
    const k=norm(t.a)+'|'+norm(cleanTitle(t.n));
@@ -3470,9 +3671,9 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
    seen.add(k);
    unique.push(t);
   }
-  // Приоритет новым трекам (ещё не игравшим в истории), перемешиваем с балансом
-  const fresh=unique.filter(t=>!playedKeys.has(norm(t.a)+'|'+norm(t.n))).sort(()=>Math.random()-0.5);
-  const rest=unique.filter(t=>playedKeys.has(norm(t.a)+'|'+norm(t.n))).sort(()=>Math.random()-0.5);
+  // Приоритет новым трекам + честное чередование артистов (без 5 треков одного артиста подряд)
+  const fresh=_interleaveByArtist(unique.filter(t=>!playedKeys.has(norm(t.a)+'|'+norm(t.n))),mood==='Все'?2:2);
+  const rest=_interleaveByArtist(unique.filter(t=>playedKeys.has(norm(t.a)+'|'+norm(t.n))),2);
   const picked=[...fresh,...rest].slice(0,20);
   if(!picked.length&&!append){renderEmpty();_flowLoading=false;return}
   // Не блокируем отрисовку экрана ожиданием резолва — резолвим первые 3 реальных трека в T[] в фоне!
@@ -4294,7 +4495,7 @@ document.addEventListener('click',e=>{
   toast('Отсортировано');return;
  }
  if(b=g('[data-theme]')){haptic('light');setTheme(b.dataset.theme);return}
- if(b=g('[data-onb-pick]')){haptic('light');toggleFavArtist(b.dataset.onbPick);renderOnboarding();return}
+ if(b=g('[data-onb-pick]')){haptic('light');const nm=b.dataset.onbPick;const wasFav=isArtistFav(nm);toggleFavArtist(nm);if(!wasFav)_lastOnbPick=nm;else if(_lastOnbPick===nm)_lastOnbPick=[...S.favArtists].pop()||'';renderOnboarding();return}
  if(b=g('[data-q-remove]')){
   const tid=+b.dataset.qRemove;
   if(!S.queue.length)S.queue=T.map((_,i)=>i);
@@ -4376,6 +4577,7 @@ document.addEventListener('click',e=>{
    if(!val)return;
    if(!_onbPool.some(x=>x.toLowerCase()===val.toLowerCase()))_onbPool.unshift(val);
    if(!isArtistFav(val))S.favArtists.add(val);
+   _lastOnbPick=val;
    if(inp)inp.value='';
    save();renderOnboarding();return;
   }
@@ -5783,7 +5985,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.9.2',APP_BUILD=592,NATIVE_BUILD=550;
+const APP_VERSION='5.9.3',APP_BUILD=593,NATIVE_BUILD=550;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
@@ -5860,6 +6062,11 @@ async function applyOtaUpdate(){
 }
 _confirmOtaBoot();
 const _vl=$('appVerLbl');if(_vl)_vl.textContent='Nox v'+APP_VERSION;
+const _onbInp=$('onbAddInp');
+if(_onbInp){
+ _onbInp.addEventListener('input',()=>renderOnboarding());
+ _onbInp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const btn=document.querySelector('[data-act="onbadd"]');if(btn)btn.click()}});
+}
 setTheme(localStorage.getItem('nox-theme')||'auto');
 if(localStorage.getItem('nox-vinyl')==='1'){document.body.classList.add('vinyl');const vb=$('vinylBtn');if(vb)vb.classList.add('on')}
 _updSmartBtns();
