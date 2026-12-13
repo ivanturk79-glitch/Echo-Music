@@ -1,8 +1,8 @@
 {
-  "version": "5.8.7",
-  "build": 587,
+  "version": "5.9.0",
+  "build": 590,
   "minNative": 530,
-  "notes": "Быстрый SSH-туннель Serveo без ограничения скорости аудиопотока YouTube (моментальный запуск треков)",
+  "notes": "Мгновенные обложки в приложении и на экране блокировки (Deezer + Apple без туннеля), полноценный SoundCloud без VPN через ciadpi и ускорение YouTube",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "d316c998a961ef7039d34705d6ed91c34b64d5bed988a41b062476252abaeb23"
+  "sha256": "531dc39b5e248aa3e256ba20aef76e2ae0c51e962ec2d5f66366d5b313f194e1"
 }

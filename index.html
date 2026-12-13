@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://raw.githubusercontent.com https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://raw.githubusercontent.com https://api.github.com https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com; object-src 'none'; base-uri 'self'">
 <title>Nox</title>
 <link rel="stylesheet" href="./fonts/fonts.css">
 <style>
@@ -555,16 +555,19 @@ function pSeek(sec){
  }
  audio.currentTime=s;bars();
 }
+let _lastNatArt={k:'',u:''};
 function pLoad(src,tr,autoplay){
  if(USE_NAT_AV()){
   _nat.t=0;_nat.tTs=performance.now();_nat.d=(tr&&tr.d)||0;_nat.ended=false;_nat.paused=!autoplay;_nat.buffering=!!autoplay;
   S.play=!!autoplay;
+  const art=_artworkUrlForSystem(tr);
+  _lastNatArt={k:tr?_sKey(tr):'',u:art};
   postNative({
    type:'avLoad',
    url:src,
    title:(tr&&tr.n)||'Nox',
    artist:(tr&&tr.a)||'Исполнитель',
-   artwork:_artworkUrlForSystem(tr),
+   artwork:art,
    duration:(tr&&tr.d)||0,
    maxDuration:(tr&&tr.studioD>45)?tr.studioD+1.5:0,
    autoplay:!!autoplay
@@ -672,14 +675,30 @@ function _thumbUrl(u,small=false){
  if(url.includes('sndcdn.com'))return url.replace('-t500x500','-t300x300');
  return url;
 }
+function _isWeakCover(u){
+ const s=String(u||'').trim();
+ if(!s)return true;
+ return /(?:sndcdn\.com|ytimg\.com|img\.youtube\.com)/i.test(s);
+}
+function _getBestCoverRaw(t){
+ if(!t)return '';
+ const sk=_sKey(t);
+ const c1=safeUrl(coverCache[sk]);
+ if(c1&&!_isWeakCover(c1))return c1;
+ const c2=safeUrl(coverCache[t.file]);
+ if(c2&&!_isWeakCover(c2))return c2;
+ const c3=safeUrl(t.cover);
+ if(c3&&!_isWeakCover(c3))return c3;
+ return c1||c2||c3||'';
+}
 const cover=(t,id,cls='',idx=-1)=>{
- const rawFull=safeUrl(t.cover||coverCache[t.file]);
+ const rawFull=_getBestCoverRaw(t);
  const image=_thumbUrl(rawFull,!id||id==='mcov');
  const c0=safeColor(t.c&&t.c[0],'#1f1f26'),c1=safeColor(t.c&&t.c[1],'#09090d');
  const init=esc((t.n||'?')[0]);
  return `<div class="cov ${cls} ${image?'has-cover':''}" ${id?`id="${esc(id)}"`:''} ${idx>=0?`data-track-cover="${idx}"`:''} data-init="${init}" style="--a:${c0};--b:${c1}">${init}${image?`<img class="cov-img" decoding="async" referrerpolicy="no-referrer" src="${esc(image)}" data-orig="${esc(rawFull)}" alt="">`:''}</div>`;
 };
-const COVER_STORE='echo-track-covers-v3';let coverCache={};
+const COVER_STORE='echo-track-covers-v4';let coverCache={};
 const _coverMisses=new Set();let _covSaveTimer=null,_covRunning=false,_covAgain=false;
 function _saveCoverCacheDebounced(){clearTimeout(_covSaveTimer);_covSaveTimer=setTimeout(()=>{try{localStorage.setItem(COVER_STORE,JSON.stringify(coverCache))}catch(e){}},400)}
 function applyCover(el,t){
@@ -687,7 +706,7 @@ function applyCover(el,t){
  const init=(t.n||'?')[0];
  el.dataset.init=init;
  const small=!['fcov','pcov','pcovPrev','pcovNext','tvCov'].includes(el.id);
- const raw=safeUrl(t.cover||coverCache[t.file]);
+ const raw=_getBestCoverRaw(t);
  const url=_thumbUrl(raw,small);
  let img=el.querySelector('img.cov-img');
  if(url){
@@ -704,15 +723,15 @@ function applyCover(el,t){
   el.textContent=init;
  }
 }
-// Авто-перехват битых обложек (блокировка CDN провайдером -> мгновенный прокси /api/img через Android-сервер -> чистая монограмма!)
+// Авто-перехват битых обложек: быстрые прямые CDN (Apple/Deezer/YT) НЕ проксируем через туннель, проксируем ТОЛЬКО заблокированный sndcdn.com или реально упавшие!
 const _failedImgOrigs=new Set();
 function _artworkUrlForSystem(t){
- const raw=safeUrl(t&&(t.cover||coverCache[t.file]));
+ const raw=_getBestCoverRaw(t);
  if(!raw)return '';
- // Apple CDN (mzstatic.com) работает на iPhone/Android напрямую и быстрее всего — никогда не проксируем его через туннель!
- if(/mzstatic\.com/i.test(raw)&&!_failedImgOrigs.has(raw))return raw;
- // Остальные CDN (dzcdn/ytimg/sndcdn) проксируем через /api/img ТОЛЬКО когда Android-сервер реально жив!
- if(_noxAlive&&Date.now()>=_noxDeadUntil&&isAllowedNoxUrl(NOX_API)&&!raw.includes('/api/img')&&(_failedImgOrigs.has(raw)||/(?:dzcdn\.net|ytimg\.com|sndcdn\.com|googleusercontent\.com|ggpht\.com|audius\.co)/i.test(raw))){
+ // Apple (0.37s), Deezer (0.29s) и ytimg (0.44s) работают в РФ напрямую БЕЗ VPN и без туннеля!
+ if(/(?:mzstatic\.com|dzcdn\.net|ytimg\.com)/i.test(raw)&&!_failedImgOrigs.has(raw))return raw;
+ // Заблокированный sndcdn.com или реально упавший URL проксируем через /api/img (на сервере через ciadpi!)
+ if(_noxAlive&&Date.now()>=_noxDeadUntil&&isAllowedNoxUrl(NOX_API)&&!raw.includes('/api/img')&&(_failedImgOrigs.has(raw)||/(?:sndcdn\.com|googleusercontent\.com|ggpht\.com|audius\.co)/i.test(raw))){
   return NOX_API+'/api/img?u='+encodeURIComponent(raw);
  }
  return raw;
@@ -746,13 +765,14 @@ function _paintTrackCover(t){
 function paintCovers(){T.forEach((t,i)=>{document.querySelectorAll(`[data-track-cover="${i}"]`).forEach(el=>applyCover(el,t))});['fcov','mcov','pcov'].forEach(id=>{const el=$(id);if(S.cur>=0)applyCover(el,T[S.cur])})}
 async function findCover(t){
  if(!t||!t.n)return null;
- if(t.cover)return safeUrl(t.cover);
- if(coverCache[t.file])return coverCache[t.file];
- if(_coverMisses.has(t.file))return null;
+ const sk=_sKey(t);
+ const existing=_getBestCoverRaw(t);
+ if(existing&&!_isWeakCover(existing))return existing;
+ if(_coverMisses.has(sk))return existing||null;
  try{
   const aMain=String(t.a||'').split(/[,&]|feat\.?|ft\.?/i)[0].trim();
   const tClean=cleanTitle(t.n||'');
-  if(!tClean)return null;
+  if(!tClean)return existing||null;
   const aFixStr=fixArtistQuery(aMain);
   const term=((aFixStr||aMain)+' '+tClean).replace(/\s+/g,' ').trim();
   const q=norm(ru2lat(tClean)),a=norm(ru2lat(aMain)),aFix=norm(ru2lat(aFixStr));
@@ -769,7 +789,10 @@ async function findCover(t){
   };
   const applyFound=(img,durSec)=>{
    const safe=safeUrl(img);if(!safe)return '';
-   t.cover=safe;coverCache[t.file]=safe;_saveCoverCacheDebounced();
+   t.cover=safe;
+   if(sk)coverCache[sk]=safe;
+   if(t.file)coverCache[t.file]=safe;
+   _saveCoverCacheDebounced();
    if(durSec>45&&!t.studioD){
     t.studioD=durSec;
     if(S.cur>=0&&T[S.cur]===t){postNative({type:'avSetMaxDuration',maxDuration:t.studioD+1.5});if(_nat.d>t.studioD+5){_nat.d=t.studioD+1;bars()}}
@@ -777,31 +800,41 @@ async function findCover(t){
    _paintTrackCover(t);
    return safe;
   };
-  // 1. Сначала сверхнадёжный и быстрый в РФ Apple CDN (mzstatic.com)
-  for(const cc of ['KZ','US']){
-   const data=await fetchJsonAny('https://itunes.apple.com/search?'+new URLSearchParams({term,entity:'song',limit:'6',country:cc}),3400);
-   let bestIt=null,scIt=0;
-   for(const x of ((data&&data.results)||[])){
-    if(!x||!x.artworkUrl100)continue;
-    const sc=checkMatch(x.trackName,x.artistName);
-    if(sc>scIt){scIt=sc;bestIt=x}
-   }
-   if(bestIt&&scIt>=5)return applyFound(bestIt.artworkUrl100.replace('100x100bb','600x600bb'),bestIt.trackTimeMillis>45000?Math.round(bestIt.trackTimeMillis/1000):0);
-  }
-  // 2. Резерв: Deezer API (на iOS/Android через CapacitorHttp)
-  if(IS_NATIVE){
-   const dz=await fetchJsonAny('https://api.deezer.com/search/track?'+new URLSearchParams({q:term,limit:'6'}),3200);
+  const tryDeezer=async()=>{
+   const dz=await fetchJsonAny('https://api.deezer.com/search/track?'+new URLSearchParams({q:term,limit:'6'}),2600);
    let bestDz=null,scDz=0;
    for(const x of ((dz&&dz.data)||[])){
     const cov=(x&&x.album&&(x.album.cover_big||x.album.cover_medium))||'';if(!cov)continue;
     const sc=checkMatch(x.title,(x.artist&&x.artist.name)||'');
     if(sc>scDz){scDz=sc;bestDz={cov,d:Math.round(Number(x.duration||0))}}
    }
-   if(bestDz&&scDz>=5)return applyFound(bestDz.cov,bestDz.d);
-  }
-  _coverMisses.add(t.file);
-  return null;
- }catch(e){return null}
+   return (bestDz&&scDz>=5)?bestDz:null;
+  };
+  const tryItunes=async(cc)=>{
+   const data=await fetchJsonAny('https://itunes.apple.com/search?'+new URLSearchParams({term,entity:'song',limit:'6',country:cc}),2800);
+   let bestIt=null,scIt=0;
+   for(const x of ((data&&data.results)||[])){
+    if(!x||!x.artworkUrl100)continue;
+    const sc=checkMatch(x.trackName,x.artistName);
+    if(sc>scIt){scIt=sc;bestIt=x}
+   }
+   return (bestIt&&scIt>=5)?{cov:bestIt.artworkUrl100.replace('100x100bb','600x600bb'),d:bestIt.trackTimeMillis>45000?Math.round(bestIt.trackTimeMillis/1000):0}:null;
+  };
+  // Параллельная гонка: Deezer (0.29-0.55с) и Apple KZ (0.37-1.2с) — берём первый валидный результат мгновенно!
+  const pDz=tryDeezer().catch(()=>null);
+  const pItKz=tryItunes('KZ').catch(()=>null);
+  const fastWin=await new Promise(res=>{
+   let pending=2;
+   const onVal=v=>{if(v){res(v)}else if(--pending===0){res(null)}};
+   pDz.then(onVal);pItKz.then(onVal);
+  });
+  if(fastWin)return applyFound(fastWin.cov,fastWin.d);
+  // Резерв: Apple US (для редких релизов, отсутствующих в KZ и Deezer)
+  const usHit=await tryItunes('US').catch(()=>null);
+  if(usHit)return applyFound(usHit.cov,usHit.d);
+  if(sk)_coverMisses.add(sk);
+  return existing||null;
+ }catch(e){return existing||null}
 }
 async function ensureStudioDuration(tr){
  if(!tr||tr.studioD>45||tr._studioChecked)return;
@@ -842,17 +875,26 @@ async function loadCovers(priorityIds=[]){
   do{
    _covAgain=false;
    const seenIdx=new Set(),ordered=[];
-   const addIdx=i=>{if(i>=0&&i<T.length&&!seenIdx.has(i)){seenIdx.add(i);const t=T[i];if(t&&!t.cover&&!coverCache[t.file]&&!_coverMisses.has(t.file))ordered.push(t)}};
+   const addIdx=i=>{
+    if(i>=0&&i<T.length&&!seenIdx.has(i)){
+     seenIdx.add(i);
+     const t=T[i];
+     if(t){
+      const cur=_getBestCoverRaw(t);
+      if(_isWeakCover(cur)&&!_coverMisses.has(_sKey(t)))ordered.push(t);
+     }
+    }
+   };
    if(S.cur>=0)addIdx(S.cur);
    (priorityIds||[]).forEach(addIdx);
    (_lastSearchIds||[]).forEach(addIdx);
    (_homeChartIds||[]).forEach(addIdx);
    (S.hist||[]).forEach(addIdx);
    (S.queue||[]).forEach(addIdx);
-   for(let i=0;i<T.length&&ordered.length<35;i++)addIdx(i);
-   const batch=ordered.slice(0,35);
-   for(let i=0;i<batch.length;i+=3){
-    await Promise.all(batch.slice(i,i+3).map(t=>findCover(t)));
+   for(let i=0;i<T.length&&ordered.length<40;i++)addIdx(i);
+   const batch=ordered.slice(0,40);
+   for(let i=0;i<batch.length;i+=6){
+    await Promise.all(batch.slice(i,i+6).map(t=>findCover(t)));
    }
   }while(_covAgain);
  }finally{_covRunning=false;paintCovers()}
@@ -966,9 +1008,11 @@ async function _tryCrossfadeNext(ct,dur){
   if(USE_NAT_AV()){
    S.cur=ni;S.t=0;_retryGuard=-1;_endedGuard=-1;_histRecordedCur=-1;
    _nat.t=0;_nat.tTs=performance.now();_nat.d=nt.d||0;_nat.ended=false;_nat.paused=false;_nat.buffering=true;
+   const cfArt=_artworkUrlForSystem(nt);
+   _lastNatArt={k:_sKey(nt),u:cfArt};
    postNative({
     type:'avCrossfade',url:src,title:nt.n||'Nox',artist:nt.a||'Исполнитель',
-    artwork:_artworkUrlForSystem(nt),duration:nt.d||0,
+    artwork:cfArt,duration:nt.d||0,
     maxDuration:(nt.studioD>45)?nt.studioD+1.5:0,fadeSec:_cfSec
    });
    upd();prefetchNext(ni);
@@ -1259,8 +1303,8 @@ async function go(i,autoplay=true,resOpts={}){
  S.play=!!autoplay;
  S.cur=i;S.t=0;_retryGuard=-1;
  upd();
- // Параллельно подтягиваем обложку ДО старта нативного плеера, чтобы экран блокировки сразу получил её!
- const covProm=(!(T[i].cover||coverCache[T[i].file]))?findCover(T[i]).catch(()=>null):null;
+ // Параллельно подтягиваем чистую квадратную обложку ДО старта нативного плеера, чтобы экран блокировки сразу получил её!
+ const covProm=(_isWeakCover(_getBestCoverRaw(T[i])))?findCover(T[i]).catch(()=>null):null;
  // 1. Если трек скачан оффлайн — играем мгновенно без интернета!
  const offSrc=forceResolve?null:await getOfflineBlobUrl(T[i]);
  if(seq!==_playSeq)return;
@@ -1477,12 +1521,15 @@ function updateMediaSession(t,playing){
  if(!t)return;
  const cov=_artworkUrlForSystem(t);
  const dur=pDur()||(t.d||0);
- // Сообщаем нативному iOS AppDelegate — обновляет метаданные и обложку на экране блокировки!
+ const tk=_sKey(t);
+ // Дедупликация artwork для нативного iOS AppDelegate: не шлём повторно тот же URL, чтобы upd() не отменял текущую загрузку обложки!
+ const shouldSendArt=!!(cov&&(tk!==_lastNatArt.k||cov!==_lastNatArt.u));
+ if(shouldSendArt)_lastNatArt={k:tk,u:cov};
  postNative({
   type:'nowPlaying',
   title:t.n||'Nox',
   artist:t.a||'Исполнитель',
-  artwork:cov,
+  artwork:shouldSendArt?cov:'',
   duration:dur,
   currentTime:pCurTime()||0,
   playing:!!playing
@@ -2237,7 +2284,8 @@ async function verifyTunnelSignature(d){
   return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,b64ToBuf(d.sig),new TextEncoder().encode(payload));
  }catch(e){return false}
 }
-let NOX_API='https://forgotten-cooper-softball-permanent.trycloudflare.com';
+const NOX_LAST_API_STORE='nox-last-api-v1';
+let NOX_API=(()=>{try{const s=localStorage.getItem(NOX_LAST_API_STORE);if(s&&isAllowedNoxUrl(s))return s}catch(e){}return 'https://forgotten-cooper-softball-permanent.trycloudflare.com'})();
 let _noxDeadUntil=0,_invDeadUntil=0,_noxAlive=false,_noxTunnelLoaded=false,_noxTunnelProm=null;
 const NOX_INSTALL_STORE='nox-install-id-v1',NOX_SESS_STORE='nox-session-v1';
 let _noxSess=safeJsonParse(localStorage.getItem(NOX_SESS_STORE)||'null',null,v=>v&&typeof v.token==='string'&&typeof v.expires_at==='number');
@@ -2291,27 +2339,42 @@ async function checkNoxHealth(){
  }catch(e){_noxAlive=false}
  return _noxAlive;
 }
+async function _fetchTunnelJsonFromGhApi(){
+ try{
+  const r=await fetchWithTimeout('https://api.github.com/repos/ivanturk79-glitch/Echo-Music/contents/tunnel.json?t='+Date.now(),3200,undefined,{headers:{'Accept':'application/vnd.github+json'}});
+  if(!r||!r.ok)return null;
+  const j=await r.json().catch(()=>null);
+  if(!j||!j.content)return null;
+  const txt=atob(String(j.content).replace(/\s+/g,''));
+  return safeJsonParse(txt,null,v=>v&&typeof v==='object');
+ }catch(e){return null}
+}
 async function refreshNoxApiUrl(){
  if(_noxTunnelProm)return _noxTunnelProm;
  _noxTunnelProm=(async()=>{
+  const tryApply=async(d)=>{
+   if(!d||typeof d.url!=='string')return false;
+   const cand=d.url.trim().replace(/\/+$/,'');
+   if(!isAllowedNoxUrl(cand))return false;
+   if(!(await verifyTunnelSignature(d)))return false;
+   NOX_API=cand;
+   _noxDeadUntil=0;_noxTunnelLoaded=true;
+   try{localStorage.setItem(NOX_LAST_API_STORE,cand)}catch(e){}
+   return await checkNoxHealth();
+  };
   for(const cfgUrl of NOX_TUNNEL_CONFIGS){
    try{
     const r=await fetchWithTimeout(cfgUrl+'?t='+Date.now(),2800);
     if(!r.ok)continue;
     const d=await r.json();
-    if(d&&typeof d.url==='string'){
-     const cand=d.url.trim().replace(/\/+$/,'');
-     if(!isAllowedNoxUrl(cand))continue;
-     if(!(await verifyTunnelSignature(d)))continue;
-     NOX_API=cand;
-     _noxDeadUntil=0;_noxTunnelLoaded=true;
-     checkNoxHealth();
-     return NOX_API;
-    }
+    if(await tryApply(d))return NOX_API;
    }catch(e){}
   }
+  // 0-сек кэш fallback: если raw.githubusercontent.com отдал устаревший URL (кэш Fastly 1-5 мин) — берём свежий напрямую из GitHub API!
+  const apiDoc=await _fetchTunnelJsonFromGhApi();
+  if(apiDoc&&await tryApply(apiDoc))return NOX_API;
   _noxTunnelLoaded=true;
-  checkNoxHealth();
+  await checkNoxHealth();
   return NOX_API;
  })();
  try{return await _noxTunnelProm}finally{_noxTunnelProm=null}
@@ -2347,6 +2410,22 @@ const SC_CID_STORE='nox-sc-cid-v2';
 const SC_FALLBACK_CID='EIaYzZALUWVfppZ7Y5MXb70vtNM4b2D3';
 const DESK_UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const _SC_DIRECT_CACHE={};
+let _scDirectBlockedUntil=0;
+try{const _sb=Number(sessionStorage.getItem('nox-sc-blk')||0);if(_sb>Date.now())_scDirectBlockedUntil=_sb}catch(e){}
+function _isScDirectBlocked(){return Date.now()<_scDirectBlockedUntil}
+function _markScDirectBlocked(ms=600000){
+ _scDirectBlockedUntil=Date.now()+ms;
+ try{sessionStorage.setItem('nox-sc-blk',String(_scDirectBlockedUntil))}catch(e){}
+}
+async function _probeScDirect(){
+ if(!IS_NATIVE||_isScDirectBlocked())return !_isScDirectBlocked();
+ try{
+  const r=await nativeHttpGet('https://soundcloud.com',{'User-Agent':DESK_UA},1800);
+  const ok=!!(r&&r.status===200&&typeof r.data==='string'&&r.data.length>20000);
+  if(!ok)_markScDirectBlocked();
+  return ok;
+ }catch(e){_markScDirectBlocked();return false}
+}
 const _SC_REUP_RE=/(медиа|media|channel|канал|музыка|music|archive|архив|слив|leak|t\.me|tg|telegram|bot|radio|радио|hits|хиты)/i;
 
 async function nativeHttpGet(url,headers={},timeoutMs=6000){
@@ -2408,14 +2487,15 @@ function _cleanScMeta(rawArt,rawTitle){
 }
 
 async function scDirectSearch(q,limit=25){
- if(!IS_NATIVE)return [];
+ if(!IS_NATIVE||_isScDirectBlocked())return [];
  let cid=await scGetClientId();
- if(!cid)return [];
+ if(!cid){_markScDirectBlocked();return []}
  const wantRemix=_REMIX_RE.test(q);
  const runOne=async(query)=>{
   for(let att=0;att<2;att++){
    const u='https://api-v2.soundcloud.com/search/tracks?'+new URLSearchParams({q:query,client_id:cid,limit:String(Math.max(50,limit))});
-   const r=await nativeHttpGet(u);
+   const r=await nativeHttpGet(u,{},2800);
+   if(!r){_markScDirectBlocked();return []}
    if(r&&(r.status===401||r.status===403)&&att===0){
     cid=await scGetClientId(true);if(!cid)return [];continue;
    }
@@ -2493,6 +2573,13 @@ async function scDirectSearch(q,limit=25){
 const _scResolveInFlight=new Map();
 async function scDirectResolve(tr,preferProg=false){
  if(!IS_NATIVE||!tr)return null;
+ if(_isScDirectBlocked()){
+  if(tr.sc_url&&isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil){
+   const pxU=fixNoxUrl(NOX_API+'/api/stream?src=sc&url='+encodeURIComponent(tr.sc_url)+'&proxy=1');
+   tr.url=pxU;tr.full=true;return pxU;
+  }
+  return null;
+ }
  const transUrl=(preferProg&&tr.sc_prog_url)?tr.sc_prog_url:(tr.sc_trans_url||(tr.url&&tr.url.startsWith('sc-direct:')?tr.url.slice(10):''));
  if(!transUrl||/\/preview\b/i.test(transUrl))return null;
  const cached=_SC_DIRECT_CACHE[transUrl];
@@ -2833,6 +2920,7 @@ async function fetchNoxBackendOnly(q,signal,timeoutMs=7500,srcMode='all'){
  try{
   const params=new URLSearchParams({q});
   if(srcMode&&srcMode!=='all')params.set('src',srcMode);
+  if(_isScDirectBlocked())params.set('sc_proxy','1');
   const res=await fetchWithTimeout(NOX_API+'/api/search?'+params.toString(),timeoutMs,signal,{headers:noxHeaders()});
   if(!res.ok){
    if(res.status>=502)_noxDeadUntil=Date.now()+25000;
@@ -3285,8 +3373,8 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
    if(seeds.length){
     const picked=seeds.slice(0,4).sort(()=>Math.random()-0.5).slice(0,3);
     if(IS_NATIVE){
-     const scBatches=await Promise.all(picked.map(a=>scDirectSearch(a,10).catch(()=>[])));
-     candidates.push(...scBatches.flat());
+     const directBatches=await Promise.all(picked.map(a=>(_isScDirectBlocked()?mp3DirectSearch(a,10):scDirectSearch(a,10)).catch(()=>[])));
+     candidates.push(...directBatches.flat());
     }
     if(candidates.length<10){
      const batches=await Promise.all(picked.map(a=>fetchITunes(a,10).catch(()=>[])));
@@ -3297,7 +3385,7 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
     candidates.forEach(t=>_artistParts(t.a).forEach(a=>{if(!seeds.some(s=>norm(s)===norm(a)))coArtists.add(a)}));
     const coPick=[...coArtists].sort(()=>Math.random()-0.5).slice(0,2);
     if(coPick.length){
-     const coBatches=await Promise.all(coPick.map(a=>(IS_NATIVE?scDirectSearch(a,6):fetchITunes(a,6)).catch(()=>[])));
+     const coBatches=await Promise.all(coPick.map(a=>(IS_NATIVE?(_isScDirectBlocked()?mp3DirectSearch(a,6):scDirectSearch(a,6)):fetchITunes(a,6)).catch(()=>[])));
      candidates.push(...coBatches.flat());
     }
     // 15% свежего российского чарта
@@ -3309,7 +3397,7 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
     // Новый пользователь: на iOS сразу полные треки популярных артистов, в вебе — чарт
     if(IS_NATIVE){
      const chartPick=RU_CHART_ARTISTS.slice().sort(()=>Math.random()-0.5).slice(0,4);
-     const scChart=await Promise.all(chartPick.map(a=>scDirectSearch(a,6).catch(()=>[])));
+     const scChart=await Promise.all(chartPick.map(a=>(_isScDirectBlocked()?mp3DirectSearch(a,6):scDirectSearch(a,6)).catch(()=>[])));
      candidates=scChart.flat();
     }
     if(candidates.length<8)candidates.push(...await fetchRuChart(25));
@@ -3545,15 +3633,21 @@ async function onlineSearch(q){
     noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,5500,'mp3').catch(()=>[]);
    }
   }else if(srcMode==='sc'){
-   noxList=IS_NATIVE
-    ? await scDirectSearch(qFixed,30).catch(()=>[])
-    : await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,5500,'sc').catch(()=>[]);
+   if(IS_NATIVE&&!_isScDirectBlocked()){
+    noxList=await scDirectSearch(qFixed,30).catch(()=>[]);
+   }
+   if(!noxList.length){
+    if(!_noxTunnelLoaded||!_noxAlive||Date.now()<_noxDeadUntil){_noxDeadUntil=0;await refreshNoxApiUrl().catch(()=>{})}
+    noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,6500,'sc').catch(()=>[]);
+   }
   }else{
    // Прогрессивный 2-фазный поиск: треки iTunes + альбомы iTunes + прямой MP3 320 kbps + SoundCloud + YouTube!
    let bothDone=false,earlyRendered=false;
    const srvProm=fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,5500,'all').catch(()=>[]);
    const mainSrvProm=IS_NATIVE
-    ? Promise.all([scDirectSearch(qFixed,22).catch(()=>[]),mp3DirectSearch(qArt||qFixed,16).catch(()=>[])]).then(b=>[...b[1],...b[0]])
+    ? (_isScDirectBlocked()
+        ? Promise.all([mp3DirectSearch(qArt||qFixed,16).catch(()=>[]),srvProm]).then(b=>[...b[0],...b[1]])
+        : Promise.all([scDirectSearch(qFixed,22).catch(()=>[]),mp3DirectSearch(qArt||qFixed,16).catch(()=>[])]).then(b=>[...b[1],...b[0]]))
     : srvProm;
    const itProm=Promise.all(queries.slice(0,2).map(qv=>fetchITunes(qv,14,_sAbort.signal).catch(()=>[])));
    const albProm=fetchITunesAlbums(qArt||qFixed,10,_sAbort.signal).catch(()=>[]);
@@ -4546,6 +4640,15 @@ async function recoverBrokenTrack(idx,seq){
  try{localStorage.setItem(STREAM_STORE,JSON.stringify(streamCache))}catch(e){}
  const oldUrl=tr.url||'';
  const wasServer=(tr.src==='YTMusic'||oldUrl.includes('/api/stream'));
+ // Если в РФ без VPN оборвался прямой SoundCloud (sndcdn.com) — мгновенно пускаем этот же трек через Android-сервер + ciadpi!
+ if(tr.sc_url&&/sndcdn\.com/i.test(oldUrl)&&isAllowedNoxUrl(NOX_API)){
+  _markScDirectBlocked();
+  if(!_noxAlive)await refreshNoxApiUrl().catch(()=>{});
+  if(_noxAlive){
+   const pxUrl=fixNoxUrl(NOX_API+'/api/stream?src=sc&url='+encodeURIComponent(tr.sc_url)+'&proxy=1');
+   tr.url=pxUrl;save();pLoad(pxUrl,tr,true);return true;
+  }
+ }
  // Если сломался серверный/YT-поток — сначала пробуем переподтянуть актуальный tunnel.json и/или мгновенно переключиться на прямой MP3 / SoundCloud!
  if(wasServer&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com)/i.test(oldUrl)){
   _noxDeadUntil=0;
@@ -5603,7 +5706,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.8.7',APP_BUILD=587,NATIVE_BUILD=550;
+const APP_VERSION='5.9.0',APP_BUILD=590,NATIVE_BUILD=550;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
@@ -5689,6 +5792,6 @@ setTimeout(()=>checkAppUpdate(false),2800);
 restore();upd();tab('flow');renderHomeFeed();renderStatsCard();loadHomeChart();loadReleaseRadar();
 setTimeout(()=>loadArtistAvatars([...S.favArtists,...STARTER_ARTISTS.slice(0,12)]),1200);
 if(!localStorage.getItem(ONBOARD_STORE)&&!S.favArtists.size&&!S.liked.size)setTimeout(openOnboarding,1400);
-loadOfflineIndex().finally(()=>{refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();syncTrackRules();loadTracks();syncFavsFromServer();accountAutoSync();const sp=new URLSearchParams(location.search);if(sp.get('tv')==='1')enterTvMode();if(sp.get('pl'))importSharedPlaylistCode(sp.get('pl'));if(sp.get('q')){tab('search');$('q').value=sp.get('q');const c=$('qClr');if(c)c.style.display='grid';onlineSearch(sp.get('q'))}})});
+loadOfflineIndex().finally(()=>{_probeScDirect().catch(()=>{});refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();syncTrackRules();loadTracks();syncFavsFromServer();accountAutoSync();const sp=new URLSearchParams(location.search);if(sp.get('tv')==='1')enterTvMode();if(sp.get('pl'))importSharedPlaylistCode(sp.get('pl'));if(sp.get('q')){tab('search');$('q').value=sp.get('q');const c=$('qClr');if(c)c.style.display='grid';onlineSearch(sp.get('q'))}})});
 </script>
 </body></html>
