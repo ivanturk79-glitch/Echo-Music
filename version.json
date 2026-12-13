@@ -1,8 +1,8 @@
 {
-  "version": "5.9.5",
-  "build": 595,
+  "version": "5.9.6",
+  "build": 596,
   "minNative": 530,
-  "notes": "Живой поиск среди миллионов артистов мира с официальными фото + живые «Похожие» для любого исполнителя",
+  "notes": "Закреплённая лента «Похожие артисты» сверху — всегда видна даже при прокрутке списка вниз",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "e143d2991a8510188403b3542b96051a0b9ff4c45187098bf02e323959c671fc"
+  "sha256": "0e6d27e62b7d17cfa8ab627a41fb035c78d09babc0aaaef1f6c16646efa80283"
 }

@@ -268,15 +268,17 @@ body.vinyl .cov-side{border-radius:50%}
 .src-bar .chip{padding:8px 14px;font-size:13px}
 #onboard{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse 90% 45% at 50% 0%,rgba(124,58,237,.18),#06060a 65%);display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(22px + env(safe-area-inset-bottom,0px));overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(0,22px,0) scale(.985);transition:opacity .34s var(--ease-ios),transform .40s var(--ease-ios),visibility 0s linear .40s}
 #onboard.on{opacity:1;visibility:visible;pointer-events:auto;transform:translate3d(0,0,0) scale(1);transition:opacity .34s var(--ease-ios),transform .40s var(--ease-ios),visibility 0s linear 0s}
-.onb-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 0 18px;-webkit-overflow-scrolling:touch}
-.onb-sim{margin:4px 0 14px;padding:12px 12px 10px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);animation:fadeUp .28s var(--ease-ios) both}
-.onb-sim-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.onb-sim-hd b{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.88);letter-spacing:.01em}
-.onb-sim-hd span{font-size:11px;color:var(--mu)}
-.onb-sim-row{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 4px;scrollbar-width:none;touch-action:pan-x}
+.onb-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 0 18px;-webkit-overflow-scrolling:touch}
+#onbSimWrap{flex:none}
+.onb-sim{margin:4px 0 8px;padding:10px 10px 8px;border-radius:18px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.085);animation:fadeUp .24s var(--ease-ios) both}
+.onb-sim-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:0 2px}
+.onb-sim-hd b{font-size:12px;font-weight:600;color:rgba(255,255,255,.9);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.onb-sim-hd span{font-size:11px;color:var(--mu);flex:none;margin-left:8px}
+.onb-sim-row{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 2px;scrollbar-width:none;touch-action:pan-x}
 .onb-sim-row::-webkit-scrollbar{display:none}
-.onb-sim-row .onb-item{flex:0 0 80px}
-.onb-sim-row .onb-av{width:68px;height:68px;font-size:20px}
+.onb-sim-row .onb-item{flex:0 0 70px;gap:4px}
+.onb-sim-row .onb-av{width:56px;height:56px;font-size:18px}
+.onb-sim-row .onb-item span{font-size:11.5px;max-width:72px}
 .onb-sec-lbl{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mu);margin:4px 2px 10px}
 .onb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;padding:2px 0 12px;align-content:start}
 .onb-item{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
@@ -474,8 +476,8 @@ body.theme-eco *{backdrop-filter:none!important}
  <div class="hd" style="margin-bottom:6px"><h1>Кто вам нравится?</h1><button class="link" data-act="skiponb" style="font-size:14px;padding:6px 10px">Пропустить</button></div>
  <p class="sub" style="margin:0 0 10px;font-size:13.5px">Выберите исполнителей — мы подберём похожих и настроим «Мой поток» под ваш вкус.</p>
  <div class="ni" style="margin-bottom:6px"><input id="onbAddInp" placeholder="Найти или добавить артиста..." maxlength="40"><button class="chip on" data-act="onbadd">＋</button></div>
+ <div id="onbSimWrap"></div>
  <div class="onb-scroll" id="onbScroll">
-  <div id="onbSimWrap"></div>
   <div class="onb-sec-lbl" id="onbGridLbl">Популярные исполнители</div>
   <div class="onb-grid" id="onbGrid"></div>
  </div>
@@ -6071,7 +6073,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.9.5',APP_BUILD=595,NATIVE_BUILD=550;
+const APP_VERSION='5.9.6',APP_BUILD=596,NATIVE_BUILD=550;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
