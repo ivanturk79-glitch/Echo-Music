@@ -1,8 +1,8 @@
 {
-  "version": "5.9.7",
-  "build": 597,
+  "version": "5.9.8",
+  "build": 598,
   "minNative": 530,
-  "notes": "Честный YouTube и SoundCloud без VPN (проксирование HLS-сегментов SC + без подмены на MP3)",
+  "notes": "Анонимный счётчик активных устройств приложения для статистики /status в Telegram-боте",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "416797427a6d6b1280276b5aaad1d43e75c63c8276e3c28c9b26511389b9c40f"
+  "sha256": "cb0476f9816964e3ff8531c7f1ad41ef5a1e8826b2e0ad0dc00c66446a96a145"
 }

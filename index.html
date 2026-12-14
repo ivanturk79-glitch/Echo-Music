@@ -6085,7 +6085,30 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.9.7',APP_BUILD=597,NATIVE_BUILD=550;
+const APP_VERSION='5.9.8',APP_BUILD=598,NATIVE_BUILD=550;
+function _getAnonDeviceId(){
+ try{
+  let d=localStorage.getItem('nox-did-v1');
+  if(d&&d.length>=8)return d;
+  const arr=new Uint8Array(10);
+  (window.crypto&&crypto.getRandomValues)?crypto.getRandomValues(arr):arr.forEach((_,i,a)=>{a[i]=Math.floor(Math.random()*256)});
+  d='d_'+Array.from(arr,b=>b.toString(16).padStart(2,'0')).join('');
+  localStorage.setItem('nox-did-v1',d);
+  return d;
+ }catch(e){return 'd_anon_'+String(Date.now()).slice(-8)}
+}
+function sendAppPing(){
+ if(!isAllowedNoxUrl(NOX_API)||Date.now()<_noxDeadUntil)return;
+ const isIos=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const isAnd=/Android/i.test(navigator.userAgent);
+ const platform=IS_NATIVE?(isIos?'ios':(isAnd?'android':'web')):'web';
+ fetch(NOX_API+'/api/ping',{
+  method:'POST',
+  headers:{...noxHeaders(),'Content-Type':'application/json'},
+  body:JSON.stringify({did:_getAnonDeviceId(),platform,ver:APP_VERSION}),
+  keepalive:true
+ }).catch(()=>{});
+}
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
@@ -6182,6 +6205,6 @@ setTimeout(()=>checkAppUpdate(false),2800);
 restore();upd();tab('flow');renderHomeFeed();renderStatsCard();loadHomeChart();loadReleaseRadar();
 setTimeout(()=>loadArtistAvatars([...S.favArtists,...STARTER_ARTISTS.slice(0,12)]),1200);
 if(!localStorage.getItem(ONBOARD_STORE)&&!S.favArtists.size&&!S.liked.size)setTimeout(openOnboarding,1400);
-loadOfflineIndex().finally(()=>{_probeScDirect().catch(()=>{});refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();syncTrackRules();loadTracks();syncFavsFromServer();accountAutoSync();const sp=new URLSearchParams(location.search);if(sp.get('tv')==='1')enterTvMode();if(sp.get('pl'))importSharedPlaylistCode(sp.get('pl'));if(sp.get('q')){tab('search');$('q').value=sp.get('q');const c=$('qClr');if(c)c.style.display='grid';onlineSearch(sp.get('q'))}})});
+loadOfflineIndex().finally(()=>{_probeScDirect().catch(()=>{});refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();sendAppPing();setInterval(()=>{if(document.visibilityState!=='hidden')sendAppPing()},300000);syncTrackRules();loadTracks();syncFavsFromServer();accountAutoSync();const sp=new URLSearchParams(location.search);if(sp.get('tv')==='1')enterTvMode();if(sp.get('pl'))importSharedPlaylistCode(sp.get('pl'));if(sp.get('q')){tab('search');$('q').value=sp.get('q');const c=$('qClr');if(c)c.style.display='grid';onlineSearch(sp.get('q'))}})});
 </script>
 </body></html>
