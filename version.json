@@ -1,8 +1,8 @@
 {
-  "version": "5.9.6",
-  "build": 596,
+  "version": "5.9.7",
+  "build": 597,
   "minNative": 530,
-  "notes": "Закреплённая лента «Похожие артисты» сверху — всегда видна даже при прокрутке списка вниз",
+  "notes": "Честный YouTube и SoundCloud без VPN (проксирование HLS-сегментов SC + без подмены на MP3)",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "0e6d27e62b7d17cfa8ab627a41fb035c78d09babc0aaaef1f6c16646efa80283"
+  "sha256": "416797427a6d6b1280276b5aaad1d43e75c63c8276e3c28c9b26511389b9c40f"
 }

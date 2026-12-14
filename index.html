@@ -317,7 +317,8 @@ body.empty #moods,body.empty .fl-main,body.empty #fcov,body.empty .fl-ctl,body.e
 .alb b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .alb small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
 .art-card-hit{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid var(--ln);margin-top:12px;text-align:left}
-#listSheet.lyr-mode .pn{position:relative;height:100%;max-height:100%;border-radius:0;border:0;padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));background:radial-gradient(ellipse 100% 55% at 15% 8%,rgba(var(--cov-rgb,124,58,237),.38) 0%,rgba(10,10,16,.94) 58%),radial-gradient(ellipse 85% 50% at 88% 85%,rgba(var(--cov-rgb,255,255,255),.18) 0%,transparent 65%),#06060a;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:background .7s ease}
+#listSheet.lyr-mode .pn{position:relative;height:100%;max-height:100%;border-radius:0;border:0;padding-top:0;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));background:radial-gradient(ellipse 100% 55% at 15% 8%,rgba(var(--cov-rgb,124,58,237),.38) 0%,rgba(10,10,16,.94) 58%),radial-gradient(ellipse 85% 50% at 88% 85%,rgba(var(--cov-rgb,255,255,255),.18) 0%,transparent 65%),#06060a;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:background .7s ease}
+#listSheet.lyr-mode .pn>.hd{position:sticky;top:0;z-index:6;margin:0 -20px 6px;padding:calc(16px + env(safe-area-inset-top,0px)) 20px 12px;background:linear-gradient(to bottom,rgba(6,6,10,.94) 68%,rgba(6,6,10,0) 100%)}
 #listSheet.lyr-mode .pn::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 24%,rgba(var(--cov-rgb,255,255,255),.22),transparent 62%);opacity:.55;animation:lyrAura 6s ease-in-out infinite alternate}
 @keyframes lyrAura{0%{opacity:.35;transform:scale(.98)}100%{opacity:.8;transform:scale(1.04)}}
 .lyr-head{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:10px 12px;margin:2px 0 12px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
@@ -436,7 +437,7 @@ body.theme-eco *{backdrop-filter:none!important}
  <div class="pl-extra-row" style="display:flex;align-items:center;justify-content:space-around;width:100%;max-width:348px;margin-top:14px"><button class="pl-foot-btn" data-act="lyrics"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h12M4 16h8M17 15v5a2 2 0 1 1-1.5-1.93V13l4-1v4"/></svg>Текст</button><button class="pl-foot-btn" id="devBtn" data-act="devices" aria-label="Устройства и AirPlay"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Устройства</button><button class="pl-foot-btn" data-act="queue"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Очередь</button></div>
 </div></div>
 
-<div class="sheet" id="listSheet"><div class="dim" data-act="closelist"></div><div class="pn"><div class="hd"><h1 id="listTitle">Треки</h1><div class="pl-actions"><div id="listActions"></div><button class="ib" data-act="closelist" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div><div id="listTracks"></div></div><div id="lyrCtl"><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="lyrPlayBtn" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div></div>
+<div class="sheet" id="listSheet"><div class="dim" data-act="closelist"></div><div class="pn"><div class="hd"><h1 id="listTitle">Треки</h1><div class="pl-actions"><div id="listActions"></div><button class="ib" data-act="closelist" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div><div id="listTracks"></div></div><div id="lyrCtl"><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="lyrPlayBtn" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button class="ib" data-act="closelist" aria-label="Закрыть текст"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
 
 <div class="sheet" id="set"><div class="dim" data-act="close"></div><div class="pn">
  <div class="hd"><h1>Настройки</h1><button class="ib" data-act="close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -3927,8 +3928,14 @@ async function onlineSearch(q){
   _renderSearchList(qFixed,qArt,mem.items,mySeq,true,mem.albums||[]);
   return;
  }
- // Мгновенно (0мс) показываем совпадения из своих скачанных / избранных треков, пока летит сеть!
- const localHits=T.filter(t=>t&&(t.n||t.a)&&fuzzyMatch(qArt||qFixed,t)).slice(0,6);
+ // Мгновенно (0мс) показываем совпадения из своих треков (на явных вкладках — только того же источника!), пока летит сеть!
+ const _srcOk=t=>{
+  if(srcMode==='yt')return t.src==='YTMusic'||t.src==='YouTube'||!!t.vid;
+  if(srcMode==='sc')return t.src==='SoundCloud'||!!t.sc_url;
+  if(srcMode==='mp3')return t.src==='MP3'||!!t.mp3_url;
+  return true;
+ };
+ const localHits=T.filter(t=>t&&(t.n||t.a)&&_srcOk(t)&&fuzzyMatch(qArt||qFixed,t)).slice(0,6);
  if(localHits.length)_renderSearchList(qFixed,qArt,localHits,mySeq,false,[]);
  else if(!r.querySelector('.row'))r.innerHTML=_searchSkeletonHtml(5);
  try{
@@ -3953,7 +3960,7 @@ async function onlineSearch(q){
   }
   if(srcMode==='yt'){
    if(!_noxTunnelLoaded||!_noxAlive||Date.now()<_noxDeadUntil){_noxDeadUntil=0;await refreshNoxApiUrl().catch(()=>{})}
-   noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,7500,'yt').catch(()=>[]);
+   noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,11000,'yt').catch(()=>[]);
   }else if(srcMode==='mp3'){
    if(IS_NATIVE){
     noxList=await mp3DirectSearch(qArt||qFixed,25).catch(()=>[]);
@@ -3971,7 +3978,7 @@ async function onlineSearch(q){
    }
    if(!noxList.length){
     if(!_noxTunnelLoaded||!_noxAlive||Date.now()<_noxDeadUntil){_noxDeadUntil=0;await refreshNoxApiUrl().catch(()=>{})}
-    noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,6500,'sc').catch(()=>[]);
+    noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,11000,'sc').catch(()=>[]);
    }
   }else{
    // Прогрессивный 2-фазный поиск: треки iTunes + альбомы iTunes + прямой MP3 320 kbps + SoundCloud + YouTube!
@@ -5011,15 +5018,20 @@ async function recoverBrokenTrack(idx,seq){
    tr.url=pxUrl;save();pLoad(pxUrl,tr,true);return true;
   }
  }
- // Если сломался серверный/YT-поток — сначала пробуем переподтянуть актуальный tunnel.json и/или мгновенно переключиться на прямой MP3 / SoundCloud!
+ // Если сломался серверный/YT/SC-поток — сначала обновляем актуальный tunnel.json и повторяем именно этот же источник!
  if(wasServer&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com)/i.test(oldUrl)){
   _noxDeadUntil=0;
   await refreshNoxApiUrl().catch(()=>{});
   const fixed=fixNoxUrl(oldUrl);
-  if(fixed&&fixed!==oldUrl&&_noxAlive){
-   tr.url=fixed;save();pLoad(fixed,tr,true);return true;
+  if(fixed&&_noxAlive){
+   const retryUrl=(fixed===oldUrl)?(fixed+(fixed.includes('?')?'&':'?')+'_r='+Date.now()):fixed;
+   if(fixed!==oldUrl||tr.src==='YTMusic'||tr.src==='SoundCloud'){
+    tr.url=retryUrl;save();pLoad(retryUrl,tr,true);return true;
+   }
   }
  }
+ // Если пользователь явно выбрал вкладку YouTube или SoundCloud — НЕ подменяем трек молча на MP3!
+ if(S.playSource==='search'&&(S.searchSrc==='yt'||S.searchSrc==='sc'))return false;
  tr.full=false;
  tr.sc_trans_url='';tr.sc_prog_url='';tr.mp3_url='';
  await resolveFullStream(tr,wasServer?{skipCache:true,prefer:'mp3'}:{skipCache:true}).catch(()=>{});
@@ -6073,7 +6085,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.9.6',APP_BUILD=596,NATIVE_BUILD=550;
+const APP_VERSION='5.9.7',APP_BUILD=597,NATIVE_BUILD=550;
 const OTA_VERSION_URL='https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/version.json';
 let _otaInfo=null,_otaBusy=false;
 function _confirmOtaBoot(){
