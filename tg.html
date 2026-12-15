@@ -4743,6 +4743,17 @@ document.addEventListener('click',e=>{
  if(b=g('[data-add-song]')){const p=S.pls[activePlaylistIndex],i=+b.dataset.addSong;if(p&&!p.ids.includes(i)){p.ids.push(i);save();toast('Добавлено в плейлист');openTrackList(p.n,p.ids,'playlist',activePlaylistIndex)}else if(p)toast('Эта песня уже в плейлисте');return}
  if(b=g('[data-act]')){switch(b.dataset.act){
   case'toggle':haptic('light');return togglePlay();case'next':haptic('light');return step(1);case'prev':haptic('light');return step(-1);case'like':haptic('medium');return lk(S.cur);
+  case'dislike':{
+   if(S.cur<0||!T[S.cur])return;
+   haptic('medium');
+   const curTr=T[S.cur];
+   if(S.liked.has(S.cur))S.liked.delete(S.cur);
+   recordWaveFeedback(curTr,-6);
+   save();
+   toast('👎 Больше не будем предлагать в потоке');
+   step(1,true);
+   return;
+  }
   case'playlike':{
    const ids=[...S.liked].reverse();
    if(!ids.length){toast('Список избранного пуст');return}
