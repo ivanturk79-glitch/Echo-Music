@@ -1,8 +1,8 @@
 {
-  "version": "5.9.8",
-  "build": 598,
+  "version": "6.0.0",
+  "build": 600,
   "minNative": 530,
-  "notes": "Анонимный счётчик активных устройств приложения для статистики /status в Telegram-боте",
+  "notes": "Nox 6.0: 120 FPS плавность (GPU-аура без canvas, ленивые списки, scaleX бары), идеальные обложки на экране блокировки, стабильный SoundCloud и обновлённый экран текста",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "cb0476f9816964e3ff8531c7f1ad41ef5a1e8826b2e0ad0dc00c66446a96a145"
+  "sha256": "d58da7f3b51ab462dd1e20543709f465f1c36ae115b6702d10b1211de9f67d27"
 }
