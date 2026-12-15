@@ -1,8 +1,8 @@
 {
-  "version": "6.1.2",
-  "build": 612,
+  "version": "6.1.3",
+  "build": 613,
   "minNative": 530,
-  "notes": "Блокировка мусорных обложек (muzvat.com и др.) в CarPlay/Lock Screen + кнопки Лайк и Дизлайк в режиме машины",
+  "notes": "Поддержка быстрого RU-туннеля Tuna (tuna.am / 2na.am) для работы YouTube и SoundCloud без VPN",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "7ccc07300f34abcee3aeb28e658e9221a2847f4273763eef0cea0d3b49d7bf6f"
+  "sha256": "ab783c44fd90a03597adb5f16dcbd4a3fbf36cfdabcf46b14ed0c37ac772232e"
 }

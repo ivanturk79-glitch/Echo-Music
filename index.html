@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://raw.githubusercontent.com https://api.github.com https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://raw.githubusercontent.com https://api.github.com https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am; object-src 'none'; base-uri 'self'">
 <title>Nox</title>
 <link rel="stylesheet" href="./fonts/fonts.css">
 <style>
@@ -2368,6 +2368,8 @@ const ALLOWED_NOX_HOSTS=[
  '.serveo.net',
  '.serveousercontent.com',
  '.cloudpub.ru',
+ '.tuna.am',
+ '.2na.am',
  '.lhr.life'
  // Добавьте сюда свой домен, когда появится, например: 'api.noxmusic.app'
 ];
@@ -2502,14 +2504,14 @@ const INVIDIOUS_BASE='https://yt.chocolatemoo53.com';
 function fixNoxUrl(u){
  if(!u)return u;
  try{
-  const isNoxStream=/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru)\/api\/stream/i.test(u);
+  const isNoxStream=/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am)\/api\/stream/i.test(u);
   if(isNoxStream&&isAllowedNoxUrl(NOX_API)){
    const parsed=new URL(u.startsWith('http://')?'https://'+u.slice(7):u);
    if(!isAllowedNoxUrl(parsed.origin))return u;
    if(_noxSess&&_noxSess.token&&!parsed.searchParams.get('tok'))parsed.searchParams.set('tok',_noxSess.token);
    return NOX_API+parsed.pathname+parsed.search;
   }
-  if(u.startsWith('http://')&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru)/i.test(u)){
+  if(u.startsWith('http://')&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am)/i.test(u)){
    const cand='https://'+u.slice(7);
    if(isAllowedNoxUrl(cand))return cand;
   }
@@ -5100,7 +5102,7 @@ async function recoverBrokenTrack(idx,seq){
   }
  }
  // Если сломался серверный/YT/SC-поток — сначала обновляем актуальный tunnel.json и повторяем именно этот же источник!
- if(wasServer&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru)/i.test(oldUrl)){
+ if(wasServer&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am)/i.test(oldUrl)){
   _noxDeadUntil=0;
   await refreshNoxApiUrl().catch(()=>{});
   const fixed=fixNoxUrl(oldUrl);
@@ -6148,7 +6150,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='6.1.2',APP_BUILD=612,NATIVE_BUILD=550;
+const APP_VERSION='6.1.3',APP_BUILD=613,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
