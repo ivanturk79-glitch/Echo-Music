@@ -1,8 +1,8 @@
 {
-  "version": "6.0.0",
-  "build": 600,
+  "version": "6.0.1",
+  "build": 601,
   "minNative": 530,
-  "notes": "Nox 6.0: 120 FPS плавность (GPU-аура без canvas, ленивые списки, scaleX бары), идеальные обложки на экране блокировки, стабильный SoundCloud и обновлённый экран текста",
+  "notes": "Поддержка быстрого российского туннеля CloudPub (*.cloudpub.ru) без блокировок и 502",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "d58da7f3b51ab462dd1e20543709f465f1c36ae115b6702d10b1211de9f67d27"
+  "sha256": "29163b5afb54fc7e6e39285194506c4da4556b1b439c3d834aa666947bdc906d"
 }
