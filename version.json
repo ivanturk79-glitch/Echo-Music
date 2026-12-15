@@ -1,8 +1,8 @@
 {
-  "version": "6.1.0",
-  "build": 610,
+  "version": "6.1.1",
+  "build": 611,
   "minNative": 530,
-  "notes": "Зимний главный экран со снегом в стиле doppo, крутящаяся виниловая пластинка на загрузках и фикс запуска первого трека",
+  "notes": "Убрана виниловая загрузка + чистая быстрая анимация входа строго 1 раз за запуск",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "df982075c2b0425c29b52168ad5e3bfa6738ddd2d2c0dd27edb2eaf3380ee40d"
+  "sha256": "ea9ee3f1c9b02165d76c670575e16aaa26d6c2e9bf3ba4ec5a39c3128fbf8895"
 }
