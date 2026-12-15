@@ -373,6 +373,13 @@ body.drive .ctl .big svg{width:40px;height:40px}
 body.drive .ctl .ib{width:64px;height:64px;background:rgba(255,255,255,.09)}
 body.drive .ctl .ib svg{width:30px;height:30px}
 body.drive .pl-extra-row{display:none!important}
+.drive-bar{display:none;width:100%;max-width:348px;gap:12px;margin-top:20px}
+body.drive .drive-bar{display:flex}
+.drive-btn{flex:1;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:600;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff}
+.drive-btn svg{width:22px;height:22px}
+.drive-btn.on{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.42);color:#fff}
+.drive-btn.on svg{fill:currentColor}
+.drive-btn.dis{color:#ff9b9b;background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.24)}
 body.theme-oled{--cov-rgb:255,255,255;--cov-hex:#ffffff}
 body.theme-oled #bg{opacity:0!important}
 body.theme-oled #pl .pn,body.theme-oled #mini{background:#000!important}
@@ -466,6 +473,7 @@ body.theme-eco *{backdrop-filter:none!important}
  <div style="width:100%;max-width:348px;margin-top:14px"><div class="seek" id="pbar" role="slider" tabindex="0" aria-label="Перемотка"><div class="bar"><i id="pbi"></i></div></div><div class="tm"><span id="pc">0:00</span><span id="pd">0:00</span></div></div>
  <div class="ctl" style="max-width:348px;margin-top:12px"><button class="ib" id="modeBtn" data-act="mode" aria-label="Режим воспроизведения"></button><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="pplay" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button class="ib" data-act="addcur" aria-label="Добавить в плейлист" title="В плейлист"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
  <div class="pl-extra-row" style="display:flex;align-items:center;justify-content:space-around;width:100%;max-width:348px;margin-top:14px"><button class="pl-foot-btn" data-act="lyrics"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h12M4 16h8M17 15v5a2 2 0 1 1-1.5-1.93V13l4-1v4"/></svg>Текст</button><button class="pl-foot-btn" id="tgSendCurBtn" data-act="sendcurtg" aria-label="Отправить трек в Telegram"><svg viewBox="0 0 24 24"><path d="M21 3 3 10.5l6.8 2.7L12.5 20 21 3z"/><path d="M9.8 13.2 21 3"/></svg>В Telegram</button><button class="pl-foot-btn" data-act="queue"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Очередь</button></div>
+ <div class="drive-bar"><button class="drive-btn dis" data-act="dislike" aria-label="Не нравится"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10zM17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg><span>Не нравится</span></button><button class="drive-btn" id="driveLikeBtn" data-act="like" aria-label="Нравится"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg><span>Нравится</span></button></div>
 </div></div>
 
 <div class="sheet" id="listSheet"><div class="dim" data-act="closelist"></div><div class="pn"><div class="hd"><h1 id="listTitle">Треки</h1><div class="pl-actions"><div id="listActions"></div><button class="ib" data-act="closelist" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div><div id="listTracks"></div></div><div id="lyrCtl"><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="lyrPlayBtn" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button class="ib" data-act="closelist" aria-label="Закрыть текст"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><i id="lyrBar" aria-hidden="true"></i></div></div>
@@ -779,10 +787,15 @@ function _thumbUrl(u,small=false){
  if(url.includes('sndcdn.com'))return url.replace('-t500x500','-t300x300');
  return url;
 }
-function _isWeakCover(u){
+function _isBadSiteCover(u){
  const s=String(u||'').trim();
  if(!s)return true;
- return /(?:sndcdn\.com|ytimg\.com|img\.youtube\.com|googleusercontent\.com|ggpht\.com)/i.test(s);
+ return /(?:muzvat|hitmotop|mp3party|deliciouspeaches|deliciousoranges|hitmcdn|sefon|drivemusic|zaycev|muzmo)/i.test(s);
+}
+function _isWeakCover(u){
+ const s=String(u||'').trim();
+ if(!s||_isBadSiteCover(s))return true;
+ return !/(?:mzstatic\.com|dzcdn\.net)/i.test(s);
 }
 function _getBestCoverRaw(t){
  if(!t)return '';
@@ -793,7 +806,8 @@ function _getBestCoverRaw(t){
  if(c2&&!_isWeakCover(c2))return c2;
  const c3=safeUrl(t.cover);
  if(c3&&!_isWeakCover(c3))return c3;
- return c1||c2||c3||'';
+ const fb=[c1,c2,c3].find(x=>x&&!_isBadSiteCover(x));
+ return fb||'';
 }
 const cover=(t,id,cls='',idx=-1)=>{
  const rawFull=_getBestCoverRaw(t);
@@ -1621,6 +1635,7 @@ function upd(){
  if(flp){flp.innerHTML=`<i></i>${playing?'В эфире':'Мой поток'}${S.mood&&S.mood!=='Все'?' · '+esc(S.mood):''}`}
  renderHomeHead();
  [$('flike'),$('plike')].forEach(b=>{b.innerHTML=IC.heart;b.classList.toggle('on',lkd)});
+ const dlb2=$('driveLikeBtn');if(dlb2)dlb2.classList.toggle('on',lkd);
  const mb=$('modeBtn');
  if(mb){
   mb.innerHTML=S.mode==='repeat-one'?IC.repeatOne:(S.mode==='shuffle'?IC.shuffle:IC.repeatAll);
@@ -6238,7 +6253,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='6.1.1',APP_BUILD=611,NATIVE_BUILD=550;
+const APP_VERSION='6.1.2',APP_BUILD=612,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
