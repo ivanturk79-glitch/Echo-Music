@@ -1,8 +1,8 @@
 {
-  "version": "6.0.1",
-  "build": 601,
+  "version": "6.1.0",
+  "build": 610,
   "minNative": 530,
-  "notes": "Поддержка быстрого российского туннеля CloudPub (*.cloudpub.ru) без блокировок и 502",
+  "notes": "Зимний главный экран со снегом в стиле doppo, крутящаяся виниловая пластинка на загрузках и фикс запуска первого трека",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "29163b5afb54fc7e6e39285194506c4da4556b1b439c3d834aa666947bdc906d"
+  "sha256": "df982075c2b0425c29b52168ad5e3bfa6738ddd2d2c0dd27edb2eaf3380ee40d"
 }
