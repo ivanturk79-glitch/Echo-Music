@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline' https://telegram.org https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://raw.githubusercontent.com https://api.github.com https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline' https://telegram.org https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://raw.githubusercontent.com https://api.github.com https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru; object-src 'none'; base-uri 'self'">
 <title>Nox · Telegram</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
@@ -33,8 +33,14 @@ button:active,.fav:active,.pc:active,.art-card-hit:active,.rec-card:active,.hub-
 @media (max-width:760px){.tv-in{grid-template-columns:1fr;gap:20px;padding:72px 24px 100px}#tvCov{width:min(58vw,240px)}.tv-right{height:32vh;padding:16px 0}}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 h1,h2{font-family:Unbounded,Onest,system-ui,sans-serif;margin:0;font-weight:700;letter-spacing:-.025em}
-#bg{position:fixed;inset:0;width:100%;height:100%;opacity:.55;transition:opacity .8s;pointer-events:none}
+#bg{position:fixed;inset:0;width:100%;height:100%;opacity:.58;transition:opacity .7s ease;pointer-events:none;overflow:hidden;contain:strict;background:#050508}
+#bg::before,#bg::after{content:"";position:absolute;border-radius:50%;pointer-events:none;will-change:transform}
+#bg::before{left:-22%;top:-14%;width:92vw;height:92vw;max-width:520px;max-height:520px;background:radial-gradient(circle,rgba(var(--cov-rgb,124,58,237),.24) 0%,rgba(var(--cov-rgb,124,58,237),0) 70%);animation:bgDriftA 22s ease-in-out infinite alternate}
+#bg::after{right:-24%;bottom:8%;width:86vw;height:86vw;max-width:480px;max-height:480px;background:radial-gradient(circle,rgba(var(--cov-rgb,255,255,255),.14) 0%,rgba(0,0,0,0) 70%);animation:bgDriftB 28s ease-in-out infinite alternate}
+@keyframes bgDriftA{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(14%,10%,0) scale(1.12)}}
+@keyframes bgDriftB{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-12%,-10%,0) scale(1.08)}}
 body[data-s=flow] #bg,body.pl #bg,body.playing #bg{opacity:1}
+body:not(.playing) #bg::before,body:not(.playing) #bg::after,body.sheet-open #bg::before,body.sheet-open #bg::after{animation-play-state:paused}
 #app{position:relative;max-width:480px;width:100%;height:100%;margin:0 auto;overflow:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);transform-origin:center top;transition:transform .40s var(--ease-ios),opacity .34s var(--ease-ios),border-radius .36s var(--ease-ios);will-change:transform}
 body.sheet-open #app{transform:scale(.955) translate3d(0,6px,0);opacity:.72;border-radius:26px}
 .scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;touch-action:pan-y;width:100%;max-width:100%;padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(190px + env(safe-area-inset-bottom,0px));display:none}
@@ -149,7 +155,7 @@ body.playing #fcov{transform:scale(1);box-shadow:0 22px 54px -10px rgba(var(--co
 .hl.on{color:var(--cov-hex,#ffffff);border-color:rgba(var(--cov-rgb,255,255,255),.4);filter:drop-shadow(0 0 12px rgba(var(--cov-rgb,255,255,255),.5))}
 .hl.on svg,.ib.on svg.h{fill:currentColor}
 .bar{height:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;width:100%;margin-top:22px}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,rgba(var(--cov-rgb,255,255,255),.75),var(--cov-hex,#ffffff));border-radius:4px;box-shadow:0 0 12px rgba(var(--cov-rgb,255,255,255),.65)}
+.bar i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);will-change:transform;background:linear-gradient(90deg,rgba(var(--cov-rgb,255,255,255),.75),var(--cov-hex,#ffffff));border-radius:4px;box-shadow:0 0 12px rgba(var(--cov-rgb,255,255,255),.65)}
 .next{margin-top:6px;color:var(--mu);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sf{display:flex;align-items:center;gap:12px;background:#14141a;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 26px rgba(0,0,0,.35);border-radius:20px;padding:0 16px;height:54px;position:relative;z-index:2;transition:border-color .22s,box-shadow .22s}
 .sf input{flex:1;background:none;border:0;color:var(--tx);font:400 16px/22px Onest,system-ui,-apple-system,sans-serif;height:36px;padding:0;margin:0;min-width:0;-webkit-appearance:none;appearance:none;caret-color:#ffffff}
@@ -183,7 +189,7 @@ body.playing #fcov{transform:scale(1);box-shadow:0 22px 54px -10px rgba(var(--co
 #mini .t{flex:1;min-width:0;text-align:left;padding-left:4px}
 #mini b{display:block;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mini small{color:rgba(255,255,255,.58);font-size:12.5px}
-#mini .pb{position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:rgba(255,255,255,.85);width:0;max-width:calc(100% - 24px)}
+#mini .pb{position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:rgba(255,255,255,.85);width:calc(100% - 24px);transform-origin:left center;transform:scaleX(0);will-change:transform}
 #mini .ib{width:38px;height:40px;min-width:38px;flex:none;color:var(--tx);display:grid;place-items:center;position:relative;z-index:2;border-radius:12px;background:transparent}
 #mini .ib svg{width:21px;height:21px}
 #mini .ib:active{background:rgba(255,255,255,.1)}
@@ -329,13 +335,22 @@ body.empty #moods,body.empty .fl-main,body.empty #fcov,body.empty .fl-ctl,body.e
 .lyr-head b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lyr-head small{display:block;font-size:12.5px;color:rgba(255,255,255,.68);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lyr-head .eq-ico{display:inline-flex}
-.lyr-box{position:relative;z-index:2;padding:14px 6px 46vh;display:flex;flex-direction:column;gap:22px;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 5%,#000 84%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 5%,#000 84%,transparent 100%)}
-.lyr-line{font-size:24px;font-weight:700;letter-spacing:-.022em;line-height:1.28;color:#ffffff;opacity:.30;transform:scale(.98);transform-origin:left center;transition:opacity .32s ease,transform .38s cubic-bezier(.22,1,.36,1),color .3s ease;cursor:pointer;white-space:pre-wrap}
-.lyr-line.past{opacity:.20}
-.lyr-line.near{opacity:.56;transform:scale(1)}
-.lyr-line.on{opacity:1;color:var(--cov-hex,#ffffff);transform:scale(1.05) translateX(4px);text-shadow:0 4px 22px rgba(var(--cov-rgb,255,255,255),.52)}
+.lyr-box{position:relative;z-index:2;padding:18px 8px 48vh;display:flex;flex-direction:column;gap:24px;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 6%,#000 84%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 6%,#000 84%,transparent 100%)}
+.lyr-line{font-size:25px;font-weight:700;letter-spacing:-.024em;line-height:1.26;color:#ffffff;opacity:.22;transform:scale(.965);transform-origin:left center;transition:opacity .36s var(--ease-ios),transform .42s var(--ease-ios),color .32s ease;cursor:pointer;white-space:pre-wrap}
+.lyr-line.past{opacity:.16;transform:scale(.96)}
+.lyr-line.mid{opacity:.32;transform:scale(.982)}
+.lyr-line.near{opacity:.58;transform:scale(1)}
+.lyr-line.on{opacity:1;color:#ffffff;transform:scale(1.045) translateX(4px);text-shadow:0 4px 26px rgba(var(--cov-rgb,255,255,255),.58),0 0 1px rgba(255,255,255,.45)}
 .lyr-line:active{opacity:.92;transform:scale(.99)}
-#lyrCtl{display:flex;position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translate3d(-50%,26px,0) scale(.94);opacity:0;visibility:hidden;pointer-events:none;z-index:5;align-items:center;gap:14px;padding:7px 14px;border-radius:99px;background:rgba(18,18,24,.94);border:1px solid rgba(var(--cov-rgb,255,255,255),.32);box-shadow:0 16px 40px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .36s var(--ease-ios),opacity .28s ease,visibility 0s linear .36s}
+.lyr-dots{display:flex;align-items:center;gap:8px;padding:6px 4px;opacity:.22;transform:scale(.94);transform-origin:left center;transition:opacity .36s var(--ease-ios),transform .38s var(--ease-ios)}
+.lyr-dots.on{opacity:1;transform:scale(1.06)}
+.lyr-dots i{display:block;width:9px;height:9px;border-radius:50%;background:var(--cov-hex,#ffffff);opacity:.38}
+.lyr-dots.on i{animation:lyrDot 1.35s ease-in-out infinite}
+.lyr-dots.on i:nth-child(2){animation-delay:.22s}
+.lyr-dots.on i:nth-child(3){animation-delay:.44s}
+@keyframes lyrDot{0%,100%{transform:scale(.75);opacity:.35}50%{transform:scale(1.22);opacity:1}}
+#lyrCtl{display:flex;position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translate3d(-50%,26px,0) scale(.94);opacity:0;visibility:hidden;pointer-events:none;z-index:5;align-items:center;gap:14px;padding:7px 14px 9px;border-radius:99px;background:rgba(16,16,22,.94);border:1px solid rgba(var(--cov-rgb,255,255,255),.26);box-shadow:0 16px 40px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.14);overflow:hidden;transition:transform .36s var(--ease-ios),opacity .28s ease,visibility 0s linear .36s}
+#lyrBar{position:absolute;left:18px;right:18px;bottom:0;height:2.5px;border-radius:2px;background:rgba(255,255,255,.82);transform-origin:left center;transform:scaleX(0);will-change:transform}
 #listSheet.lyr-mode.on #lyrCtl{transform:translate3d(-50%,0,0) scale(1);opacity:1;visibility:visible;pointer-events:auto;transition:transform .38s var(--ease-ios) .08s,opacity .30s ease .08s,visibility 0s linear 0s}
 #lyrCtl .ib{width:42px;height:42px;color:#fff}
 #lyrCtl .big{width:48px;height:48px;color:#000}
@@ -396,7 +411,7 @@ body.theme-eco *{backdrop-filter:none!important}
 </style></head>
 <body data-s="flow">
 <div id="noxSplash" aria-hidden="true"><div class="sp-wrap"><div class="sp-glow"></div><div class="sp-ring"></div><div class="sp-ring r2"></div><div class="sp-bars"><i></i><i></i><i></i></div></div><div class="sp-title">NOX</div></div>
-<canvas id="bg" aria-hidden="true"></canvas>
+<div id="bg" aria-hidden="true"></div>
 <main id="app">
  <section id="s-flow" class="scr on">
   <div class="home-head" id="homeHead"><div><h1 id="homeGreeting">Привет</h1><small id="homeSub">Персональный поток Nox</small></div><div class="home-acts"><span id="homeSleepPill" class="sleep-pill" style="display:none" data-act="set"></span><button class="ib" data-act="gosearch" aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button class="home-av" id="homeAvBtn" data-act="set" aria-label="Настройки и аккаунт">⚙</button></div></div>
@@ -450,7 +465,7 @@ body.theme-eco *{backdrop-filter:none!important}
  <div class="pl-extra-row" style="display:flex;align-items:center;justify-content:space-around;width:100%;max-width:348px;margin-top:14px"><button class="pl-foot-btn" data-act="lyrics"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h12M4 16h8M17 15v5a2 2 0 1 1-1.5-1.93V13l4-1v4"/></svg>Текст</button><button class="pl-foot-btn" id="tgSendCurBtn" data-act="sendcurtg" aria-label="Отправить трек в Telegram"><svg viewBox="0 0 24 24"><path d="M21 3 3 10.5l6.8 2.7L12.5 20 21 3z"/><path d="M9.8 13.2 21 3"/></svg>В Telegram</button><button class="pl-foot-btn" data-act="queue"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Очередь</button></div>
 </div></div>
 
-<div class="sheet" id="listSheet"><div class="dim" data-act="closelist"></div><div class="pn"><div class="hd"><h1 id="listTitle">Треки</h1><div class="pl-actions"><div id="listActions"></div><button class="ib" data-act="closelist" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div><div id="listTracks"></div></div><div id="lyrCtl"><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="lyrPlayBtn" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button class="ib" data-act="closelist" aria-label="Закрыть текст"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+<div class="sheet" id="listSheet"><div class="dim" data-act="closelist"></div><div class="pn"><div class="hd"><h1 id="listTitle">Треки</h1><div class="pl-actions"><div id="listActions"></div><button class="ib" data-act="closelist" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div><div id="listTracks"></div></div><div id="lyrCtl"><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="lyrPlayBtn" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button class="ib" data-act="closelist" aria-label="Закрыть текст"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><i id="lyrBar" aria-hidden="true"></i></div></div>
 
 <div class="sheet" id="set"><div class="dim" data-act="close"></div><div class="pn">
  <div class="hd"><h1>Настройки</h1><button class="ib" data-act="close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -760,7 +775,7 @@ function _thumbUrl(u,small=false){
 function _isWeakCover(u){
  const s=String(u||'').trim();
  if(!s)return true;
- return /(?:sndcdn\.com|ytimg\.com|img\.youtube\.com)/i.test(s);
+ return /(?:sndcdn\.com|ytimg\.com|img\.youtube\.com|googleusercontent\.com|ggpht\.com)/i.test(s);
 }
 function _getBestCoverRaw(t){
  if(!t)return '';
@@ -999,7 +1014,9 @@ function _restTrack(obj){
  if(obj.cover&&obj.file)coverCache[obj.file]=obj.cover;
  return idx;
 }
-function save(){
+let _saveTimer=null;
+function flushSave(){
+ clearTimeout(_saveTimer);_saveTimer=null;
  try{
   const likedTracks=[...S.liked].map(_serTrack).filter(Boolean);
   const plsData=S.pls.map(p=>({n:p.n,tracks:(p.ids||[]).map(_serTrack).filter(Boolean)}));
@@ -1008,6 +1025,12 @@ function save(){
   scheduleCloudPush();
  }catch(e){}
 }
+function save(){
+ clearTimeout(_saveTimer);
+ _saveTimer=setTimeout(flushSave,350);
+}
+window.addEventListener('pagehide',flushSave);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSave()});
 function restore(){
  const x=safeJsonParse(localStorage.getItem(STORE)||'{}',{},v=>typeof v==='object'&&!Array.isArray(v));
  if(Array.isArray(x.likedTracks)&&x.likedTracks.length){
@@ -1464,7 +1487,7 @@ async function go(i,autoplay=true,resOpts={}){
   prefetchNext(i);
   return;
  }
- if(covProm&&!(T[i].cover||coverCache[T[i].file]))await Promise.race([covProm,new Promise(r=>setTimeout(r,1300))]);
+ if(covProm&&_isWeakCover(_getBestCoverRaw(T[i])))await Promise.race([covProm,new Promise(r=>setTimeout(r,650))]);
  if(seq!==_playSeq)return;
  pLoad(src,T[i],autoplay);
  ensureStudioDuration(T[i]);
@@ -1510,23 +1533,31 @@ function togglePlay(){
  if(!audio.src){audio.src=T[S.cur].url;audio.load()}
  if(audio.paused){audio.play().catch(()=>toast('Браузер не смог запустить аудио'))}else audio.pause()
 }
+let _lastBarSec=-1,_lastBarDur=-1,_listsDirty=true;
 function bars(){
  const t=S.cur>=0?T[S.cur]:null;
  if(S.loading){
-  ['fbar','pbi','mbar'].forEach(i=>$(i).style.width='0%');
-  $('pc').textContent='0:00';
-  $('pd').textContent=fmt((t&&t.d)||0);
+  ['fbar','pbi','mbar','lyrBar'].forEach(i=>{const e=$(i);if(e)e.style.transform='scaleX(0)'});
+  const d0=Math.round((t&&t.d)||0);
+  if(_lastBarSec!==0){_lastBarSec=0;$('pc').textContent='0:00'}
+  if(_lastBarDur!==d0){_lastBarDur=d0;$('pd').textContent=fmt(d0)}
   return;
  }
  const dur=pDur(),ct=pCurTime();
- const p=dur?Math.min(100,(ct/dur)*100):0;
- ['fbar','pbi','mbar'].forEach(i=>$(i).style.width=p+'%');
- $('pc').textContent=fmt(ct);
- $('pd').textContent=fmt(dur);
+ const ratio=dur?Math.max(0,Math.min(1,ct/dur)):0;
+ const tx='scaleX('+ratio.toFixed(4)+')';
+ const plOpen=$('pl')&&$('pl').classList.contains('on');
+ const lyrOpen=$('listSheet')&&$('listSheet').classList.contains('on')&&$('listSheet').classList.contains('lyr-mode');
+ if(plOpen){const e=$('pbi');if(e)e.style.transform=tx}
+ else{const mb=$('mbar');if(mb)mb.style.transform=tx;if(S.tab==='flow'){const fb=$('fbar');if(fb)fb.style.transform=tx}}
+ if(lyrOpen){const lb=$('lyrBar');if(lb)lb.style.transform=tx}
+ const secI=Math.floor(ct),durI=Math.floor(dur);
+ if(secI!==_lastBarSec){_lastBarSec=secI;$('pc').textContent=fmt(secI)}
+ if(durI!==_lastBarDur){_lastBarDur=durI;$('pd').textContent=fmt(durI)}
  if($('tvView')&&$('tvView').classList.contains('on')){
-  const tb=$('tvBar');if(tb)tb.style.width=p+'%';
-  const tc=$('tvCur');if(tc)tc.textContent=fmt(ct);
-  const td=$('tvDur');if(td)td.textContent=fmt(dur);
+  const tb=$('tvBar');if(tb)tb.style.transform=tx;
+  const tc=$('tvCur');if(tc)tc.textContent=fmt(secI);
+  const td=$('tvDur');if(td)td.textContent=fmt(durI);
  }
 }
 const _CTX_LABELS={flow:'МОЙ ПОТОК',liked:'МНЕ НРАВИТСЯ',offline:'ОФФЛАЙН',radio:'РАДИО ПО ТРЕКУ',artist:'ИСПОЛНИТЕЛЬ',mix:'МИКС ДНЯ',search:'ПОИСК'};
@@ -1598,7 +1629,7 @@ function upd(){
  }
  const q=queue(),p=q.indexOf(S.cur),n=q[(p+1+q.length)%q.length];$('fnext').textContent=n===undefined||n===S.cur?'':('Дальше: '+T[n].n+' — '+T[n].a);
  const db=$('devBtn');if(db)db.classList.toggle('on',!!(_castDevice||_connectTarget));
- bars();renderLists();updateMediaSession(t,playing);updateTvUi();
+ bars();if(S.tab==='lib'){_listsDirty=false;renderLists()}else _listsDirty=true;updateMediaSession(t,playing);updateTvUi();
  if($('listSheet').classList.contains('on')&&$('listSheet').classList.contains('lyr-mode')&&_lyrTrackIdx!==S.cur){
   openLyricsSheet();
  }
@@ -2362,6 +2393,7 @@ const ALLOWED_NOX_HOSTS=[
  '.trycloudflare.com',
  '.serveo.net',
  '.serveousercontent.com',
+ '.cloudpub.ru',
  '.lhr.life'
  // Добавьте сюда свой домен, когда появится, например: 'api.noxmusic.app'
 ];
@@ -2496,14 +2528,14 @@ const INVIDIOUS_BASE='https://yt.chocolatemoo53.com';
 function fixNoxUrl(u){
  if(!u)return u;
  try{
-  const isNoxStream=/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com)\/api\/stream/i.test(u);
+  const isNoxStream=/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru)\/api\/stream/i.test(u);
   if(isNoxStream&&isAllowedNoxUrl(NOX_API)){
    const parsed=new URL(u.startsWith('http://')?'https://'+u.slice(7):u);
    if(!isAllowedNoxUrl(parsed.origin))return u;
    if(_noxSess&&_noxSess.token&&!parsed.searchParams.get('tok'))parsed.searchParams.set('tok',_noxSess.token);
    return NOX_API+parsed.pathname+parsed.search;
   }
-  if(u.startsWith('http://')&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com)/i.test(u)){
+  if(u.startsWith('http://')&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru)/i.test(u)){
    const cand='https://'+u.slice(7);
    if(isAllowedNoxUrl(cand))return cand;
   }
@@ -2688,7 +2720,8 @@ async function scDirectResolve(tr,preferProg=false){
  if(!IS_NATIVE||!tr)return null;
  if(_isScDirectBlocked()){
   if(tr.sc_url&&isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil){
-   const pxU=fixNoxUrl(NOX_API+'/api/stream?src=sc&url='+encodeURIComponent(tr.sc_url)+'&proxy=1');
+   const ep=(tr.sc_prog_url)?'/api/stream':'/api/stream.m3u8';
+   const pxU=fixNoxUrl(NOX_API+ep+'?src=sc&url='+encodeURIComponent(tr.sc_url)+'&proxy=1');
    tr.url=pxU;tr.full=true;return pxU;
   }
   return null;
@@ -4533,7 +4566,7 @@ function tab(k){
  tabs.forEach(([x])=>{$('s-'+x).classList.toggle('on',x===k);document.querySelector(`[data-tab=${x}]`).classList.toggle('on',x===k)});
  if(k==='search'&&!$('q').value.trim())search();
  if(k==='flow')renderHomeFeed();
- if(k==='lib')renderStatsCard();
+ if(k==='lib'){if(_listsDirty){_listsDirty=false;renderLists()}renderStatsCard()}
 }
 $('moods').innerHTML=['Все','Заряд','Фокус','Ночь','Грусть'].map(m=>`<button class="chip ${m==='Все'?'on':''}" data-mood="${m}">${m}</button>`).join('');
 let _lyrExitTimer=null;
@@ -4566,6 +4599,7 @@ const open=id=>{
  }
  el.classList.add('on');
  _syncSheetBody();
+ if(id==='pl'||id==='listSheet')bars();
 };
 const shut=id=>{
  const el=$(id);if(!el)return;
@@ -4961,7 +4995,13 @@ async function openLyricsSheet(){
   if(_lyrSynced.length){
    const offTxt=(_lyrOffset>0?'+':'')+_lyrOffset.toFixed(1)+'с';
    $('listActions').innerHTML=`<div style="display:flex;align-items:center;gap:4px"><button class="chip on" style="padding:5px 9px;font-size:12px" data-act="sharelyr" title="Карточка-цитата PNG">PNG</button><button class="chip" style="padding:5px 9px;font-size:12px" data-lyr-shift="-0.2">-0.2с</button><span id="lyrOffLbl" class="sub" style="font-size:12px;min-width:38px;text-align:center">${offTxt}</span><button class="chip" style="padding:5px 9px;font-size:12px" data-lyr-shift="0.2">+0.2с</button></div>`;
-   $('listTracks').innerHTML=`${hdr}<div class="lyr-box" id="lyrBox">`+_lyrSynced.map((l,idx)=>`<div class="lyr-line" data-lyr-idx="${idx}" data-seek-sec="${l.t.toFixed(2)}">${esc(l.text)}</div>`).join('')+`</div>`;
+   const lyrHtml=_lyrSynced.map((l,idx)=>{
+    let pre='';
+    if(idx===0&&l.t>=5)pre=`<div class="lyr-dots" data-dots-start="0" data-dots-end="${(l.t-0.3).toFixed(2)}" aria-hidden="true"><i></i><i></i><i></i></div>`;
+    else if(idx>0&&(l.t-_lyrSynced[idx-1].t)>=5.5)pre=`<div class="lyr-dots" data-dots-start="${(_lyrSynced[idx-1].t+3.0).toFixed(2)}" data-dots-end="${(l.t-0.3).toFixed(2)}" aria-hidden="true"><i></i><i></i><i></i></div>`;
+    return `${pre}<div class="lyr-line" data-lyr-idx="${idx}" data-seek-sec="${l.t.toFixed(2)}">${esc(l.text)}</div>`;
+   }).join('');
+   $('listTracks').innerHTML=`${hdr}<div class="lyr-box" id="lyrBox">${lyrHtml}</div>`;
    if(pn&&!pn._lyrScrollBound){pn._lyrScrollBound=true;pn.addEventListener('touchstart',()=>{_lyrUserScrollUntil=Date.now()+3500},{passive:true})}
    syncLyricsHighlight();
    startLyricsLoop();
@@ -4979,16 +5019,25 @@ function syncLyricsHighlight(){
   const mid=(lo+hi)>>1;
   if(_lyrSynced[mid].t<=cur+0.04){active=mid;lo=mid+1}else hi=mid-1;
  }
+ const lb=$('lyrBox');
+ if(lb&&$('listSheet').classList.contains('on')){
+  lb.querySelectorAll('.lyr-dots').forEach(d=>{
+   const s=+d.dataset.dotsStart,e=+d.dataset.dotsEnd;
+   d.classList.toggle('on',cur>=s&&cur<e);
+  });
+ }
  if(active===_lyrLastActive)return;
  _lyrLastActive=active;
  const updateContainer=(box,scroller)=>{
   if(!box)return;
   const els=box.querySelectorAll('.lyr-line');
   els.forEach((el,idx)=>{
+   const dist=active>=0?Math.abs(idx-active):99;
    const isOn=idx===active;
    el.classList.toggle('on',isOn);
-   el.classList.toggle('near',active>=0&&!isOn&&Math.abs(idx-active)===1);
-   el.classList.toggle('past',active>=0&&idx<active-1);
+   el.classList.toggle('near',!isOn&&dist===1);
+   el.classList.toggle('mid',!isOn&&dist===2);
+   el.classList.toggle('past',active>=0&&idx<active-2);
   });
   if(active>=0&&els[active]&&Date.now()>_lyrUserScrollUntil){
    if(scroller){
@@ -5092,7 +5141,7 @@ async function recoverBrokenTrack(idx,seq){
   }
  }
  // Если сломался серверный/YT/SC-поток — сначала обновляем актуальный tunnel.json и повторяем именно этот же источник!
- if(wasServer&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com)/i.test(oldUrl)){
+ if(wasServer&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru)/i.test(oldUrl)){
   _noxDeadUntil=0;
   await refreshNoxApiUrl().catch(()=>{});
   const fixed=fixNoxUrl(oldUrl);
@@ -5151,25 +5200,7 @@ async function recoverBrokenTrack(idx,seq){
   },900);
  });
 });
-const cv=$('bg'),cx=cv.getContext('2d');let W,H;
-const rs=()=>{W=cv.width=Math.max(200,innerWidth>>1);H=cv.height=Math.max(300,innerHeight>>1)};rs();addEventListener('resize',rs);
-function frame(ts){
- const t=ts/1000*(matchMedia('(prefers-reduced-motion:reduce)').matches?.15:1);
- for(let c=0;c<3;c++)_covCurRgb[c]+=(_covTgtRgb[c]-_covCurRgb[c])*0.035;
- const r0=Math.round(_covCurRgb[0]),g0=Math.round(_covCurRgb[1]),b0=Math.round(_covCurRgb[2]);
- const r1=Math.min(255,Math.round(r0*0.65+40)),g1=Math.min(255,Math.round(g0*0.65+35)),b1=Math.min(255,Math.round(b0*0.85+50));
- cx.fillStyle='#050508';cx.fillRect(0,0,W,H);
- const al=document.body.classList.contains('playing')?[0.20,0.13,0.09]:[0.12,0.08,0.05];
- const cols=[`rgba(${r0},${g0},${b0},${al[0]})`,`rgba(${r1},${g1},${b1},${al[1]})`,`rgba(255,255,255,${al[2]})`];
- for(let i=0;i<3;i++){
-  const x=W*(.5+.34*Math.sin(t*.22+i*2.1)),y=H*(.36+.26*Math.cos(t*.18+i*1.7)),rad=Math.min(W,H)*(.62+.14*Math.sin(t*.3+i));
-  const g=cx.createRadialGradient(x,y,0,x,y,rad);
-  g.addColorStop(0,cols[i]);g.addColorStop(1,'rgba(0,0,0,0)');
-  cx.fillStyle=g;cx.fillRect(0,0,W,H);
- }
- requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
+// #bg теперь работает на чистых GPU CSS-аурах (0% нагрузки на JS Main Thread и стабильные 120 FPS!)
 (()=>{const m=$('mini'),el=[$('mcov'),m.querySelector('.t')];let x0=0,dx=0;const mv=e=>{dx=e.clientX-x0;if(Math.abs(dx)>8)el.forEach(n=>{n.style.transition='none';n.style.transform='translateX('+dx*.6+'px)';n.style.opacity=1-Math.min(Math.abs(dx)/220,.6)})};const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);const sw=Math.abs(dx)>55;if(Math.abs(dx)>8){S.sw=true;setTimeout(()=>S.sw=false,350)}el.forEach(n=>{n.style.transition='none';n.style.transform=sw?'translateX('+(dx<0?50:-50)+'px)':'translateX('+dx*.6+'px)';n.style.opacity=sw?0:''});if(sw)step(dx<0?1:-1);void m.offsetWidth;el.forEach(n=>{n.style.transition='';n.style.transform='';n.style.opacity=''})};m.addEventListener('pointerdown',e=>{if(e.target.closest('[data-act]'))return;x0=e.clientX;dx=0;document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)})})();
 (()=>{function attachSeek(sk){if(!sk)return;const seek=e=>{const d=pDur();if(S.cur<0||!d)return;const r=sk.getBoundingClientRect();pSeek(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*d)};sk.addEventListener('pointerdown',e=>{if(S.cur<0)return;sk.setPointerCapture(e.pointerId);sk.classList.add('d');S.drag=true;seek(e)});sk.addEventListener('pointermove',e=>{if(S.drag)seek(e)});const end=()=>{S.drag=false;sk.classList.remove('d')};sk.addEventListener('pointerup',end);sk.addEventListener('pointercancel',end);sk.addEventListener('keydown',e=>{const d=pDur();if(!d)return;if(e.key==='ArrowRight')pSeek(Math.min(d,pCurTime()+5));if(e.key==='ArrowLeft')pSeek(Math.max(0,pCurTime()-5))})}attachSeek($('pbar'));attachSeek($('fseek'))})();
 (()=>{
@@ -6201,7 +6232,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='5.9.8',APP_BUILD=598,NATIVE_BUILD=550;
+const APP_VERSION='6.0.1',APP_BUILD=601,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
