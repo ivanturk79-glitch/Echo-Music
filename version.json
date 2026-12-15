@@ -1,8 +1,8 @@
 {
-  "version": "6.1.1",
-  "build": 611,
+  "version": "6.1.2",
+  "build": 612,
   "minNative": 530,
-  "notes": "Убрана виниловая загрузка + чистая быстрая анимация входа строго 1 раз за запуск",
+  "notes": "Блокировка мусорных обложек (muzvat.com и др.) в CarPlay/Lock Screen + кнопки Лайк и Дизлайк в режиме машины",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "ea9ee3f1c9b02165d76c670575e16aaa26d6c2e9bf3ba4ec5a39c3128fbf8895"
+  "sha256": "6e0184aa0241eea375fa413937957e080502f151e6bac3321709f5bfc3af8006"
 }
