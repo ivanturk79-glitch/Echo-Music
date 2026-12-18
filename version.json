@@ -1,8 +1,8 @@
 {
-  "version": "6.3.0",
-  "build": 630,
+  "version": "6.4.0",
+  "build": 640,
   "minNative": 530,
-  "notes": "Новый дизайн Liquid Glass (iOS 26): парящие стеклянные док и мини-плеер, сапфировая аура обложки и стеклянные капсулы управления",
+  "notes": "Кардинальный редизайн Liquid Glass (iOS 26): открытая главная «Моя волна», крупные обложки «Новые релизы», чистая типографика SF, полноэкранный плеер со светящимся бегунком и стеклянными капсулами",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "35610187c2fd562673223b13e8bb389681f259cdd902c7294fb9e9ada695a604"
+  "sha256": "d9581af92cddaa7aaffcb2fd4a191c3b8daa4ee7af260ea3410a5affd4004c23"
 }

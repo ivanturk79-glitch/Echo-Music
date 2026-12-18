@@ -401,48 +401,141 @@ body.theme-eco *{backdrop-filter:none!important}
 @keyframes spWordIn{0%{opacity:0;transform:translate3d(0,8px,0);letter-spacing:.22em}100%{opacity:.95;transform:translate3d(0,0,0);letter-spacing:.34em}}
 .nox-load{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:36px 16px;text-align:center;color:var(--mu);font-size:13.5px}
 .nox-spin{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.14);border-top-color:#ffffff;animation:vinylSpin .75s linear infinite}
-/* === Liquid Glass iOS 26 Redesign (v6.3.0) === */
-:root{--bg:#040508;--s1:rgba(16,21,30,.72);--s2:rgba(24,31,44,.76);--tx:#ffffff;--mu:rgba(216,225,242,.56);--ln:rgba(255,255,255,.13);--lg-bg:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.045));--lg-ring:1px solid rgba(255,255,255,.19);--lg-sheen:inset 0 1px 0 rgba(255,255,255,.26),0 10px 28px rgba(0,0,0,.44)}
-#bg{background:#040508;opacity:.78}
-#bg::before{background:radial-gradient(circle,rgba(var(--cov-rgb,88,130,192),.28) 0%,rgba(var(--cov-rgb,88,130,192),0) 70%)}
-#bg::after{background:radial-gradient(circle,rgba(var(--cov-rgb,160,196,245),.15) 0%,rgba(0,0,0,0) 70%)}
-.home-head{margin:4px 0 10px}
-.home-head h1{font-size:24px;letter-spacing:-.03em}
-.home-av,.home-acts .ib{background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
-.flow-hero{border-radius:30px;padding:12px 6px 10px;background:radial-gradient(ellipse 96% 68% at 50% 26%,rgba(var(--cov-rgb,88,130,192),.26) 0%,rgba(8,12,20,.18) 62%,transparent 100%);border:0;overflow:visible}
-.flow-hero-top{margin-bottom:4px}
-.flow-hero-title{font-size:25px;letter-spacing:-.03em;margin:2px 0 16px}
-.live-pill{background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
-#fcov{width:184px;height:184px;border-radius:24px;border:1px solid rgba(255,255,255,.22);box-shadow:0 26px 64px -14px rgba(var(--cov-rgb,88,130,192),.52),0 16px 34px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.28)}
-.fl-ctl{gap:11px;margin-top:20px}
-.fl-ctl .big{width:52px;height:52px;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.07));color:#ffffff;border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 10px 26px rgba(0,0,0,.46)}
-.fl-ctl .hl{width:52px;height:52px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:var(--lg-sheen)}
-.pill{height:52px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:var(--lg-sheen)}
-.pill b{font-size:15px;font-weight:600;color:#fff}
-.pill small{color:rgba(216,225,242,.62)}
-.chip{background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
-.chip.on{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(232,238,248,.92));color:#05070b;border-color:rgba(255,255,255,.9);box-shadow:0 6px 20px rgba(0,0,0,.32)}
-.chart-card .cov,.mix-card,.hub-card,.pc,.rec-card,.stat-card{border-color:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.34)}
-.chart-card .cov{border-radius:20px}
-.sf{border-radius:24px;background:linear-gradient(180deg,rgba(28,34,48,.76),rgba(14,18,26,.86));border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 30px rgba(0,0,0,.45)}
-#mini{border-radius:26px;padding:7px 10px;background:linear-gradient(180deg,rgba(32,39,54,.72),rgba(14,18,26,.82));backdrop-filter:blur(34px) saturate(185%);-webkit-backdrop-filter:blur(34px) saturate(185%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 16px 38px rgba(0,0,0,.62)}
-#mini .cov{border-radius:13px;border:1px solid rgba(255,255,255,.16)}
-#mini .pb{background:linear-gradient(90deg,rgba(255,255,255,.55),#ffffff);opacity:.9}
-#nav{height:60px;padding:5px;border-radius:99px;background:linear-gradient(180deg,rgba(34,41,58,.68),rgba(13,17,25,.84));backdrop-filter:blur(36px) saturate(190%);-webkit-backdrop-filter:blur(36px) saturate(190%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 14px 36px rgba(0,0,0,.64)}
-#navPill{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.09));border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.40),0 4px 16px rgba(0,0,0,.28)}
-#nav button{color:rgba(216,225,242,.58)}
-#nav button.on{color:#ffffff;font-weight:600;text-shadow:0 0 14px rgba(255,255,255,.35)}
-.sheet .pn{background:linear-gradient(180deg,rgba(24,30,42,.92),rgba(9,12,18,.98));border-color:rgba(255,255,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 -22px 60px rgba(0,0,0,.78)}
-#pl .pn{background:radial-gradient(ellipse 100% 56% at 50% 24%,rgba(var(--cov-rgb,88,130,192),.38) 0%,rgba(10,14,22,.96) 65%),#05070b}
-#pl .hd .ib{width:40px;height:40px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.24);color:rgba(255,255,255,.9)}
-#pcov,.cov-side{border-radius:24px;border:1px solid rgba(255,255,255,.24)}
-#pl .bar{height:4px;background:rgba(255,255,255,.16)}
-#pl .seek.d .bar{height:8px}
-.ctl .big{width:70px;height:70px;background:linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,.08));color:#ffffff;border:1px solid rgba(255,255,255,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.44),0 14px 34px rgba(0,0,0,.48)}
-.pl-extra-row{gap:10px!important}
-.pl-foot-btn{flex:1;justify-content:center;padding:10px 12px;border-radius:99px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 22px rgba(0,0,0,.32);color:rgba(255,255,255,.92);font-size:13px;font-weight:500}
+/* === Liquid Glass iOS 26 Architectural Redesign (v6.4.0) === */
+:root{--bg:#030407;--s1:rgba(15,20,30,.72);--s2:rgba(22,30,44,.78);--tx:#ffffff;--mu:rgba(214,224,242,.54);--ln:rgba(255,255,255,.13);--cov-rgb:62,108,176;--cov-hex:#8cb8f8;--lg-bg:linear-gradient(180deg,rgba(190,214,255,.13),rgba(255,255,255,.045));--lg-bg-hi:linear-gradient(160deg,rgba(255,255,255,.24),rgba(190,214,255,.07));--lg-ring:1px solid rgba(255,255,255,.20);--lg-ring-hi:1px solid rgba(255,255,255,.30);--lg-sheen:inset 0 1px 0 rgba(255,255,255,.28),0 12px 30px rgba(0,0,0,.46);--lg-sheen-hi:inset 0 1px 0 rgba(255,255,255,.42),0 14px 34px rgba(0,0,0,.52);--font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Display",Onest,system-ui,"Segoe UI",sans-serif}
+html,body{background:#030407;font-family:var(--font-ui)}
+h1,h2,.flow-hero-title,.vibe-card b,.home-av{font-family:var(--font-ui);font-weight:700;letter-spacing:-.028em}
+svg{stroke-width:1.75}
+#bg{background:#030407;opacity:.92}
+#bg::before{left:50%;top:-6%;margin-left:-46vw;width:92vw;height:92vw;max-width:460px;max-height:460px;background:radial-gradient(circle,rgba(var(--cov-rgb,62,108,176),.36) 0%,rgba(var(--cov-rgb,62,108,176),.10) 44%,rgba(3,4,7,0) 72%)}
+#bg::after{right:-20%;bottom:18%;width:78vw;height:78vw;max-width:420px;max-height:420px;background:radial-gradient(circle,rgba(var(--cov-rgb,112,158,224),.14) 0%,rgba(3,4,7,0) 70%)}
+.scr{padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(184px + env(safe-area-inset-bottom,0px))}
+#s-flow{padding:calc(12px + env(safe-area-inset-top,0px)) 20px calc(184px + env(safe-area-inset-bottom,0px))}
+.hd{margin:2px 0 18px}
+.hd h1{font-size:29px;font-weight:700;letter-spacing:-.03em}
+.hd .ib{width:38px;height:38px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);color:rgba(255,255,255,.88)}
+.hd .ib svg{width:19px;height:19px}
+/* Home Header — Concept 1: clean "Моя волна" left + refined "Nox" right */
+.home-head{margin:4px 0 18px;align-items:baseline}
+.home-head h1{font-size:29px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:#fff}
+#homeSub,.home-acts [data-act="gosearch"]{display:none!important}
+.home-av{width:auto;height:34px;padding:0 4px;border-radius:10px;background:transparent;border:0;box-shadow:none;font-size:19px;font-weight:600;letter-spacing:-.02em;color:rgba(218,228,245,.58)}
+.home-av:active{color:#fff;transform:scale(.95)}
+.sleep-pill{background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+/* Home Hero — Concept 1: open floating cover in sapphire glow + [▶] [Glass Pill] [♡] */
+.flow-hero{border-radius:0;padding:4px 0 2px;background:transparent;border:0;overflow:visible}
+.flow-hero-top,.flow-hero-title,#fseek,#fnext{display:none!important}
+.fl-main{position:relative;padding:2px 0}
+.fl-main::before{content:"";position:absolute;left:50%;top:50%;width:290px;height:290px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(var(--cov-rgb,62,108,176),.42) 0%,rgba(var(--cov-rgb,62,108,176),.12) 48%,transparent 72%);pointer-events:none;z-index:0}
+#fcov{position:relative;z-index:1;width:196px;height:196px;border-radius:22px;border:1px solid rgba(255,255,255,.18);box-shadow:0 28px 66px -14px rgba(var(--cov-rgb,62,108,176),.48),0 18px 38px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.24);transform:scale(1)}
+body.playing #fcov{transform:scale(1.015);box-shadow:0 32px 76px -12px rgba(var(--cov-rgb,62,108,176),.60),0 20px 44px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.30)}
+.fl-ctl{position:relative;z-index:1;gap:12px;margin-top:22px;padding:0 2px}
+.fl-ctl .big{width:48px;height:48px;background:var(--lg-bg-hi);color:#ffffff;border:var(--lg-ring-hi);box-shadow:var(--lg-sheen-hi);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.fl-ctl .big svg{width:20px;height:20px}
+.fl-ctl .hl{width:48px;height:48px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:var(--lg-sheen);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);color:rgba(255,255,255,.9)}
+.fl-ctl .hl svg{width:21px;height:21px}
+.pill{height:48px;padding:0 20px;background:linear-gradient(180deg,rgba(165,194,238,.16),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 10px 26px rgba(0,0,0,.44);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.pill b{font-size:15px;font-weight:600;letter-spacing:-.015em;color:#ffffff}
+.pill small{display:none!important}
+#moods{margin-top:16px!important;gap:7px}
+#moods .chip{padding:6px 13px;font-size:12.5px}
+.chip{padding:8px 14px;background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);color:rgba(232,240,255,.84);font-weight:500}
+.chip.on{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(230,238,250,.90));color:#04060a;border-color:rgba(255,255,255,.92);box-shadow:0 6px 20px rgba(0,0,0,.35);font-weight:600}
+/* Home Feed — Concept 1: Large borderless 2-up "Новые релизы" square art */
+#homeFeed{margin-top:6px;gap:2px}
+.sec{margin:24px 0 12px}
+.sec h2{font-size:19px;font-weight:700;letter-spacing:-.022em;color:#fff}
+.rel-row{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -20px;padding:2px 20px 8px;scroll-snap-type:x proximity}
+.rel-card{width:calc(50vw - 26px);max-width:210px;min-width:154px;flex:none;text-align:left;scroll-snap-align:start;background:transparent;border:0;padding:0}
+.rel-card .cwrap{position:relative;width:100%;aspect-ratio:1;margin-bottom:8px}
+.rel-card .cov{width:100%;height:100%;border-radius:18px;font-size:40px;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 32px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.18)}
+.rel-card b{display:block;font-size:14.5px;font-weight:600;letter-spacing:-.01em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rel-card small{display:block;font-size:12.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.rel-card .eq-ov{position:absolute;right:9px;bottom:9px;z-index:2;padding:5px 7px;border-radius:10px;background:rgba(6,9,16,.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.24);display:inline-flex;align-items:flex-end;gap:2px;height:22px}
+.rel-card .eq-ov i{display:block;width:2.5px;height:4px;border-radius:2px;background:#fff}
+body.playing .rel-card .eq-ov i:nth-child(1){animation:eqBar .72s ease-in-out infinite alternate}
+body.playing .rel-card .eq-ov i:nth-child(2){animation:eqBar .56s ease-in-out .18s infinite alternate}
+body.playing .rel-card .eq-ov i:nth-child(3){animation:eqBar .68s ease-in-out .34s infinite alternate}
+.rec-grid{gap:9px}
+.rec-card{padding:6px 11px 6px 6px;border-radius:16px;background:var(--lg-bg);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.rec-card .cov{width:42px;height:42px;border-radius:11px}
+.rec-card span{font-size:13px;font-weight:600;color:rgba(255,255,255,.92)}
+.mix-card{width:152px;padding:0;border-radius:0;background:transparent;border:0;box-shadow:none}
+.mix-grid{border-radius:18px;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 28px rgba(0,0,0,.48);margin-bottom:8px}
+.mix-card b{font-size:14px;font-weight:600}
+.mix-card small{font-size:12px}
+.chart-card{width:148px}
+.chart-card .cwrap,.chart-card .cov{width:148px;height:148px;border-radius:18px}
+.chart-card .cov{border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 28px rgba(0,0,0,.48)}
+.chart-card .rk-badge{display:none}
+/* Search — Liquid Glass pill input & airy track rows */
+.sf{height:50px;border-radius:99px;padding:0 18px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 12px 28px rgba(0,0,0,.42)}
+.sf:focus-within{border-color:rgba(255,255,255,.40);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 0 0 3px rgba(var(--cov-rgb,62,108,176),.24)}
+.row{padding:8px 10px;border-radius:16px}
+.row .cov{width:52px;height:52px;border-radius:13px;border:1px solid rgba(255,255,255,.12)}
+.row.on{background:linear-gradient(90deg,rgba(var(--cov-rgb,88,136,204),.22),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+/* Collection — Smoked Liquid Glass hub & borderless playlists */
+.hub-card{border-radius:22px;padding:15px;background:linear-gradient(155deg,var(--ha,rgba(140,180,255,.14)),rgba(18,24,36,.68) 60%,rgba(10,14,22,.82));border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 28px rgba(0,0,0,.42)}
+.hub-ico{width:42px;height:42px;border-radius:14px;border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+.hub-card .big{width:38px;height:38px;background:var(--lg-bg-hi)!important;color:#fff!important;border:var(--lg-ring-hi);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.stat-card{border-radius:20px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 10px 24px rgba(0,0,0,.36)}
+.pc{padding:0;background:transparent;border:0;box-shadow:none;min-height:0;gap:7px}
+.pl-cov{border-radius:18px;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 28px rgba(0,0,0,.46)}
+.pc.new{border-radius:18px;border:1px dashed rgba(255,255,255,.18);background:rgba(255,255,255,.03);min-height:156px}
+/* Mini-Player — Concept 1: clean single-action Liquid Glass pill above dock */
+#mini{bottom:calc(84px + env(safe-area-inset-bottom,0px));height:58px;border-radius:99px;padding:6px 12px 6px 8px;gap:10px;background:linear-gradient(180deg,rgba(48,58,76,.62),rgba(14,18,28,.80));backdrop-filter:blur(36px) saturate(185%);-webkit-backdrop-filter:blur(36px) saturate(185%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 16px 38px rgba(0,0,0,.64)}
+#mini .cov{width:42px;height:42px;border-radius:11px;border:1px solid rgba(255,255,255,.16)}
+#mini .t{padding-left:2px}
+#mini b{font-size:14px;font-weight:600;letter-spacing:-.01em}
+#mini small{font-size:12px;color:rgba(214,224,242,.60)}
+#mini [data-act="prev"],#mini [data-act="next"]{display:none!important}
+#mini #mplay{width:38px;height:38px;min-width:38px;border-radius:50%;color:#ffffff}
+#mini #mplay svg{width:20px;height:20px}
+#mini .pb{left:26px;right:26px;width:calc(100% - 52px);height:2px;background:linear-gradient(90deg,rgba(255,255,255,.45),rgba(255,255,255,.92));opacity:.75}
+/* Bottom Dock — Concept 1: floating Liquid Glass lens capsule */
+#nav{bottom:calc(12px + env(safe-area-inset-bottom,0px));height:62px;padding:4px;border-radius:99px;background:linear-gradient(180deg,rgba(44,54,72,.58),rgba(13,17,26,.82));backdrop-filter:blur(38px) saturate(190%);-webkit-backdrop-filter:blur(38px) saturate(190%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 16px 38px rgba(0,0,0,.66)}
+#navPill{left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/3);background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 4px 16px rgba(0,0,0,.28)}
+#nav button{gap:2px;color:rgba(214,224,242,.56);font-size:11px;font-weight:500}
+#nav button svg{width:21px;height:21px}
+#nav button.on{color:#ffffff;font-weight:600;text-shadow:0 0 14px rgba(255,255,255,.32)}
+/* Sheets & Full-Screen Player — Concept 1 Right iPhone */
+.sheet .pn{background:linear-gradient(180deg,rgba(24,31,44,.92),rgba(8,11,18,.98));border-color:rgba(255,255,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 -22px 60px rgba(0,0,0,.80)}
+#pl .pn{background:radial-gradient(ellipse 120% 62% at 50% 32%,rgba(var(--cov-rgb,72,118,176),.48) 0%,rgba(14,20,30,.92) 64%,rgba(4,6,10,1) 100%);padding:calc(12px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px))}
+#pl .hd .ib{width:38px;height:38px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.26);color:rgba(255,255,255,.92)}
+#pl .hd .ib svg{width:19px;height:19px}
+#plCtx{font-size:15px;font-weight:600;letter-spacing:-.01em;text-transform:none;color:rgba(255,255,255,.90)}
+#plBadge{margin-top:2px;padding:1px 8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:10px;color:rgba(218,228,245,.68)}
+#covStage{margin:12px 0 auto}
+#covTrack{width:min(86vw,356px);max-height:43vh}
+#pcov,.cov-side{border-radius:22px;border:1px solid rgba(255,255,255,.20);box-shadow:0 34px 86px -16px rgba(var(--cov-rgb,62,108,176),.52),0 22px 48px rgba(0,0,0,.70)}
+body.playing #pcov{box-shadow:0 40px 98px -14px rgba(var(--cov-rgb,62,108,176),.64),0 26px 54px rgba(0,0,0,.76)}
+.pl-meta-row{max-width:356px!important;margin-top:16px}
+#pl h1{font-size:23px;font-weight:700;letter-spacing:-.025em;margin:0 0 3px}
+#pa{font-size:15px;color:rgba(214,224,242,.68);text-decoration:none}
+#dlBtn,#plike{width:38px;height:38px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);color:rgba(255,255,255,.86)}
+#dlBtn svg,#plike svg{width:19px;height:19px}
+.pl-seek-wrap{max-width:356px!important;margin-top:10px!important}
+#pl .seek,#pl #pbar{height:auto;padding:12px 0 8px}
+#pl .bar{position:relative;height:3.5px;border-radius:99px;background:rgba(255,255,255,.20);overflow:visible;margin-top:0}
+#pl .seek.d .bar{height:5px}
+#pbi{border-radius:99px;background:#ffffff;box-shadow:0 0 10px rgba(255,255,255,.45)}
+#pbThumb{position:absolute;top:50%;left:0;width:11px;height:11px;border-radius:50%;background:#ffffff;transform:translate(-50%,-50%);box-shadow:0 0 12px rgba(255,255,255,.85),0 2px 6px rgba(0,0,0,.55);pointer-events:none;transition:width .16s ease,height .16s ease}
+#pl .seek.d #pbThumb{width:15px;height:15px}
+#pl .tm{font-size:12px;color:rgba(214,224,242,.56);font-variant-numeric:tabular-nums;margin-top:4px}
+.ctl{max-width:356px!important;margin-top:10px!important;padding:0 4px}
+.ctl .ib{color:#ffffff}
+.ctl #modeBtn,.ctl [data-act="addcur"]{width:38px;height:38px;color:rgba(214,224,242,.48)}
+.ctl #modeBtn.on{color:#ffffff}
+.ctl [data-act="prev"] svg,.ctl [data-act="next"] svg{width:26px;height:26px}
+.ctl .big{width:74px;height:74px;background:var(--lg-bg-hi);color:#ffffff;border:var(--lg-ring-hi);box-shadow:var(--lg-sheen-hi);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px)}
+.ctl .big svg{width:28px;height:28px}
+.pl-extra-row{max-width:356px!important;gap:10px!important;margin-top:16px!important}
+.pl-foot-btn{flex:1;height:44px;justify-content:center;padding:0 12px;border-radius:99px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 10px 24px rgba(0,0,0,.36);color:rgba(255,255,255,.94);font-size:13.5px;font-weight:500;gap:7px}
+.pl-foot-btn svg{width:17px;height:17px;opacity:.88}
 .pl-foot-btn:active{background:rgba(255,255,255,.18);color:#fff}
-.act-tile,.act-group{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.act-tile,.act-group{background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+#toast{background:linear-gradient(180deg,rgba(40,50,68,.88),rgba(14,18,28,.94));border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 14px 36px rgba(0,0,0,.64)}
+body.theme-oled #bg,body.theme-oled .fl-main::before{opacity:0!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body data-s="flow">
@@ -451,7 +544,7 @@ body.theme-eco *{backdrop-filter:none!important}
 <div id="snowLayer" aria-hidden="true"></div>
 <main id="app">
  <section id="s-flow" class="scr on">
-  <div class="home-head" id="homeHead"><div><h1 id="homeGreeting">Привет</h1><small id="homeSub">Персональный поток Nox</small></div><div class="home-acts"><span id="homeSleepPill" class="sleep-pill" style="display:none" data-act="set"></span><button class="ib" data-act="gosearch" aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button class="home-av" id="homeAvBtn" data-act="set" aria-label="Настройки и аккаунт">⚙</button></div></div>
+  <div class="home-head" id="homeHead"><div><h1 id="homeGreeting">Моя волна</h1><small id="homeSub">Персональный поток Nox</small></div><div class="home-acts"><span id="homeSleepPill" class="sleep-pill" style="display:none" data-act="set"></span><button class="ib" data-act="gosearch" aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button class="home-av" id="homeAvBtn" data-act="set" aria-label="Настройки и аккаунт">Nox</button></div></div>
   <div class="fl-top">
    <div class="flow-hero">
     <div class="flow-hero-top"><span class="live-pill" id="flowLivePill"><i></i>Мой поток</span><button class="ib" style="width:34px;height:34px" data-act="morecur" aria-label="Действия с треком"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button></div>
@@ -496,10 +589,10 @@ body.theme-eco *{backdrop-filter:none!important}
 <nav id="nav" aria-label="Разделы"></nav>
 
 <div class="sheet" id="pl"><div class="pn">
- <div class="hd" style="width:100%;gap:8px"><button class="ib" data-act="closepl" aria-label="Свернуть"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div style="flex:1;min-width:0;text-align:center"><div id="plCtx">СЕЙЧАС ИГРАЕТ</div><div id="plBadge"></div></div><button class="ib" data-act="morecur" aria-label="Меню трека" title="Меню трека"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button></div>
+ <div class="hd" style="width:100%;gap:8px"><button class="ib" data-act="closepl" aria-label="Свернуть"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div style="flex:1;min-width:0;text-align:center"><div id="plCtx">Nox</div><div id="plBadge"></div></div><button class="ib" data-act="morecur" aria-label="Меню трека" title="Меню трека"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button></div>
  <div id="covStage"><div id="covTrack"><div class="cov cov-side" id="pcovPrev" aria-hidden="true"></div><div class="cov" id="pcov"></div><div class="cov cov-side" id="pcovNext" aria-hidden="true"></div></div><div id="covHeartPop" aria-hidden="true">♥</div></div>
- <div style="display:flex;align-items:center;gap:8px;width:100%;max-width:348px"><div id="trackSwipe" style="flex:1;min-width:0;text-align:left;touch-action:pan-y"><h1 id="pt" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></h1><span class="sub" id="pa" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></div><button class="ib" id="dlBtn" data-act="downloadcur" aria-label="Скачать оффлайн" title="Скачать оффлайн"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button><button class="ib" id="plike" data-act="like" aria-label="Нравится"></button></div>
- <div style="width:100%;max-width:348px;margin-top:14px"><div class="seek" id="pbar" role="slider" tabindex="0" aria-label="Перемотка"><div class="bar"><i id="pbi"></i></div></div><div class="tm"><span id="pc">0:00</span><span id="pd">0:00</span></div></div>
+ <div class="pl-meta-row" style="display:flex;align-items:center;gap:8px;width:100%;max-width:348px"><div id="trackSwipe" style="flex:1;min-width:0;text-align:left;touch-action:pan-y"><h1 id="pt" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></h1><span class="sub" id="pa" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></div><button class="ib" id="dlBtn" data-act="downloadcur" aria-label="Скачать оффлайн" title="Скачать оффлайн"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button><button class="ib" id="plike" data-act="like" aria-label="Нравится"></button></div>
+ <div class="pl-seek-wrap" style="width:100%;max-width:348px;margin-top:14px"><div class="seek" id="pbar" role="slider" tabindex="0" aria-label="Перемотка"><div class="bar"><i id="pbi"></i><i id="pbThumb" aria-hidden="true"></i></div></div><div class="tm"><span id="pc">0:00</span><span id="pd">0:00</span></div></div>
  <div class="ctl" style="max-width:348px;margin-top:12px"><button class="ib" id="modeBtn" data-act="mode" aria-label="Режим воспроизведения"></button><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="pplay" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button class="ib" data-act="addcur" aria-label="Добавить в плейлист" title="В плейлист"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
  <div class="pl-extra-row" style="display:flex;align-items:center;justify-content:space-around;width:100%;max-width:348px;margin-top:14px"><button class="pl-foot-btn" data-act="lyrics"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h12M4 16h8M17 15v5a2 2 0 1 1-1.5-1.93V13l4-1v4"/></svg>Текст</button><button class="pl-foot-btn" id="devBtn" data-act="devices" aria-label="Устройства и AirPlay"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Устройства</button><button class="pl-foot-btn" data-act="queue"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Очередь</button></div>
  <div class="drive-bar"><button class="drive-btn dis" data-act="dislike" aria-label="Не нравится"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10zM17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg><span>Не нравится</span></button><button class="drive-btn" id="driveLikeBtn" data-act="like" aria-label="Нравится"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg><span>Нравится</span></button></div>
@@ -591,9 +684,9 @@ const IC={
  next:'<svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
  prev:'<svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
  heart:'<svg class="h" viewBox="0 0 24 24"><path d="M12 20.500s-8-5-8-10.500A4.500 4.500 0 0 1 12 7.200 4.500 4.500 0 0 1 20 10c0 5.500-8 10.500-8 10.500z"/></svg>',
- flow:'<svg viewBox="0 0 24 24"><path d="M3 8c3-3 6 3 9 0s6-3 9 0M3 13c3-3 6 3 9 0s6-3 9 0M3 18c3-3 6 3 9 0s6-3 9 0"/></svg>',
+ flow:'<svg viewBox="0 0 24 24"><path d="M2 12h4l2.5-5.5 3.5 11 3-6.5 2 3h5"/></svg>',
  search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
- lib:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 16V9l5-1v6"/><circle cx="8.500" cy="16" r="1.500"/><circle cx="13.500" cy="14" r="1.500"/></svg>',
+ lib:'<svg viewBox="0 0 24 24"><path d="M7 4h10"/><rect x="5" y="7" width="14" height="13" rx="3.5"/><path d="M10.5 16.2v-5.2l4-1v4.7"/><circle cx="9.2" cy="16.2" r="1.3"/><circle cx="13.2" cy="14.9" r="1.3"/></svg>',
  plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'
 };
 function _mkAudio(id){
@@ -1588,6 +1681,7 @@ function bars(){
  const t=S.cur>=0?T[S.cur]:null;
  if(S.loading){
   ['fbar','pbi','mbar','lyrBar'].forEach(i=>{const e=$(i);if(e)e.style.transform='scaleX(0)'});
+  const th0=$('pbThumb');if(th0)th0.style.left='0%';
   const d0=Math.round((t&&t.d)||0);
   if(_lastBarSec!==0){_lastBarSec=0;$('pc').textContent='0:00'}
   if(_lastBarDur!==d0){_lastBarDur=d0;$('pd').textContent=fmt(d0)}
@@ -1598,7 +1692,7 @@ function bars(){
  const tx='scaleX('+ratio.toFixed(4)+')';
  const plOpen=$('pl')&&$('pl').classList.contains('on');
  const lyrOpen=$('listSheet')&&$('listSheet').classList.contains('on')&&$('listSheet').classList.contains('lyr-mode');
- if(plOpen){const e=$('pbi');if(e)e.style.transform=tx}
+ if(plOpen){const e=$('pbi');if(e)e.style.transform=tx;const th=$('pbThumb');if(th)th.style.left=(ratio*100).toFixed(2)+'%'}
  else{const mb=$('mbar');if(mb)mb.style.transform=tx;if(S.tab==='flow'){const fb=$('fbar');if(fb)fb.style.transform=tx}}
  if(lyrOpen){const lb=$('lyrBar');if(lb)lb.style.transform=tx}
  const secI=Math.floor(ct),durI=Math.floor(dur);
@@ -1610,15 +1704,10 @@ function bars(){
   const td=$('tvDur');if(td)td.textContent=fmt(durI);
  }
 }
-const _CTX_LABELS={flow:'МОЙ ПОТОК',liked:'МНЕ НРАВИТСЯ',offline:'ОФФЛАЙН',radio:'РАДИО ПО ТРЕКУ',artist:'ИСПОЛНИТЕЛЬ',mix:'МИКС ДНЯ',search:'ПОИСК'};
+const _CTX_LABELS={flow:'Nox',liked:'Nox · Избранное',offline:'Nox · Оффлайн',radio:'Nox · Радио',artist:'Nox · Артист',mix:'Nox · Микс',search:'Nox'};
 function renderHomeHead(){
- const h=(new Date()).getHours();
- const gr=h>=5&&h<12?'Доброе утро':(h>=12&&h<18?'Добрый день':(h>=18&&h<23?'Добрый вечер':'Ночной вайб'));
- const hg=$('homeGreeting');if(hg)hg.textContent=gr;
- const sub=$('homeSub');
- if(sub)sub.textContent=(_acc&&_acc.login)?`@${_acc.login} · ваша волна Nox`:'Персональная волна Nox';
- const av=$('homeAvBtn');
- if(av)av.textContent=(_acc&&_acc.login)?String(_acc.login[0]||'?').toUpperCase():'⚙';
+ const hg=$('homeGreeting');if(hg)hg.textContent='Моя волна';
+ const av=$('homeAvBtn');if(av)av.textContent='Nox';
  const sp=$('homeSleepPill');
  if(sp){
   const leftMs=_sleepEnd?(_sleepEnd-Date.now()):0;
@@ -1649,7 +1738,7 @@ function upd(){
  $('ftitle').textContent=$('mt').textContent=$('pt').textContent=t.n;$('fart').textContent=$('ma').textContent=$('pa').textContent=t.a;
  $('fplay').innerHTML=$('pplay').innerHTML=playing?IC.pause:IC.play;$('mplay').innerHTML=playing?IC.pause:IC.play;
  const lpb=$('lyrPlayBtn');if(lpb)lpb.innerHTML=playing?IC.pause:IC.play;
- const pctx=$('plCtx');if(pctx)pctx.textContent=_CTX_LABELS[S.playSource]||'СЕЙЧАС ИГРАЕТ';
+ const pctx=$('plCtx');if(pctx)pctx.textContent=_CTX_LABELS[S.playSource]||'Nox';
  const pbd=$('plBadge');
  if(pbd){
   let btxt='';
@@ -4606,34 +4695,40 @@ function renderHomeFeed(){
  const hf=$('homeFeed');if(!hf)return;
  renderHomeHead();
  let html='';
- // 1. Недавно слушали (сетка 2x3 сразу на первом экране)
+ // 1. Новые релизы — крупная витрина 2-в-ряд сразу на первом экране (Liquid Glass Concept 1)
+ if(_releaseRadar.length){
+  html+=`<div class="sec" style="margin-top:14px"><h2>Новые релизы</h2></div><div class="rel-row">`+
+   _releaseRadar.map(al=>{const cSafe=safeUrl(al.cover);return `<button class="rel-card" data-album-id="${esc(al.id)}" data-album-name="${esc(al.title)}" data-album-cov="${esc(cSafe)}" data-album-art="${esc(al.artist)}"><div class="cwrap">${cSafe?`<div class="cov has-cover" data-init="${esc(al.title[0]||'?')}"><img class="cov-img" referrerpolicy="no-referrer" src="${esc(cSafe)}" data-orig="${esc(cSafe)}" alt=""></div>`:`<div class="cov">${esc(al.title[0]||'?')}</div>`}</div><b>${esc(al.title)}</b><small>${esc(al.artist)}</small></button>`}).join('')+`</div>`;
+ }else{
+  const showcaseIds=_homeChartIds.length?_homeChartIds.slice(0,12):T.map((_,idx)=>idx).filter(i=>i!==S.cur).slice(0,10);
+  if(showcaseIds.length){
+   html+=`<div class="sec" style="margin-top:14px"><h2>Новые релизы</h2></div><div class="rel-row" data-chart-list="1">`+
+    showcaseIds.map(id=>`<button class="rel-card" data-play="${id}"><div class="cwrap">${cover(T[id],null,'',id)}${id===S.cur?'<span class="eq-ov" aria-hidden="true"><i></i><i></i><i></i></span>':''}</div><b>${esc(T[id].n)}</b><small>${esc(T[id].a)}</small></button>`).join('')+`</div>`;
+  }
+ }
+ // 2. Топ-чарт сегодня (если выше уже показан Release Radar)
+ if(_releaseRadar.length&&_homeChartIds.length){
+  html+=`<div class="sec"><h2>Топ-чарт сегодня</h2></div><div class="rel-row" data-chart-list="1">`+
+   _homeChartIds.slice(0,12).map(id=>`<button class="rel-card" data-play="${id}"><div class="cwrap">${cover(T[id],null,'',id)}${id===S.cur?'<span class="eq-ov" aria-hidden="true"><i></i><i></i><i></i></span>':''}</div><b>${esc(T[id].n)}</b><small>${esc(T[id].a)}</small></button>`).join('')+`</div>`;
+ }
+ // 3. Недавно слушали
  const recIds=S.hist.filter(i=>T[i]).slice(0,6);
  if(recIds.length){
-  html+=`<div class="sec" style="margin-top:10px"><h2>Недавно слушали</h2></div><div class="rec-grid">`+
+  html+=`<div class="sec"><h2>Недавно слушали</h2></div><div class="rec-grid">`+
    recIds.map(i=>`<button class="rec-card" data-play="${i}">${cover(T[i],null,'',i)}<span>${esc(T[i].n)}</span></button>`).join('')+`</div>`;
  }
- // 2. Миксы дня (Daily Mixes)
+ // 4. Миксы дня (Daily Mixes)
  buildDailyMixes();
  if(_dailyMixes.some(m=>m.ids&&m.ids.length)){
-  html+=`<div class="sec" style="margin-top:24px"><h2>Миксы дня</h2></div><div class="mix-row">`+
+  html+=`<div class="sec"><h2>Миксы дня</h2></div><div class="mix-row">`+
    _dailyMixes.map((m,k)=>`<button class="mix-card" data-mix="${k}" style="--ma:${m.a};--mb:${m.b}"><div class="mix-grid">${_mixCollageHtml(m.ids)}<span class="mix-tag">${m.tag}</span></div><b>${esc(m.title)}</b><small>${esc(m.sub)}</small></button>`).join('')+`</div>`;
  }
- // 3. Новые релизы твоих артистов (Release Radar)
- if(_releaseRadar.length){
-  html+=`<div class="sec"><h2>Релизы твоих артистов</h2></div><div class="chart-row">`+
-   _releaseRadar.map(al=>{const cSafe=safeUrl(al.cover);return `<button class="chart-card" data-album-id="${esc(al.id)}" data-album-name="${esc(al.title)}" data-album-cov="${esc(cSafe)}" data-album-art="${esc(al.artist)}"><div class="cwrap">${cSafe?`<div class="cov has-cover" data-init="${esc(al.title[0]||'?')}"><img class="cov-img" referrerpolicy="no-referrer" src="${esc(cSafe)}" data-orig="${esc(cSafe)}" alt=""></div>`:`<div class="cov">${esc(al.title[0]||'?')}</div>`}<span class="rk-badge">NEW</span></div><b>${esc(al.title)}</b><small>${esc(al.artist)}</small></button>`}).join('')+`</div>`;
- }
- // 4. Забытые хиты (лайкнутые треки, которых нет в последних 8 прослушиваниях)
+ // 5. Забытые хиты (лайкнутые треки, которых нет в последних 8 прослушиваниях)
  const histSet=new Set(S.hist.slice(0,8));
  const forgotten=[...S.liked].filter(i=>T[i]&&!histSet.has(i)).slice(0,8);
  if(forgotten.length>=3){
   html+=`<div class="sec"><h2>Забытые хиты</h2></div><div class="chart-row">`+
    forgotten.map(id=>`<button class="chart-card" data-play="${id}"><div class="cwrap">${cover(T[id],null,'',id)}</div><b>${esc(T[id].n)}</b><small>${esc(T[id].a)}</small></button>`).join('')+`</div>`;
- }
- // 5. Топ-чарт сегодня (дублирующиеся плитки «Настроения» убраны — настроения уже есть чипсами под «Моим потоком»!)
- if(_homeChartIds.length){
-  html+=`<div class="sec"><h2>Топ-чарт сегодня</h2></div><div class="chart-row" data-chart-list="1">`+
-   _homeChartIds.slice(0,12).map((id,k)=>`<button class="chart-card" data-play="${id}"><div class="cwrap">${cover(T[id],null,'',id)}<span class="rk-badge">#${k+1}</span>${id===S.cur?'<span class="eq-ov" aria-hidden="true"><i></i><i></i><i></i></span>':''}</div><b>${esc(T[id].n)}</b><small>${esc(T[id].a)}</small></button>`).join('')+`</div>`;
  }
  hf.innerHTML=html;
  paintCovers();
@@ -4677,7 +4772,7 @@ function search(){
  if(v.length<2)return;
  _sTimer=setTimeout(()=>onlineSearch(v),180);
 }
-const tabs=[['flow','Поток',IC.flow],['search','Поиск',IC.search],['lib','Коллекция',IC.lib]];
+const tabs=[['flow','Волна',IC.flow],['search','Поиск',IC.search],['lib','Коллекция',IC.lib]];
 $('nav').innerHTML='<i id="navPill" aria-hidden="true"></i>'+tabs.map(([k,l,i])=>`<button data-tab="${k}">${i}<span>${l}</span></button>`).join('');
 function tab(k){
  S.tab=k;document.body.dataset.s=k;
@@ -6370,7 +6465,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='6.3.0',APP_BUILD=630,NATIVE_BUILD=550;
+const APP_VERSION='6.4.0',APP_BUILD=640,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
