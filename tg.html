@@ -403,6 +403,48 @@ body.theme-eco *{backdrop-filter:none!important}
 @keyframes spWordIn{0%{opacity:0;transform:translate3d(0,8px,0);letter-spacing:.22em}100%{opacity:.95;transform:translate3d(0,0,0);letter-spacing:.34em}}
 .nox-load{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:36px 16px;text-align:center;color:var(--mu);font-size:13.5px}
 .nox-spin{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.14);border-top-color:#ffffff;animation:vinylSpin .75s linear infinite}
+/* === Liquid Glass iOS 26 Redesign (v6.3.0) === */
+:root{--bg:#040508;--s1:rgba(16,21,30,.72);--s2:rgba(24,31,44,.76);--tx:#ffffff;--mu:rgba(216,225,242,.56);--ln:rgba(255,255,255,.13);--lg-bg:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.045));--lg-ring:1px solid rgba(255,255,255,.19);--lg-sheen:inset 0 1px 0 rgba(255,255,255,.26),0 10px 28px rgba(0,0,0,.44)}
+#bg{background:#040508;opacity:.78}
+#bg::before{background:radial-gradient(circle,rgba(var(--cov-rgb,88,130,192),.28) 0%,rgba(var(--cov-rgb,88,130,192),0) 70%)}
+#bg::after{background:radial-gradient(circle,rgba(var(--cov-rgb,160,196,245),.15) 0%,rgba(0,0,0,0) 70%)}
+.home-head{margin:4px 0 10px}
+.home-head h1{font-size:24px;letter-spacing:-.03em}
+.home-av,.home-acts .ib{background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.flow-hero{border-radius:30px;padding:12px 6px 10px;background:radial-gradient(ellipse 96% 68% at 50% 26%,rgba(var(--cov-rgb,88,130,192),.26) 0%,rgba(8,12,20,.18) 62%,transparent 100%);border:0;overflow:visible}
+.flow-hero-top{margin-bottom:4px}
+.flow-hero-title{font-size:25px;letter-spacing:-.03em;margin:2px 0 16px}
+.live-pill{background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+#fcov{width:184px;height:184px;border-radius:24px;border:1px solid rgba(255,255,255,.22);box-shadow:0 26px 64px -14px rgba(var(--cov-rgb,88,130,192),.52),0 16px 34px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.28)}
+.fl-ctl{gap:11px;margin-top:20px}
+.fl-ctl .big{width:52px;height:52px;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.07));color:#ffffff;border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 10px 26px rgba(0,0,0,.46)}
+.fl-ctl .hl{width:52px;height:52px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:var(--lg-sheen)}
+.pill{height:52px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:var(--lg-sheen)}
+.pill b{font-size:15px;font-weight:600;color:#fff}
+.pill small{color:rgba(216,225,242,.62)}
+.chip{background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.chip.on{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(232,238,248,.92));color:#05070b;border-color:rgba(255,255,255,.9);box-shadow:0 6px 20px rgba(0,0,0,.32)}
+.chart-card .cov,.mix-card,.hub-card,.pc,.rec-card,.stat-card{border-color:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.34)}
+.chart-card .cov{border-radius:20px}
+.sf{border-radius:24px;background:linear-gradient(180deg,rgba(28,34,48,.76),rgba(14,18,26,.86));border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 30px rgba(0,0,0,.45)}
+#mini{border-radius:26px;padding:7px 10px;background:linear-gradient(180deg,rgba(32,39,54,.72),rgba(14,18,26,.82));backdrop-filter:blur(34px) saturate(185%);-webkit-backdrop-filter:blur(34px) saturate(185%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 16px 38px rgba(0,0,0,.62)}
+#mini .cov{border-radius:13px;border:1px solid rgba(255,255,255,.16)}
+#mini .pb{background:linear-gradient(90deg,rgba(255,255,255,.55),#ffffff);opacity:.9}
+#nav{height:60px;padding:5px;border-radius:99px;background:linear-gradient(180deg,rgba(34,41,58,.68),rgba(13,17,25,.84));backdrop-filter:blur(36px) saturate(190%);-webkit-backdrop-filter:blur(36px) saturate(190%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 14px 36px rgba(0,0,0,.64)}
+#navPill{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.09));border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.40),0 4px 16px rgba(0,0,0,.28)}
+#nav button{color:rgba(216,225,242,.58)}
+#nav button.on{color:#ffffff;font-weight:600;text-shadow:0 0 14px rgba(255,255,255,.35)}
+.sheet .pn{background:linear-gradient(180deg,rgba(24,30,42,.92),rgba(9,12,18,.98));border-color:rgba(255,255,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 -22px 60px rgba(0,0,0,.78)}
+#pl .pn{background:radial-gradient(ellipse 100% 56% at 50% 24%,rgba(var(--cov-rgb,88,130,192),.38) 0%,rgba(10,14,22,.96) 65%),#05070b}
+#pl .hd .ib{width:40px;height:40px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.24);color:rgba(255,255,255,.9)}
+#pcov,.cov-side{border-radius:24px;border:1px solid rgba(255,255,255,.24)}
+#pl .bar{height:4px;background:rgba(255,255,255,.16)}
+#pl .seek.d .bar{height:8px}
+.ctl .big{width:70px;height:70px;background:linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,.08));color:#ffffff;border:1px solid rgba(255,255,255,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.44),0 14px 34px rgba(0,0,0,.48)}
+.pl-extra-row{gap:10px!important}
+.pl-foot-btn{flex:1;justify-content:center;padding:10px 12px;border-radius:99px;background:var(--lg-bg);border:var(--lg-ring);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 22px rgba(0,0,0,.32);color:rgba(255,255,255,.92);font-size:13px;font-weight:500}
+.pl-foot-btn:active{background:rgba(255,255,255,.18);color:#fff}
+.act-tile,.act-group{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* === Telegram Mini App native safe-area & polish === */
@@ -6450,7 +6492,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='6.2.2',APP_BUILD=622,NATIVE_BUILD=550;
+const APP_VERSION='6.3.0',APP_BUILD=630,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
