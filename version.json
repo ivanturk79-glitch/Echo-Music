@@ -1,8 +1,8 @@
 {
-  "version": "6.1.5",
-  "build": 615,
+  "version": "6.2.0",
+  "build": 620,
   "minNative": 530,
-  "notes": "Надёжный поиск YouTube на iOS (0-preflight + нативный фоллбэк URLSession) и разблокировка аудио в Telegram Mini App",
+  "notes": "100% скачивание каждого трека (MP3/YT/SC) в оригинальном качестве с очередью, починка клика по обложке на главном экране и ускорение старта треков",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "9926f92a28c1b460fe73e18e7e2ba6f744576eea844c95113db6b54aae4d3454"
+  "sha256": "fccfcf39a6bcc28e0ab14e4928d9ff7f3f23283918e4d649f045b8366c1f02e7"
 }
