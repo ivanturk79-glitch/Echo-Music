@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline' https://telegram.org https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://raw.githubusercontent.com https://api.github.com https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline' https://telegram.org https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am https://*.tuna.free; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am https://*.tuna.free https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://raw.githubusercontent.com https://api.github.com https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am https://*.tuna.free; object-src 'none'; base-uri 'self'">
 <title>Nox · Telegram</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
@@ -713,6 +713,12 @@ window._onNativeAudio=function(ev){
   bars();syncLyricsHighlight();
   if(S.cur>=0&&_histRecordedCur!==S.cur&&_nat.t>=10){_histRecordedCur=S.cur;addHist(S.cur)}
   _tryCrossfadeNext(_nat.t,_nat.d);
+  // Проактивный переход в фоне за 1.2с до конца, пока AVPlayer активен и iOS не усыпил WebView!
+  if(document.hidden&&_nat.d>15&&(_nat.d-_nat.t)<=1.2&&(_nat.d-_nat.t)>0&&_endedGuard!==S.cur){
+   _endedGuard=S.cur;
+   step(1,true);
+   return;
+  }
   // Системная защита от хвостовой тишины (10-50с тишины в перезаливах SoundCloud / YouTube)
   const hardEnd=(tr&&tr.studioD>45)?tr.studioD+1.5:((tr&&tr.full&&tr.origD>45)?tr.origD+2:0);
   if(hardEnd>0&&_nat.t>=hardEnd&&_endedGuard!==S.cur){
@@ -1426,9 +1432,10 @@ async function go(i,autoplay=true,resOpts={}){
  if(!T.length||i<0||i>=T.length)return;
  const seq=++_playSeq;
  const forceResolve=!!(resOpts&&(resOpts.forceYt||resOpts.skipCache||resOpts.prefer));
- // Мгновенно останавливаем прошлый трек и синхронизируем мини-плеер/плеер с новым!
+ // Мгновенно останавливаем прошлый трек (но в фоне на iOS не ставим на паузу до готовности нового src, чтобы iOS не усыпил WebView!)
+ const isBg=!!document.hidden;
  _stopWebFade();_cfLock=-1;_cfPrewarm=-1;_histRecordedCur=-1;
- pPause();
+ if(!isBg)pPause();
  S.loading=true;
  S.play=!!autoplay;
  S.cur=i;S.t=0;_retryGuard=-1;
@@ -1439,7 +1446,7 @@ async function go(i,autoplay=true,resOpts={}){
  const offSrc=forceResolve?null:await getOfflineBlobUrl(T[i]);
  if(seq!==_playSeq)return;
  if(offSrc){
-  if(covProm&&!(T[i].cover||coverCache[T[i].file]))await Promise.race([covProm,new Promise(r=>setTimeout(r,350))]);
+  if(!isBg&&covProm&&!(T[i].cover||coverCache[T[i].file]))await Promise.race([covProm,new Promise(r=>setTimeout(r,350))]);
   if(seq!==_playSeq)return;
   S.loading=false;_flowFailStreak=0;
   pLoad(offSrc,T[i],autoplay);
@@ -1508,7 +1515,7 @@ async function go(i,autoplay=true,resOpts={}){
   prefetchNext(i);
   return;
  }
- if(covProm&&_isWeakCover(_getBestCoverRaw(T[i])))await Promise.race([covProm,new Promise(r=>setTimeout(r,650))]);
+ if(!isBg&&covProm&&_isWeakCover(_getBestCoverRaw(T[i])))await Promise.race([covProm,new Promise(r=>setTimeout(r,650))]);
  if(seq!==_playSeq)return;
  pLoad(src,T[i],autoplay);
  ensureStudioDuration(T[i]);
@@ -2419,6 +2426,7 @@ const ALLOWED_NOX_HOSTS=[
  '.cloudpub.ru',
  '.tuna.am',
  '.2na.am',
+ '.tuna.free',
  '.lhr.life'
  // Добавьте сюда свой домен, когда появится, например: 'api.noxmusic.app'
 ];
@@ -2455,7 +2463,7 @@ async function verifyTunnelSignature(d){
  }catch(e){return false}
 }
 const NOX_LAST_API_STORE='nox-last-api-v1';
-let NOX_API=(()=>{try{const s=localStorage.getItem(NOX_LAST_API_STORE);if(s&&isAllowedNoxUrl(s))return s}catch(e){}return 'https://forgotten-cooper-softball-permanent.trycloudflare.com'})();
+let NOX_API=(()=>{try{const s=localStorage.getItem(NOX_LAST_API_STORE);if(s&&isAllowedNoxUrl(s))return s}catch(e){}return 'https://silent-lynx-9669.a.tuna.free'})();
 let _noxDeadUntil=0,_invDeadUntil=0,_noxAlive=false,_noxTunnelLoaded=false,_noxTunnelProm=null;
 const NOX_INSTALL_STORE='nox-install-id-v1',NOX_SESS_STORE='nox-session-v1';
 let _noxSess=safeJsonParse(localStorage.getItem(NOX_SESS_STORE)||'null',null,v=>v&&typeof v.token==='string'&&typeof v.expires_at==='number');
@@ -2553,14 +2561,14 @@ const INVIDIOUS_BASE='https://yt.chocolatemoo53.com';
 function fixNoxUrl(u){
  if(!u)return u;
  try{
-  const isNoxStream=/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am)\/api\/stream/i.test(u);
+  const isNoxStream=/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am|\.tuna\.free)\/api\/stream/i.test(u);
   if(isNoxStream&&isAllowedNoxUrl(NOX_API)){
    const parsed=new URL(u.startsWith('http://')?'https://'+u.slice(7):u);
    if(!isAllowedNoxUrl(parsed.origin))return u;
    if(_noxSess&&_noxSess.token&&!parsed.searchParams.get('tok'))parsed.searchParams.set('tok',_noxSess.token);
    return NOX_API+parsed.pathname+parsed.search;
   }
-  if(u.startsWith('http://')&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am)/i.test(u)){
+  if(u.startsWith('http://')&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am|\.tuna\.free)/i.test(u)){
    const cand='https://'+u.slice(7);
    if(isAllowedNoxUrl(cand))return cand;
   }
@@ -4068,6 +4076,10 @@ async function onlineSearch(q){
   if(srcMode==='yt'){
    if(!_noxTunnelLoaded||!_noxAlive||Date.now()<_noxDeadUntil){_noxDeadUntil=0;await refreshNoxApiUrl().catch(()=>{})}
    noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,11000,'yt').catch(()=>[]);
+   if(!noxList.length){
+    _noxDeadUntil=0;await refreshNoxApiUrl().catch(()=>{});
+    noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,11000,'yt').catch(()=>[]);
+   }
   }else if(srcMode==='mp3'){
    if(IS_NATIVE){
     noxList=await mp3DirectSearch(qArt||qFixed,25).catch(()=>[]);
@@ -4132,7 +4144,10 @@ async function onlineSearch(q){
   }
   if(mySeq!==_searchSeq)return;
   let itList=itBatches.flat().filter(t=>(wantRemix||!_REMIX_RE.test(t.n))&&_queryMatchesTrack(qFixed,t));
-  const srvList=noxList.filter(t=>(wantRemix||!_REMIX_RE.test(t.n))&&_queryMatchesTrack(qFixed,t));
+  const srvNoRemix=noxList.filter(t=>wantRemix||!_REMIX_RE.test(t.n));
+  const srvMatched=srvNoRemix.filter(t=>_queryMatchesTrack(qFixed,t));
+  // На явных вкладках YouTube / SoundCloud не оставляем пользователя с пустым экраном из-за транслитерации (например «Баста» vs «Basta»)!
+  const srvList=((srcMode==='yt'||srcMode==='sc')&&!srvMatched.length)?srvNoRemix:srvMatched;
   // Сверяемся с эталонными студийными длительностями iTunes ДО дедупликации!
   if(itList.length&&srvList.length){
    const refDurs=new Map();
@@ -5175,7 +5190,7 @@ async function recoverBrokenTrack(idx,seq){
   }
  }
  // Если сломался серверный/YT/SC-поток — сначала обновляем актуальный tunnel.json и повторяем именно этот же источник!
- if(wasServer&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am)/i.test(oldUrl)){
+ if(wasServer&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am|\.tuna\.free)/i.test(oldUrl)){
   _noxDeadUntil=0;
   await refreshNoxApiUrl().catch(()=>{});
   const fixed=fixNoxUrl(oldUrl);
@@ -6266,7 +6281,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='6.1.3',APP_BUILD=613,NATIVE_BUILD=550;
+const APP_VERSION='6.1.4',APP_BUILD=614,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
