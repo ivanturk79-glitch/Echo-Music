@@ -403,7 +403,7 @@ body.theme-eco *{backdrop-filter:none!important}
 @keyframes spWordIn{0%{opacity:0;transform:translate3d(0,8px,0);letter-spacing:.22em}100%{opacity:.95;transform:translate3d(0,0,0);letter-spacing:.34em}}
 .nox-load{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:36px 16px;text-align:center;color:var(--mu);font-size:13.5px}
 .nox-spin{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.14);border-top-color:#ffffff;animation:vinylSpin .75s linear infinite}
-/* === Pure Obsidian Minimal + Color & Swipe Polish (v6.6.0) === */
+/* === Pure Obsidian Minimal + Color & Silky Swipe Polish (v6.7.0) === */
 :root{--bg:#000000;--s1:#0c0c0f;--s2:#131318;--tx:#ffffff;--mu:rgba(255,255,255,.52);--ln:rgba(255,255,255,.08);--cov-rgb:98,136,214;--cov-hex:#a8c8ff;--font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Display",Onest,system-ui,"Segoe UI",sans-serif}
 html,body{background:#000000;font-family:var(--font-ui)}
 h1,h2,.flow-hero-title,.vibe-card b,.home-av{font-family:var(--font-ui);font-weight:700;letter-spacing:-.028em}
@@ -436,15 +436,15 @@ body.playing .fl-status .fl-eq i:nth-child(2){animation:eqBar .54s ease-in-out .
 body.playing .fl-status .fl-eq i:nth-child(3){animation:eqBar .68s ease-in-out .30s infinite alternate}
 body.empty .fl-status{display:none!important}
 .fl-main{position:relative;width:calc(100% + 40px);margin:0 -20px;padding:0;display:flex;justify-content:center;align-items:center;overflow:hidden;touch-action:pan-y}
-.fl-main::before{content:"";position:absolute;left:50%;top:50%;width:350px;height:350px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(var(--cov-rgb,98,136,214),.46) 0%,rgba(var(--cov-rgb,98,136,214),.16) 46%,transparent 72%);pointer-events:none;z-index:0;transition:opacity .6s ease}
-body.playing .fl-main::before{opacity:1}
+.fl-main::before{content:"";position:absolute;left:50%;top:50%;width:350px;height:350px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(var(--cov-rgb,98,136,214),.46) 0%,rgba(var(--cov-rgb,98,136,214),.16) 46%,transparent 72%);pointer-events:none;z-index:0}
 #fcovTrack{position:relative;z-index:1;width:min(61vw,240px);height:min(61vw,240px);display:flex;align-items:center;justify-content:center;will-change:transform}
-#fcov{position:relative;z-index:2;width:100%;height:100%;border-radius:20px;border:1px solid rgba(255,255,255,.13);box-shadow:0 28px 66px -10px rgba(var(--cov-rgb,98,136,214),.46),0 18px 40px rgba(0,0,0,.80);transform:scale(1);transition:transform .42s var(--ease-ios),box-shadow .6s ease}
-body.playing #fcov{transform:scale(1.018);box-shadow:0 34px 78px -10px rgba(var(--cov-rgb,98,136,214),.60),0 20px 44px rgba(0,0,0,.84)}
-.fcov-side{position:absolute;top:0;width:100%;height:100%;border-radius:20px;font-size:48px;border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 42px rgba(0,0,0,.65);opacity:.20;transform:scale(.84);pointer-events:none;will-change:transform,opacity;transition:opacity .26s ease,transform .28s var(--ease-ios)}
+#fcov{position:relative;z-index:2;width:100%;height:100%;border-radius:20px;border:1px solid rgba(255,255,255,.13);box-shadow:0 28px 66px -10px rgba(var(--cov-rgb,98,136,214),.46),0 18px 40px rgba(0,0,0,.80);transform:scale(1);opacity:1;will-change:transform,opacity;transition:none}
+body.playing #fcov{transform:scale(1);box-shadow:0 34px 78px -10px rgba(var(--cov-rgb,98,136,214),.58),0 20px 44px rgba(0,0,0,.84)}
+#fcov .cov-img,#fcovPrev .cov-img,#fcovNext .cov-img{animation:none!important}
+.fcov-side{position:absolute;top:0;width:100%;height:100%;border-radius:20px;font-size:48px;border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 42px rgba(0,0,0,.65);opacity:.22;transform:scale(.84);pointer-events:none;will-change:transform,opacity;transition:none}
 #fcovPrev{right:calc(100% + 22px)}
 #fcovNext{left:calc(100% + 22px)}
-.fl-track-btn{position:relative;z-index:1;width:100%;max-width:304px;margin-top:20px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;background:transparent;border:0;touch-action:pan-y}
+.fl-track-btn{position:relative;z-index:1;width:100%;max-width:304px;margin-top:20px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;background:transparent;border:0;touch-action:pan-y;will-change:transform,opacity}
 .fl-track-btn b{display:block;max-width:100%;font-size:21px;font-weight:600;letter-spacing:-.022em;line-height:1.22;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-track-btn small{display:block;max-width:100%;font-size:14.5px;font-weight:400;color:rgba(255,255,255,.56);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
 #fseek{position:relative;z-index:1;display:block!important;width:100%;max-width:244px;margin:12px auto 0;padding:8px 0 4px!important}
@@ -1026,7 +1026,7 @@ function applyCover(el,t){
  if(!el||!t)return;
  const init=(t.n||'?')[0];
  el.dataset.init=init;
- const small=!['fcov','pcov','pcovPrev','pcovNext','tvCov'].includes(el.id);
+ const small=!['fcov','fcovPrev','fcovNext','pcov','pcovPrev','pcovNext','tvCov'].includes(el.id);
  const raw=_getBestCoverRaw(t);
  const url=_thumbUrl(raw,small);
  let img=el.querySelector('img.cov-img');
@@ -1369,9 +1369,17 @@ async function _tryCrossfadeNext(ct,dur){
  }catch(e){}finally{_cfBusy=false}
 }
 const _COV_PAL={};
-let _covCurRgb=[220,220,235],_covTgtRgb=[220,220,235];
-function _applyAccentRgb(r,g,b){
- // Осветляем слишком тёмные цвета обложки, чтобы текст песни всегда читался идеально!
+const _COV_PAL_INFLIGHT=new Set();
+const _PREWARMED_COV_URLS=new Set();
+let _covCurRgb=[98,136,214],_covTgtRgb=[98,136,214],_covAnimRaf=0,_covAnimStart=0,_covFromRgb=[98,136,214];
+function _setCssAccent(r,g,b){
+ const ri=Math.round(r),gi=Math.round(g),bi=Math.round(b);
+ const hex='#'+[ri,gi,bi].map(x=>Math.max(0,Math.min(255,x)).toString(16).padStart(2,'0')).join('');
+ document.documentElement.style.setProperty('--cov-rgb',`${ri},${gi},${bi}`);
+ document.documentElement.style.setProperty('--cov-hex',hex);
+}
+function _applyAccentRgb(r,g,b,instant=false){
+ // Осветляем слишком тёмные цвета обложки, чтобы текст и аура всегда читались идеально!
  const lum=(0.299*r+0.587*g+0.114*b);
  if(lum<135){
   const boost=155/Math.max(28,lum);
@@ -1380,25 +1388,39 @@ function _applyAccentRgb(r,g,b){
   b=Math.min(255,Math.round(b*boost+28));
  }
  _covTgtRgb=[r,g,b];
- const hex='#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
- document.documentElement.style.setProperty('--cov-rgb',`${r},${g},${b}`);
- document.documentElement.style.setProperty('--cov-hex',hex);
-}
-function applyDynamicAccent(t){
- if(!t){_applyAccentRgb(255,255,255);return}
- const cov=t.cover||coverCache[t.file]||'';
- if(!cov){
-  // Фоллбэк: мягкий цвет из палитры трека
-  const hex=(t.c&&t.c[0])||'#ffffff';
-  const m=hex.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-  if(m)_applyAccentRgb(parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16));
-  else _applyAccentRgb(255,255,255);
+ if(instant||document.hidden){
+  if(_covAnimRaf){cancelAnimationFrame(_covAnimRaf);_covAnimRaf=0}
+  _covCurRgb=[r,g,b];
+  _setCssAccent(r,g,b);
   return;
  }
- if(_COV_PAL[cov]){const [r,g,b]=_COV_PAL[cov];_applyAccentRgb(r,g,b);return}
+ if(Math.abs(_covCurRgb[0]-r)<2&&Math.abs(_covCurRgb[1]-g)<2&&Math.abs(_covCurRgb[2]-b)<2)return;
+ _covFromRgb=_covCurRgb.slice();
+ _covAnimStart=performance.now();
+ if(_covAnimRaf)cancelAnimationFrame(_covAnimRaf);
+ const DUR=680;
+ const tick=now=>{
+  const p=Math.min(1,(now-_covAnimStart)/DUR);
+  const e=1-Math.pow(1-p,3);
+  const cr=_covFromRgb[0]+(_covTgtRgb[0]-_covFromRgb[0])*e;
+  const cg=_covFromRgb[1]+(_covTgtRgb[1]-_covFromRgb[1])*e;
+  const cb=_covFromRgb[2]+(_covTgtRgb[2]-_covFromRgb[2])*e;
+  _covCurRgb=[cr,cg,cb];
+  _setCssAccent(cr,cg,cb);
+  if(p<1)_covAnimRaf=requestAnimationFrame(tick);
+  else _covAnimRaf=0;
+ };
+ _covAnimRaf=requestAnimationFrame(tick);
+}
+function _extractPaletteForUrl(cov,onDone){
+ if(!cov)return;
+ if(_COV_PAL[cov]){if(onDone)onDone(_COV_PAL[cov]);return}
+ if(_COV_PAL_INFLIGHT.has(cov))return;
+ _COV_PAL_INFLIGHT.add(cov);
  const img=new Image();
  img.crossOrigin='anonymous';
  img.onload=()=>{
+  _COV_PAL_INFLIGHT.delete(cov);
   try{
    const c=document.createElement('canvas');c.width=16;c.height=16;
    const ctx=c.getContext('2d');ctx.drawImage(img,0,0,16,16);
@@ -1421,10 +1443,54 @@ function applyDynamicAccent(t){
     br=Math.round(sr/top.length);bg=Math.round(sg/top.length);bb=Math.round(sb/top.length);
    }
    _COV_PAL[cov]=[br,bg,bb];
-   if(S.cur>=0&&(T[S.cur].cover||coverCache[T[S.cur].file])===cov)_applyAccentRgb(br,bg,bb);
+   if(onDone)onDone(_COV_PAL[cov]);
+   if(S.cur>=0&&_getBestCoverRaw(T[S.cur])===cov)_applyAccentRgb(br,bg,bb);
   }catch(e){}
  };
+ img.onerror=()=>{_COV_PAL_INFLIGHT.delete(cov)};
  img.src=cov;
+}
+function _prewarmTrackCoverAndPalette(tr){
+ if(!tr)return;
+ const raw=_getBestCoverRaw(tr);
+ if(raw){
+  if(!_PREWARMED_COV_URLS.has(raw)){
+   _PREWARMED_COV_URLS.add(raw);
+   const im=new Image();im.referrerPolicy='no-referrer';im.src=raw;
+   if(typeof im.decode==='function')im.decode().catch(()=>{});
+  }
+  _extractPaletteForUrl(raw);
+ }else if(typeof findCover==='function'&&!_coverMisses.has(_sKey(tr))){
+  findCover(tr).then(u=>{
+   if(!u)return;
+   if(!_PREWARMED_COV_URLS.has(u)){
+    _PREWARMED_COV_URLS.add(u);
+    const im=new Image();im.referrerPolicy='no-referrer';im.src=u;
+    if(typeof im.decode==='function')im.decode().catch(()=>{});
+   }
+   _extractPaletteForUrl(u);
+   // Если это соседний трек в очереди — сразу освежаем боковые обложки на экране!
+   const q=queue(),pos=q.indexOf(S.cur);
+   if(pos>=0&&q.length>1){
+    const pIdx=q[(pos-1+q.length)%q.length],nIdx=q[(pos+1)%q.length];
+    if(T[pIdx]===tr){applyCover($('fcovPrev'),tr);applyCover($('pcovPrev'),tr)}
+    if(T[nIdx]===tr){applyCover($('fcovNext'),tr);applyCover($('pcovNext'),tr)}
+   }
+  }).catch(()=>{});
+ }
+}
+function applyDynamicAccent(t){
+ if(!t){_applyAccentRgb(255,255,255);return}
+ const cov=_getBestCoverRaw(t);
+ if(!cov){
+  const hex=(t.c&&t.c[0])||'#6288d6';
+  const m=hex.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if(m)_applyAccentRgb(parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16));
+  else _applyAccentRgb(98,136,214);
+  return;
+ }
+ if(_COV_PAL[cov]){const [r,g,b]=_COV_PAL[cov];_applyAccentRgb(r,g,b);return}
+ _extractPaletteForUrl(cov);
 }
 const ARTIST_AV_STORE='nox-artist-avatars-v1';
 let artistAvCache=safeJsonParse(localStorage.getItem(ARTIST_AV_STORE)||'{}',{},v=>typeof v==='object'&&!Array.isArray(v));
@@ -1820,6 +1886,12 @@ function upd(){
   if(_ne&&_nTr){_ne.style.setProperty('--a',_nTr.c[0]);_ne.style.setProperty('--b',_nTr.c[1]);applyCover(_ne,_nTr)}
   if(_fpe&&_pTr){_fpe.style.setProperty('--a',_pTr.c[0]);_fpe.style.setProperty('--b',_pTr.c[1]);applyCover(_fpe,_pTr)}
   if(_fne&&_nTr){_fne.style.setProperty('--a',_nTr.c[0]);_fne.style.setProperty('--b',_nTr.c[1]);applyCover(_fne,_nTr)}
+  // Заранее подгружаем, декодируем в GPU и прогреваем цвет ауры для ближайших треков очереди (-1, +1, +2, +3)!
+  for(const off of [1,2,-1,3]){
+   if(_qNav.length<=Math.abs(off)&&off!==1&&off!==-1)continue;
+   const trNear=T[_qNav[(_qPos+off+_qNav.length)%_qNav.length]];
+   if(trNear)_prewarmTrackCoverAndPalette(trNear);
+  }
  }
  $('mini').querySelector('[data-act=prev]').innerHTML=IC.prev;$('mini').querySelector('[data-act=next]').innerHTML=IC.next;
  $('ftitle').textContent=$('mt').textContent=$('pt').textContent=t.n;$('fart').textContent=$('ma').textContent=$('pa').textContent=t.a;
@@ -5528,87 +5600,179 @@ async function recoverBrokenTrack(idx,seq){
 (()=>{
  function attachSwipe(area){if(!area)return;let x=0,y=0;area.addEventListener('pointerdown',e=>{x=e.clientX;y=e.clientY});area.addEventListener('pointerup',e=>{const dx=e.clientX-x,dy=e.clientY-y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)step(dx<0?1:-1)})}
  attachSwipe($('trackSwipe'));attachSwipe(document.querySelector('#s-flow .fl-track-btn'));
- const fStage=$('fcovStage'),fTrack=$('fcovTrack'),fPrev=$('fcovPrev'),fNext=$('fcovNext');
- if(fStage&&fTrack){
-  let fx=0,fy=0,fdx=0,fdy=0,ft0=0,fAxis='',fDrag=false,fBusy=false,fBlockClickUntil=0;
-  const fReset=()=>{
+ const fStage=$('fcovStage'),fTrack=$('fcovTrack'),fCur=$('fcov'),fPrev=$('fcovPrev'),fNext=$('fcovNext'),fMeta=document.querySelector('#s-flow .fl-track-btn');
+ if(fStage&&fTrack&&fCur){
+  let fx=0,fy=0,fdx=0,fdy=0,fAxis='',fDrag=false,fSlideW=262,fRaf=0,fBlockClickUntil=0;
+  let fCommitTimer=0,fPendingDir=0,fSamples=[];
+  const fClearStyles=()=>{
    fTrack.style.transition='';fTrack.style.transform='';
+   fCur.style.transition='';fCur.style.transform='';fCur.style.opacity='';
    if(fPrev){fPrev.style.transition='';fPrev.style.opacity='';fPrev.style.transform=''}
    if(fNext){fNext.style.transition='';fNext.style.opacity='';fNext.style.transform=''}
+   if(fMeta){fMeta.style.transition='';fMeta.style.transform='';fMeta.style.opacity=''}
   };
-  fStage.addEventListener('click',e=>{
-   if(Date.now()<fBlockClickUntil){e.stopPropagation();e.preventDefault()}
-  },true);
-  fStage.addEventListener('pointerdown',e=>{
-   if(fBusy)return;
-   fx=e.clientX;fy=e.clientY;fdx=0;fdy=0;ft0=performance.now();fAxis='';fDrag=true;
-  });
-  fStage.addEventListener('pointermove',e=>{
-   if(!fDrag||fBusy)return;
-   fdx=e.clientX-fx;fdy=e.clientY-fy;
-   if(!fAxis&&(Math.abs(fdx)>10||Math.abs(fdy)>10)){
-    fAxis=Math.abs(fdx)>Math.abs(fdy)*1.15?'x':'y';
-    if(fAxis==='x'){try{fStage.setPointerCapture(e.pointerId)}catch(err){}}
+  const fFinalizeCommit=()=>{
+   if(!fPendingDir)return;
+   const dir=fPendingDir;
+   fPendingDir=0;
+   if(fCommitTimer){clearTimeout(fCommitTimer);fCommitTimer=0}
+   // Атомарный бесшовный swap в один кадр: сбрасываем трансформы ДО перерисовки без transition
+   fTrack.style.transition='none';fTrack.style.transform='translate3d(0,0,0)';
+   fCur.style.transition='none';fCur.style.transform='scale(1)';fCur.style.opacity='1';
+   if(fPrev){fPrev.style.transition='none';fPrev.style.opacity='.22';fPrev.style.transform='scale(.84)'}
+   if(fNext){fNext.style.transition='none';fNext.style.opacity='.22';fNext.style.transform='scale(.84)'}
+   step(dir);
+   void fTrack.offsetWidth;
+   fTrack.style.transition='';fTrack.style.transform='';
+   fCur.style.transition='';fCur.style.transform='';fCur.style.opacity='';
+   if(fPrev){fPrev.style.transition='';fPrev.style.opacity='';fPrev.style.transform=''}
+   if(fNext){fNext.style.transition='';fNext.style.opacity='';fNext.style.transform=''}
+   if(fMeta){
+    fMeta.style.transition='none';
+    fMeta.style.transform=`translate3d(${dir*14}px,0,0)`;
+    fMeta.style.opacity='0';
+    void fMeta.offsetWidth;
+    fMeta.style.transition='transform .22s cubic-bezier(.22,1,.36,1),opacity .20s ease';
+    fMeta.style.transform='translate3d(0,0,0)';
+    fMeta.style.opacity='1';
+   }
+  };
+  const fPaintDrag=()=>{
+   fRaf=0;
+   if(!fDrag||fAxis!=='x')return;
+   const canSlide=queue().length>1;
+   const raw=canSlide?fdx:(fdx*0.26);
+   const clamped=Math.max(-fSlideW*1.04,Math.min(fSlideW*1.04,raw));
+   const prog=Math.min(1,Math.abs(clamped)/fSlideW);
+   fTrack.style.transition='none';
+   fTrack.style.transform=`translate3d(${clamped.toFixed(1)}px,0,0)`;
+   fCur.style.transition='none';
+   fCur.style.transform=`scale(${(1-prog*0.15).toFixed(4)})`;
+   fCur.style.opacity=(1-prog*0.76).toFixed(3);
+   if(fNext){
+    const pN=clamped<0?prog:0;
+    fNext.style.transition='none';
+    fNext.style.opacity=(0.22+pN*0.78).toFixed(3);
+    fNext.style.transform=`scale(${(0.84+pN*0.16).toFixed(4)})`;
+   }
+   if(fPrev){
+    const pP=clamped>0?prog:0;
+    fPrev.style.transition='none';
+    fPrev.style.opacity=(0.22+pP*0.78).toFixed(3);
+    fPrev.style.transform=`scale(${(0.84+pP*0.16).toFixed(4)})`;
+   }
+   if(fMeta){
+    fMeta.style.transition='none';
+    fMeta.style.transform=`translate3d(${(clamped*0.14).toFixed(1)}px,0,0)`;
+    fMeta.style.opacity=(1-prog*0.68).toFixed(3);
+   }
+  };
+  const fStart=(clientX,clientY)=>{
+   // Interruptible: если пользователь быстро свайпает следующий трек во время доводки — мгновенно завершаем прошлый!
+   if(fPendingDir)fFinalizeCommit();
+   else if(fCommitTimer){clearTimeout(fCommitTimer);fCommitTimer=0;fClearStyles()}
+   fx=clientX;fy=clientY;fdx=0;fdy=0;fAxis='';fDrag=true;
+   fSlideW=(fTrack.offsetWidth||236)+22;
+   fSamples=[{x:clientX,t:performance.now()}];
+  };
+  const fMove=(clientX,clientY,ev)=>{
+   if(!fDrag)return;
+   fdx=clientX-fx;fdy=clientY-fy;
+   if(!fAxis&&(Math.abs(fdx)>6||Math.abs(fdy)>6)){
+    fAxis=Math.abs(fdx)>Math.abs(fdy)*0.88?'x':'y';
    }
    if(fAxis==='x'){
-    const slideW=(fTrack.offsetWidth||230)+22;
-    const clamped=Math.max(-slideW*1.06,Math.min(slideW*1.06,fdx));
-    const prog=Math.min(1,Math.abs(clamped)/slideW);
-    fTrack.style.transition='none';
-    fTrack.style.transform=`translate3d(${clamped}px,0,0)`;
-    if(fNext){
-     fNext.style.transition='none';
-     fNext.style.opacity=clamped<0?(0.20+prog*0.80):0.14;
-     fNext.style.transform=`scale(${clamped<0?(0.84+prog*0.16):0.84})`;
-    }
-    if(fPrev){
-     fPrev.style.transition='none';
-     fPrev.style.opacity=clamped>0?(0.20+prog*0.80):0.14;
-     fPrev.style.transform=`scale(${clamped>0?(0.84+prog*0.16):0.84})`;
-    }
+    if(ev&&ev.cancelable)ev.preventDefault();
+    const now=performance.now();
+    fSamples.push({x:clientX,t:now});
+    if(fSamples.length>5)fSamples.shift();
+    if(!fRaf)fRaf=requestAnimationFrame(fPaintDrag);
    }
-  });
+  };
   const fEnd=()=>{
    if(!fDrag)return;
    fDrag=false;
-   const dt=performance.now()-ft0;
+   if(fRaf){cancelAnimationFrame(fRaf);fRaf=0}
    if(fAxis==='x'){
     fBlockClickUntil=Date.now()+320;
-    const slideW=(fTrack.offsetWidth||230)+22;
-    const canSlide=queue().length>1;
-    const commit=canSlide&&(Math.abs(fdx)>slideW*0.22||(Math.abs(fdx)>38&&dt<260));
+    const now=performance.now();
+    // Мгновенная скорость за последние ~65ms (как в нативном iOS UIScrollView)
+    let ref=fSamples[0]||{x:fx,t:now};
+    for(let i=fSamples.length-1;i>=0;i--){
+     if(now-fSamples[i].t>=45){ref=fSamples[i];break}
+     ref=fSamples[i];
+    }
+    const dtMs=Math.max(12,now-ref.t);
+    const vel=(fx+fdx-ref.x)/dtMs; // px/ms
+    const q=queue();
+    const canSlide=q.length>1;
+    const commit=canSlide&&(Math.abs(fdx)>fSlideW*0.23||(Math.abs(vel)>0.32&&Math.abs(fdx)>22&&Math.sign(vel)===Math.sign(fdx)));
     if(commit){
-     fBusy=true;
      const dir=fdx<0?1:-1;
-     const targetX=dir>0?-slideW:slideW;
+     const targetX=dir>0?-fSlideW:fSlideW;
+     const rem=Math.max(0,fSlideW-Math.abs(fdx));
+     const spd=Math.max(0.85,Math.min(2.6,Math.abs(vel)+0.75));
+     const durMs=Math.round(Math.max(165,Math.min(235,rem/spd+65)));
+     const ease=`cubic-bezier(.22,1,.36,1)`;
      const inc=dir>0?fNext:fPrev;
-     fTrack.style.transition='transform .28s var(--ease-ios)';
+     fTrack.style.transition=`transform ${durMs}ms ${ease}`;
      fTrack.style.transform=`translate3d(${targetX}px,0,0)`;
+     fCur.style.transition=`transform ${durMs}ms ${ease},opacity ${Math.round(durMs*0.85)}ms ease`;
+     fCur.style.transform='scale(.84)';fCur.style.opacity='.22';
      if(inc){
-      inc.style.transition='transform .28s var(--ease-ios),opacity .22s ease';
+      inc.style.transition=`transform ${durMs}ms ${ease},opacity ${Math.round(durMs*0.85)}ms ease`;
       inc.style.opacity='1';inc.style.transform='scale(1)';
      }
+     if(fMeta){
+      fMeta.style.transition=`transform ${durMs}ms ${ease},opacity ${Math.round(durMs*0.75)}ms ease`;
+      fMeta.style.transform=`translate3d(${dir*-22}px,0,0)`;
+      fMeta.style.opacity='0';
+     }
      haptic('light');
-     setTimeout(()=>{
-      fTrack.style.transition='none';
-      fTrack.style.transform='translate3d(0,0,0)';
-      if(fPrev){fPrev.style.transition='none';fPrev.style.opacity='.20';fPrev.style.transform='scale(.84)'}
-      if(fNext){fNext.style.transition='none';fNext.style.opacity='.20';fNext.style.transform='scale(.84)'}
-      step(dir);
-      requestAnimationFrame(()=>{fReset();fBusy=false});
-     },270);
+     // Сразу начинаем плавное перетекание цвета и фоновый прогрев следующего трека, не дожидаясь конца анимации!
+     const pos=q.indexOf(S.cur);
+     if(pos>=0){
+      const nextTr=T[q[(pos+dir+q.length)%q.length]];
+      if(nextTr){
+       applyDynamicAccent(nextTr);
+       if(!nextTr.full&&!nextTr.sc_trans_url&&!nextTr.mp3_url)resolveFullStream(nextTr).catch(()=>{});
+      }
+     }
+     fPendingDir=dir;
+     fCommitTimer=setTimeout(fFinalizeCommit,durMs+8);
     }else{
-     fTrack.style.transition='transform .28s var(--ease-ios)';
+     const durMs=215,ease='cubic-bezier(.22,1,.36,1)';
+     fTrack.style.transition=`transform ${durMs}ms ${ease}`;
      fTrack.style.transform='translate3d(0,0,0)';
-     if(fPrev){fPrev.style.transition='opacity .24s ease,transform .28s var(--ease-ios)';fPrev.style.opacity='.20';fPrev.style.transform='scale(.84)'}
-     if(fNext){fNext.style.transition='opacity .24s ease,transform .28s var(--ease-ios)';fNext.style.opacity='.20';fNext.style.transform='scale(.84)'}
-     setTimeout(fReset,280);
+     fCur.style.transition=`transform ${durMs}ms ${ease},opacity ${durMs}ms ease`;
+     fCur.style.transform='scale(1)';fCur.style.opacity='1';
+     if(fPrev){fPrev.style.transition=`opacity ${durMs}ms ease,transform ${durMs}ms ${ease}`;fPrev.style.opacity='.22';fPrev.style.transform='scale(.84)'}
+     if(fNext){fNext.style.transition=`opacity ${durMs}ms ease,transform ${durMs}ms ${ease}`;fNext.style.opacity='.22';fNext.style.transform='scale(.84)'}
+     if(fMeta){fMeta.style.transition=`transform ${durMs}ms ${ease},opacity ${durMs}ms ease`;fMeta.style.transform='translate3d(0,0,0)';fMeta.style.opacity='1'}
+     fCommitTimer=setTimeout(()=>{fCommitTimer=0;fClearStyles()},durMs+16);
     }
    }
    fAxis='';
   };
-  fStage.addEventListener('pointerup',fEnd);
-  fStage.addEventListener('pointercancel',fEnd);
+  fStage.addEventListener('click',e=>{
+   if(Date.now()<fBlockClickUntil){e.stopPropagation();e.preventDefault()}
+  },true);
+  // Нативные touch-события для iOS WKWebView/Safari (без pointercancel-обрывов!)
+  fStage.addEventListener('touchstart',e=>{
+   if(e.touches.length!==1)return;
+   fStart(e.touches[0].clientX,e.touches[0].clientY);
+  },{passive:true});
+  fStage.addEventListener('touchmove',e=>{
+   if(!fDrag||e.touches.length!==1)return;
+   fMove(e.touches[0].clientX,e.touches[0].clientY,e);
+  },{passive:false});
+  fStage.addEventListener('touchend',fEnd,{passive:true});
+  fStage.addEventListener('touchcancel',fEnd,{passive:true});
+  // Fallback на мышь для десктопа (игнорируем touch pointer, чтобы не дублировать!)
+  fStage.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')fStart(e.clientX,e.clientY)});
+  fStage.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&fDrag)fMove(e.clientX,e.clientY,e)});
+  fStage.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')fEnd()});
+  fStage.addEventListener('pointercancel',e=>{if(e.pointerType==='mouse')fEnd()});
  }
  const stage=$('covStage'),track=$('covTrack'),pPrev=$('pcovPrev'),pNext=$('pcovNext');
  if(stage&&track){
@@ -6722,7 +6886,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='6.6.0',APP_BUILD=660,NATIVE_BUILD=550;
+const APP_VERSION='6.7.0',APP_BUILD=670,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
