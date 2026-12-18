@@ -1,8 +1,8 @@
 {
-  "version": "6.4.0",
-  "build": 640,
+  "version": "6.5.0",
+  "build": 650,
   "minNative": 530,
-  "notes": "Кардинальный редизайн Liquid Glass (iOS 26): открытая главная «Моя волна», крупные обложки «Новые релизы», чистая типографика SF, полноэкранный плеер со светящимся бегунком и стеклянными капсулами",
+  "notes": "Ультра-минимализм Pure Obsidian: полноэкранная «Моя волна» на чистом чёрном, «Новые релизы» аккуратно ниже при скролле, плоский нижний бар, без дубля мини-плеера и рамок",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "d9581af92cddaa7aaffcb2fd4a191c3b8daa4ee7af260ea3410a5affd4004c23"
+  "sha256": "b4eace2d4694cb0a30f8106bd808e6d87a57729a8bdebe7a9424ce9b05d25aed"
 }
