@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/:p*",
+      "destination": "/api/relay?p=:p*"
+    }
+  ]
+}
