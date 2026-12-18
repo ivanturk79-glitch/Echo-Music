@@ -1,8 +1,8 @@
 {
-  "version": "6.2.0",
-  "build": 620,
+  "version": "6.2.1",
+  "build": 621,
   "minNative": 530,
-  "notes": "100% скачивание каждого трека (MP3/YT/SC) в оригинальном качестве с очередью, починка клика по обложке на главном экране и ускорение старта треков",
+  "notes": "Мгновенный приоритет постоянного RU-домена silent-lynx-9669.a.tuna.free без старого кэша localStorage + нативная проверка CAP_HTTP",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "fccfcf39a6bcc28e0ab14e4928d9ff7f3f23283918e4d649f045b8366c1f02e7"
+  "sha256": "c1cd6fea4667452a66321c442919dedc4ea52dda3112275f62e550e089258c12"
 }
