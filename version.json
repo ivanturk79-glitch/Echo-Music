@@ -1,8 +1,8 @@
 {
-  "version": "6.1.4",
-  "build": 614,
+  "version": "6.1.5",
+  "build": 615,
   "minNative": 530,
-  "notes": "Исправлено фоновое переключение треков на iOS, улучшен поиск YouTube на русском и добавлен постоянный RU-домен сервера",
+  "notes": "Надёжный поиск YouTube на iOS (0-preflight + нативный фоллбэк URLSession) и разблокировка аудио в Telegram Mini App",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "a1c4b0c5cf193ceee5dec0b7ef1029daeea834f289ead66f4c8161b9d645a318"
+  "sha256": "9926f92a28c1b460fe73e18e7e2ba6f744576eea844c95113db6b54aae4d3454"
 }

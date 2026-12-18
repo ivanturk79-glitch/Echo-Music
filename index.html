@@ -562,6 +562,26 @@ function _mkAudio(id){
  return el;
 }
 let audio=_mkAudio('audio'),audioB=_mkAudio('audioB'),_webFadeTimer=null;
+const _SILENT_WAV='data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+let _webAudioUnlocked=false;
+function _unlockWebAudio(){
+ if(USE_NAT_AV()||_webAudioUnlocked)return;
+ _webAudioUnlocked=true;
+ for(const el of [audio,audioB]){
+  try{
+   if(!el.src||el.paused){
+    const prev=el.src;
+    el.muted=true;el.src=_SILENT_WAV;
+    const p=el.play();
+    if(p&&p.then){
+     p.then(()=>{try{if(el.src===_SILENT_WAV){el.pause();el.muted=false;if(prev)el.src=prev}else{el.muted=false}}catch(e){}}).catch(()=>{try{el.muted=false}catch(e){}_webAudioUnlocked=false});
+    }else{el.muted=false}
+   }
+  }catch(e){try{el.muted=false}catch(_){}_webAudioUnlocked=false}
+ }
+}
+document.addEventListener('touchstart',_unlockWebAudio,{passive:true,once:true});
+document.addEventListener('click',_unlockWebAudio,{passive:true,once:true});
 function _stopWebFade(){
  if(_webFadeTimer){clearInterval(_webFadeTimer);_webFadeTimer=null}
  try{audioB.pause();audioB.volume=1}catch(e){}
@@ -644,7 +664,7 @@ function pLoad(src,tr,autoplay){
   upd();
   return;
  }
- audio.src=src;audio.load();upd();
+ audio.muted=false;audio.src=src;audio.load();upd();
  if(autoplay){
   audio.play().catch(e=>{
    if(e.name==='AbortError')return;
@@ -1387,6 +1407,7 @@ function prefetchNext(curIdx){
 let _playSeq=0,_flowFailStreak=0;
 async function go(i,autoplay=true,resOpts={}){
  if(!T.length||i<0||i>=T.length)return;
+ if(autoplay)_unlockWebAudio();
  const seq=++_playSeq;
  const forceResolve=!!(resOpts&&(resOpts.forceYt||resOpts.skipCache||resOpts.prefer));
  // Мгновенно останавливаем прошлый трек (но в фоне на iOS не ставим на паузу до готовности нового src, чтобы iOS не усыпил WebView!)
@@ -1496,6 +1517,7 @@ function step(d,auto=false){
  go(q[(p+d+q.length)%q.length],true);
 }
 function togglePlay(){
+ _unlockWebAudio();
  if(S.cur<0){if(T.length)go(0,true);return}
  if(_loadedCur!==S.cur){go(S.cur,true);return}
  if(_castDevice){
@@ -3047,23 +3069,35 @@ async function importPlaylistDirect(rawUrl){
 
 async function fetchNoxBackendOnly(q,signal,timeoutMs=7500,srcMode='all'){
  if(!isAllowedNoxUrl(NOX_API)||Date.now()<_noxDeadUntil)return [];
+ const params=new URLSearchParams({q});
+ if(srcMode&&srcMode!=='all')params.set('src',srcMode);
+ if(_isScDirectBlocked())params.set('sc_proxy','1');
+ if(_noxSess&&_noxSess.token)params.set('tok',_noxSess.token);
+ const reqUrl=NOX_API+'/api/search?'+params.toString();
+ const _mapList=list=>Array.isArray(list)?list.filter(t=>t&&t.url&&t.n).map(t=>({...t,url:fixNoxUrl(t.url),file:t.id||('nox:'+t.n),c:pickColor((t.a||'')+t.n),m:'Все',full:true})):[];
  try{
-  const params=new URLSearchParams({q});
-  if(srcMode&&srcMode!=='all')params.set('src',srcMode);
-  if(_isScDirectBlocked())params.set('sc_proxy','1');
-  const res=await fetchWithTimeout(NOX_API+'/api/search?'+params.toString(),timeoutMs,signal,{headers:noxHeaders()});
-  if(!res.ok){
-   if(res.status>=502)_noxDeadUntil=Date.now()+25000;
-   return [];
+  // Без кастомных заголовков -> 0 CORS preflight (OPTIONS) и мгновенный ответ в iOS WebView и Telegram Mini App!
+  const res=await fetchWithTimeout(reqUrl,timeoutMs,signal);
+  if(res&&res.ok){
+   _noxAlive=true;_noxDeadUntil=0;
+   return _mapList(await res.json());
   }
-  _noxAlive=true;_noxDeadUntil=0;
-  const list=await res.json();
-  if(!Array.isArray(list))return [];
-  return list.filter(t=>t&&t.url&&t.n).map(t=>({...t,url:fixNoxUrl(t.url),file:t.id||('nox:'+t.n),c:pickColor((t.a||'')+t.n),m:'Все',full:true}));
+  if(res&&res.status>=502)_noxDeadUntil=Date.now()+12000;
  }catch(e){
-  // Не «убиваем» сервер навсегда из-за одного таймаута холодного поиска!
-  return [];
+  if(e&&e.name==='AbortError')return [];
  }
+ // Нативный фоллбэк URLSession (в iOS .ipa обходит любые ограничения WKWebView CORS/CSP!)
+ if(IS_NATIVE&&CAP_HTTP){
+  try{
+   const nr=await nativeHttpGet(reqUrl,{},timeoutMs);
+   if(nr&&nr.status===200){
+    const list=typeof nr.data==='string'?JSON.parse(nr.data):nr.data;
+    _noxAlive=true;_noxDeadUntil=0;
+    return _mapList(list);
+   }
+  }catch(e){}
+ }
+ return [];
 }
 async function fetchNoxServer(q,signal){
  if(IS_NATIVE){
@@ -3240,8 +3274,9 @@ async function resolveFullStream(tr,opts={}){
  const resParams={artist:aMain,title:tr.n||tClean,dur:String(tr.studioD||tr.d||0)};
  if(preferMode)resParams.prefer=preferMode;
  if(skipCache)resParams.skip_cache='1';
+ if(_noxSess&&_noxSess.token)resParams.tok=_noxSess.token;
  const dbProm=((isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil)
-  ? fetchWithTimeout(NOX_API+'/api/resolve_track?'+new URLSearchParams(resParams),6500,undefined,{headers:noxHeaders()})
+  ? fetchWithTimeout(NOX_API+'/api/resolve_track?'+new URLSearchParams(resParams),6500)
      .then(r=>r&&r.ok?r.json():null).then(d=>(d&&d.ok&&d.track)?{...d.track,url:fixNoxUrl(d.track.url),full:true}:null).catch(()=>null)
   : Promise.resolve(null)
  ).then(hit=>{dbDone=true;dbHit=hit;return {kind:'db',hit};});
@@ -6165,7 +6200,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='6.1.4',APP_BUILD=614,NATIVE_BUILD=550;
+const APP_VERSION='6.1.5',APP_BUILD=615,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
