@@ -1,8 +1,8 @@
 {
-  "version": "6.2.2",
-  "build": 622,
+  "version": "6.3.0",
+  "build": 630,
   "minNative": 530,
-  "notes": "Обход страницы-предупреждения Tuna (tuna-skip-browser-warning + NoxMusic UA) для всех запросов iOS: мгновенный поиск YouTube, SoundCloud и скачивание треков",
+  "notes": "Новый дизайн Liquid Glass (iOS 26): парящие стеклянные док и мини-плеер, сапфировая аура обложки и стеклянные капсулы управления",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "21647d483f895934e36ba21e68482b11a56ef7f829f2bd5181f7d001add09147"
+  "sha256": "35610187c2fd562673223b13e8bb389681f259cdd902c7294fb9e9ada695a604"
 }
