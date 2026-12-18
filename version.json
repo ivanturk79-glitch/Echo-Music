@@ -1,8 +1,8 @@
 {
-  "version": "6.2.1",
-  "build": 621,
+  "version": "6.2.2",
+  "build": 622,
   "minNative": 530,
-  "notes": "Мгновенный приоритет постоянного RU-домена silent-lynx-9669.a.tuna.free без старого кэша localStorage + нативная проверка CAP_HTTP",
+  "notes": "Обход страницы-предупреждения Tuna (tuna-skip-browser-warning + NoxMusic UA) для всех запросов iOS: мгновенный поиск YouTube, SoundCloud и скачивание треков",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "c1cd6fea4667452a66321c442919dedc4ea52dda3112275f62e550e089258c12"
+  "sha256": "21647d483f895934e36ba21e68482b11a56ef7f829f2bd5181f7d001add09147"
 }
