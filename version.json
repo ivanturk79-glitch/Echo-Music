@@ -1,8 +1,8 @@
 {
-  "version": "6.8.0",
-  "build": 680,
+  "version": "6.9.0",
+  "build": 690,
   "minNative": 530,
-  "notes": "Защита от чёрного экрана после долгого фона на iOS: пауза GPU-анимаций и декода обложек в фоне, LRU-лимит памяти, мягкий GPU-recomposite и синхронизация с AVPlayer при возврате",
+  "notes": "Комплексное усиление безопасности и стабильности: подпись Telegram initData для избранного, токены сессии вместо хранения PIN, строгий SHA-256 при OTA, лимиты localStorage-кэша и оптимизация DOM",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "44b640db361311065c7ffee980bcebfe6284ccacc48336685a4dbe03c0e4f477"
+  "sha256": "6276761568b0c84a04b32300d64263d4fd8b9b3bc917b255813568e263c62803"
 }
