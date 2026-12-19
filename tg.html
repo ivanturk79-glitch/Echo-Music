@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https:; script-src 'self' 'unsafe-inline' https://telegram.org https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am https://*.tuna.free; media-src 'self' blob: data: capacitor: file: https://*.sndcdn.com https://*.mzstatic.com https://*.dzcdn.net https://*.googlevideo.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am https://*.tuna.free https://yt.chocolatemoo53.com; connect-src 'self' capacitor: https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://raw.githubusercontent.com https://api.github.com https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am https://*.tuna.free; object-src 'none'; base-uri 'self'">
 <title>Nox · Telegram</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" integrity="sha384-9v3HcdYrO3D+OPDTjZ40RXocgE4GtXVCd3/mCS62JsM93JXgI1afJVuwjFvsu6ni" crossorigin="anonymous" defer></script>
 <link rel="stylesheet" href="./fonts/fonts.css">
 <style>
 :root{--bg:#000000;--s1:#0d0d11;--s2:#15151b;--tx:#ffffff;--mu:#8a8a95;--ln:rgba(255,255,255,.075);--ac:#ffffff;--ease-ios:cubic-bezier(.32,.72,0,1);--ease-spring:cubic-bezier(.22,1.15,.36,1);color-scheme:dark;box-sizing:border-box}
@@ -363,7 +363,6 @@ body.empty #moods,body.empty .fl-main,body.empty #fcov,body.empty .fl-ctl,body.e
 body.vinyl #pcov{border-radius:50%;box-shadow:0 0 0 10px #111116,0 0 0 12px rgba(255,255,255,.18),0 38px 92px -16px rgba(var(--cov-rgb,255,255,255),.52);position:relative}
 body.vinyl.playing #pcov{animation:vinylSpin 14s linear infinite}
 body.vinyl #pcov::after{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:#0a0a0e;border:3px solid rgba(255,255,255,.32);box-shadow:inset 0 0 0 6px rgba(255,255,255,.08);z-index:2}
-body.vinyl.playing #pcov{animation:vinylSpin 14s linear infinite}
 body.drive #covStage,body.drive #pcov{display:none}
 body.drive #pt{font-size:30px!important;white-space:normal!important;line-height:1.15}
 body.drive #pa{font-size:18px!important}
@@ -1039,7 +1038,7 @@ const cover=(t,id,cls='',idx=-1)=>{
 };
 const COVER_STORE='echo-track-covers-v4';let coverCache={};
 const _coverMisses=new Set();let _covSaveTimer=null,_covRunning=false,_covAgain=false;
-function _saveCoverCacheDebounced(){clearTimeout(_covSaveTimer);_covSaveTimer=setTimeout(()=>{try{localStorage.setItem(COVER_STORE,JSON.stringify(coverCache))}catch(e){}},400)}
+function _saveCoverCacheDebounced(){clearTimeout(_covSaveTimer);_covSaveTimer=setTimeout(()=>{try{const ks=Object.keys(coverCache);if(ks.length>350)ks.slice(0,ks.length-350).forEach(k=>delete coverCache[k]);localStorage.setItem(COVER_STORE,JSON.stringify(coverCache))}catch(e){}},400)}
 function applyCover(el,t){
  if(!el||!t)return;
  const init=(t.n||'?')[0];
@@ -1544,7 +1543,7 @@ const ARTIST_AV_STORE='nox-artist-avatars-v1';
 let artistAvCache=safeJsonParse(localStorage.getItem(ARTIST_AV_STORE)||'{}',{},v=>typeof v==='object'&&!Array.isArray(v));
 const _artAvMiss=new Set(),_artAvInFlight=new Map();
 let _artAvSaveT=null;
-function _saveArtAvDebounced(){clearTimeout(_artAvSaveT);_artAvSaveT=setTimeout(()=>{try{localStorage.setItem(ARTIST_AV_STORE,JSON.stringify(artistAvCache))}catch(e){}},450)}
+function _saveArtAvDebounced(){clearTimeout(_artAvSaveT);_artAvSaveT=setTimeout(()=>{try{const ks=Object.keys(artistAvCache);if(ks.length>220)ks.slice(0,ks.length-220).forEach(k=>delete artistAvCache[k]);localStorage.setItem(ARTIST_AV_STORE,JSON.stringify(artistAvCache))}catch(e){}},450)}
 function _artAvKey(name){return String(name||'').trim().toLowerCase()}
 function _isRealArtistPic(u){const s=safeUrl(u);return !!(s&&!/\/images\/artist\/\/|d41d8cd98f00b204e9800998ecf8427e/i.test(s))}
 const ARTIST_VERIFIED_PICS={"macan":"f228eb5b70ee5ef5295ca1fac4e5455a","jakone":"e265da9a5b06cd6cbe2c5a5474a6803a","a.v.g":"7bc988e955e9ca7164cac25debd5ca05","xcho":"036e0984c30d00c727485a29093b5d86","hammali & navai":"f8c9dcfa83ce0969ee18fdb6f3395b7d","баста":"bac9a8bce57b3feb07a8a69b985032b1","скриптонит":"1c6ab1ccdf8ef4dd26ef9b629a95bafa","гио пика":"520b6e8aa9a6945ddfbc2c863b615e79","каспийский груз":"bfcd4de0ab40dad05290b9d949e88662","гуф":"558b51e014af6930fb6012f65223a345","jah khalib":"1dfa586c17271e30b9acbb10c0996d65","nю":"b1572c3ad36bb8104b96df9b6f58f54e","мот":"447d1f6a567b6cf10002da26f64cd6bd","navai":"0f3aaaae76898b4e2e396ececcad439e","ramil'":"fcda1aec0610631146a87cb04a71332e","friendly thug 52 ngg":"2705c50f4e3c07819be454ec1560a68a","alblak 52":"5e92913b8581b35e507de1ea8cd4ad45","og buda":"07c70d11766cf7c02f1dbb0019ef2f4b","big baby tape":"4d6e77d48beb90bbbfdd46e1a5f52199","kizaru":"429d194e2890a008658dfd7bfa76ece9","bushido zho":"f26d4f4e3bce728b211e4cf982d9793d","scally milano":"dc50658503c16bd5977e7f29a244846d","mayot":"24dda9c4a66250d3b20f54296229e682","soda luv":"0bb7bc47039b6f6b9766ba5291bdc231","aarne":"3c6369646ee72bb4c9bb678533a2b930","obladaet":"1bf6d513192b7c6b60c81c60da8f12ad","toxi$":"c17de4d4941e38152358b512e9756c74","pharaoh":"bd9c2bdc7c2966465d55b1302075b4a7","saluki":"da657e6b5b81d3f7172b2f3738eb6cc7","markul":"ae0cd9b77f8cfac84df30c9a322ea896","платина":"246e897e0c646bb2f8a648c2745b23f5","163onmyneck":"13905e5c24b36360b7af6f9810910c3b","yungway":"4f5aad455e496a2755e3cdcd4010bb45","miyagi & andy panda":"aef3a16adbd173133db8f9a29ab7b693","tumaniyo":"059f9a75953872828ef8a6e31c8150ab","ollane":"5e65ba4571dabf8ce9df4d4e8b9e90d8","jony":"6a11dbc169be453540e31996f40b569c","andro":"121d19e971c8b00c14a0d0a76713792b","elman":"fcbbcb7467aad980774e7c77bb22fafe","mona":"1a93d616a2e649d670510cef1510e1a4","zivert":"b70e5ade40eb6f1ddf44ed6e749045ae","anna asti":"ab711d78e547003bbfb18036822eb307","feduk":"6e09d9b1b937c5d70c0b3b23c0851a87","элджей":"10d1e839459531ebe240de0eb3b4e533","lsp":"ee3602af806a89e777133c988c6bb808","пошлая молли":"fc49b781514e9d08acce063477ab22b9","l'one":"c25902bd74162631ef49f0b19053e1a5","егор крид":"c5b40a823c42ce34ea3240fdd82e60fe","три дня дождя":"88d4df0fa8487ad909983d202395a04b","король и шут":"a2b3908e7fc9bf8493c8fc67f9054c06","кино":"ec428d21f614b586a7b647f8da435913","земфира":"ee51a02702532b92e39ef4927b4ee2cd","нервы":"0a68ad787c9c97143943b41b73b0bfb3","мукка":"8f79ad4b52283c5cee8f87b039aabb97","pyrokinesis":"1f1c5d6af3d19d11ec98f034e664938d","ssshhhiiittt!":"da10e8ea4b0d6305242813076f2c3b7f","молчат дома":"1a2c0a157de5dcf5b675f12dc2047a13","дайте танк (!)":"aa861d755f0c39e4b254a349db9159a3","буерак":"5866db9f6b66025f6617c257a182bbb6","океан ельзи":"74cd2b569722b663ad2bb2156ca299b7","playboi carti":"b90097972a60d9d8598a79a786be1a3a","travis scott":"8d8316146026d7e6ce377e314536df62","lil uzi vert":"aee2db9a69abb62ae05b644d0ea68055","ken carson":"25192e014750bb940db6acbcd89cfbcc","destroy lonely":"98e2c760520bd23457374facecf803fd","yeat":"87f49e3c06e20dcb431717d5ed502bf6","don toliver":"2670219ffd5035c27aab2295dca242dd","future":"1a695ee9c2cb49fab81d408836100ff3","metro boomin":"bc031b73f958987fa103031070be5c16","21 savage":"76b4cd56c7e94e8d2bdc3e2157e1080f","lil tecca":"9f9692bbbbbce78c031416ad11a0d1f0","gunna":"f6ae30d19f7e865c79b070de2087bd96","young thug":"89833703db63ec93f85f7979c2fb37f3","juice wrld":"2ecf2968fbbc8eb042b241b8e60e5d7e","xxxtentacion":"62e6edfaf5461eeb5b7310903229607a","lil peep":"9c3749d65aa59626a0a876ca9381e10e","pop smoke":"ba0332d0d6755b6def09154da8d1736b","drake":"eb0ed5b21d1ea5af021fc074ded0e91f","kendrick lamar":"be0a7c550567f4af0ed202d7235b74d6","kanye west":"bb76c2ee3b068726ab4c37b0aabdb57a","eminem":"0f30bbd33a680030054af004d698d6ac","j. cole":"dc8d97f19855c8ea3f15ee6db784198e","tyler, the creator":"5eceecd683beab6dd901a7931294a121","a$ap rocky":"5eebb137c5f4d0eb8fb5f9227e1b6288","frank ocean":"882155c08dc31d6464d6d580083c968c","post malone":"a5a8cca44e7eab2db7d44e039bed2574","50 cent":"58da3cca2d598e43c7a7823cf75277e5","snoop dogg":"ecee555cd9f4af2617272852ff8562d2","2pac":"dc2743d871b5935004292eed2cd55f68","the weeknd":"581693b4724a7fcfa754455101e13a44","billie eilish":"8eab1a9a644889aabaca1e193e05f984","lana del rey":"8994d3be1a59a72f887f1f8afd2d4c6c","sza":"8ced041da2bed70d5715f0860956169b","dua lipa":"877872aaf75694f11d53c318700ab2b5","arctic monkeys":"6c03e4c7c36800897fd468633286db24","the neighbourhood":"8fdcc9f74aa9f930c28f5b9ea0da0fd4","chase atlantic":"2e427a2e26a088f3717b092a01506289","tame impala":"879015e713cc6ad6ffaeec154c027505","cigarettes after sex":"78a73789b4017103858b9261b8a701d5","joji":"da30a1469009465fb3f130cc4dc6bb1c","ariana grande":"721d8fab84b315502de422b8d0901509","kordhell":"b0e3818ef24fa20e3170814d6a763e59","dvrst":"c16aa18055c7c02a2d012b24f25dc400","interworld":"983ca9673268b4ad9f3b49317ab8a0ee","skeler":"15a98b0877eaf7597544d62edcafdc1c","lxst cxntury":"489140b9cf20516e9d188fb67da2b10b","fred again..":"3f0a4f39334266aa963038d95bbb267f","daft punk":"638e69b9caaf9f9f3f8826febea7b543","calvin harris":"a53031d02dc2f8a8eb15d117c015d5eb"};
@@ -1941,7 +1940,9 @@ function upd(){
    if(trNear)_prewarmTrackCoverAndPalette(trNear);
   }
  }
- $('mini').querySelector('[data-act=prev]').innerHTML=IC.prev;$('mini').querySelector('[data-act=next]').innerHTML=IC.next;
+ const _mp=$('mini').querySelector('[data-act=prev]'),_mn=$('mini').querySelector('[data-act=next]');
+ if(_mp&&!_mp.dataset.ico){_mp.innerHTML=IC.prev;_mp.dataset.ico='1'}
+ if(_mn&&!_mn.dataset.ico){_mn.innerHTML=IC.next;_mn.dataset.ico='1'}
  $('ftitle').textContent=$('mt').textContent=$('pt').textContent=t.n;$('fart').textContent=$('ma').textContent=$('pa').textContent=t.a;
  $('fplay').innerHTML=$('pplay').innerHTML=playing?IC.pause:IC.play;$('mplay').innerHTML=playing?IC.pause:IC.play;
  const lpb=$('lyrPlayBtn');if(lpb)lpb.innerHTML=playing?IC.pause:IC.play;
@@ -1956,7 +1957,7 @@ function upd(){
   pbd.textContent=btxt;
  }
  const flp=$('flowLivePill');
- if(flp){flp.innerHTML=`<i></i>${playing?'В эфире':'Мой поток'}${S.mood&&S.mood!=='Все'?' · '+esc(S.mood):''}`}
+ if(flp&&flp.offsetParent!==null){flp.innerHTML=`<i></i>${playing?'В эфире':'Мой поток'}${S.mood&&S.mood!=='Все'?' · '+esc(S.mood):''}`}
  const fls=$('flStatusTxt');
  if(fls){fls.textContent=`${playing?'В эфире':'Моя волна'}${S.mood&&S.mood!=='Все'?' · '+S.mood:''}`}
  renderHomeHead();
@@ -5538,15 +5539,18 @@ function setSleepTimer(mins){
 function getTgUserId(){
  try{const u=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user;return u&&u.id?String(u.id):''}catch(e){return ''}
 }
+function getTgInitData(){
+ try{return String((window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData)||'').trim()}catch(e){return ''}
+}
 async function syncFavsFromServer(){
- const uid=getTgUserId();
- if(!uid||!isAllowedNoxUrl(NOX_API))return;
+ const uid=getTgUserId(),initData=getTgInitData();
+ if(!uid||!initData||!isAllowedNoxUrl(NOX_API))return;
  try{
   const localTracks=[...S.liked].map(_serTrack).filter(Boolean);
   const r=await fetch(NOX_API+'/api/favs',{
    method:'POST',
-   headers:noxHeaders({'Content-Type':'application/json'}),
-   body:JSON.stringify({uid,action:'sync',tracks:localTracks})
+   headers:noxHeaders({'Content-Type':'application/json','X-Tg-Init-Data':initData}),
+   body:JSON.stringify({uid,initData,action:'sync',tracks:localTracks})
   });
   if(!r.ok)return;
   const data=await r.json();
@@ -5557,12 +5561,12 @@ async function syncFavsFromServer(){
  }catch(e){}
 }
 function pushFavToServer(tr,liked){
- const uid=getTgUserId();
- if(!uid||!isAllowedNoxUrl(NOX_API)||!tr)return;
+ const uid=getTgUserId(),initData=getTgInitData();
+ if(!uid||!initData||!isAllowedNoxUrl(NOX_API)||!tr)return;
  const payload=liked
-  ?{uid,action:'add',track:{n:tr.n,a:tr.a,id:tr.id||tr.file||'',file:tr.file||'',d:tr.d||0,origD:tr.origD||tr.d||0,url:tr.url,cover:tr.cover||'',src:tr.src||'',full:!!tr.full}}
-  :{uid,action:'remove',id:tr.id||tr.file||'',file:tr.file||''};
- fetch(NOX_API+'/api/favs',{method:'POST',headers:noxHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)}).catch(()=>{});
+  ?{uid,initData,action:'add',track:{n:tr.n,a:tr.a,id:tr.id||tr.file||'',file:tr.file||'',d:tr.d||0,origD:tr.origD||tr.d||0,url:tr.url,cover:tr.cover||'',src:tr.src||'',full:!!tr.full}}
+  :{uid,initData,action:'remove',id:tr.id||tr.file||'',file:tr.file||''};
+ fetch(NOX_API+'/api/favs',{method:'POST',headers:noxHeaders({'Content-Type':'application/json','X-Tg-Init-Data':initData}),body:JSON.stringify(payload)}).catch(()=>{});
 }
 let _endedGuard=-1,_retryGuard=-1;
 async function recoverBrokenTrack(idx,seq){
@@ -6481,12 +6485,19 @@ function _mergeCloudData(d){
  rewriteAllNoxUrls();
  renderLists();paintCovers();loadCovers();
 }
+function _hasAcc(){return !!(_acc&&_acc.login&&(_acc.acc_token||_acc.pin))}
+function _accAuthPayload(){return _acc&&_acc.acc_token?{login:_acc.login,acc_token:_acc.acc_token}:{login:_acc.login,pin:_acc.pin}}
+function _persistAccToken(login,tok){
+ if(!login||!tok)return;
+ _acc={login,acc_token:tok};
+ try{localStorage.setItem(ACC_STORE,JSON.stringify(_acc))}catch(e){}
+}
 function renderAccountBox(){
  const box=$('accBox');if(!box)return;
- if(_acc&&_acc.login&&_acc.pin){
+ if(_hasAcc()){
   box.innerHTML=`<div class="sub" style="margin-bottom:10px">Вы вошли как <b style="color:var(--tx)">@${esc(_acc.login)}</b> · лайки и плейлисты сохраняются в облако</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="chip on" data-act="accsync">Синхронизировать</button><button class="chip" data-act="acclogout">Выйти</button></div>`;
  }else{
-  box.innerHTML=`<div class="sub" style="margin-bottom:10px">Введите любой логин и пароль/PIN (от 3 символов) — лайки и плейлисты сохранятся при переустановке приложения.</div><form id="accForm" class="ni" style="flex-direction:column;gap:8px" autocomplete="on" method="post" action="javascript:void(0)"><input id="accLogin" name="username" type="text" placeholder="Логин (например, listener)" maxlength="24" autocomplete="username" autocapitalize="none" autocorrect="off" required><input id="accPin" name="password" type="password" placeholder="Пароль или PIN" maxlength="32" autocomplete="new-password" required><button type="submit" class="wide" style="margin-top:4px;height:46px">Войти / Создать аккаунт</button></form>`;
+  box.innerHTML=`<div class="sub" style="margin-bottom:10px">Введите логин и пароль/PIN (для нового аккаунта — от 6 символов) — лайки и плейлисты сохранятся при переустановке приложения.</div><form id="accForm" class="ni" style="flex-direction:column;gap:8px" autocomplete="on" method="post" action="javascript:void(0)"><input id="accLogin" name="username" type="text" placeholder="Логин (например, listener)" maxlength="24" autocomplete="username" autocapitalize="none" autocorrect="off" required><input id="accPin" name="password" type="password" placeholder="Пароль или PIN (от 6 символов)" maxlength="32" autocomplete="new-password" required><button type="submit" class="wide" style="margin-top:4px;height:46px">Войти / Создать аккаунт</button></form>`;
   const f=$('accForm');
   if(f)f.addEventListener('submit',e=>{e.preventDefault();accountLogin()});
  }
@@ -6498,12 +6509,13 @@ async function _postAccount(payload){
  const r=await fetch(NOX_API+'/api/account',{method:'POST',headers:noxHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
  const d=await r.json().catch(()=>({}));
  if(!r.ok||!d.ok)throw new Error(d.error||'Ошибка синхронизации');
+ if(d.acc_token&&payload&&payload.login)_persistAccToken(payload.login,d.acc_token);
  return d;
 }
 async function accountLogin(){
  const login=($('accLogin')&&$('accLogin').value||'').trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'');
  const pin=($('accPin')&&$('accPin').value||'').trim();
- if(login.length<2||pin.length<3){toast('Логин от 2 символов, PIN от 3 символов');return}
+ if(login.length<2||pin.length<3){toast('Логин от 2 символов, PIN/пароль от 6 символов (для старых аккаунтов — от 3)');return}
  toast('Вхожу в аккаунт...');
  try{
   const res=await _postAccount({login,pin,action:'login',data:_buildCloudPayload()});
@@ -6514,21 +6526,21 @@ async function accountLogin(){
     navigator.credentials.store(cred).catch(()=>{});
    }
   }catch(e){}
-  _acc={login,pin};
-  try{localStorage.setItem(ACC_STORE,JSON.stringify(_acc))}catch(e){}
+  if(res.acc_token)_persistAccToken(login,res.acc_token);
+  else{_acc={login,pin};try{localStorage.setItem(ACC_STORE,JSON.stringify(_acc))}catch(e){}}
   _mergeCloudData(res.data);
-  await _postAccount({login,pin,action:'push',data:_buildCloudPayload()}).catch(()=>{});
+  await _postAccount({..._accAuthPayload(),action:'push',data:_buildCloudPayload()}).catch(()=>{});
   save();renderAccountBox();renderHomeHead();
   toast(res.created?`Аккаунт @${login} создан и синхронизирован!`:`С возвращением, @${login}! Плейлисты восстановлены`);
  }catch(e){toast(e.message||'Не удалось войти')}
 }
 async function accountManualSync(){
- if(!_acc)return;
+ if(!_hasAcc())return;
  toast('Синхронизирую...');
  try{
-  const res=await _postAccount({login:_acc.login,pin:_acc.pin,action:'pull'});
+  const res=await _postAccount({..._accAuthPayload(),action:'pull'});
   _mergeCloudData(res.data);
-  await _postAccount({login:_acc.login,pin:_acc.pin,action:'push',data:_buildCloudPayload()});
+  await _postAccount({..._accAuthPayload(),action:'push',data:_buildCloudPayload()});
   save();
   toast('Облако синхронизировано!');
  }catch(e){toast(e.message||'Ошибка синхронизации')}
@@ -6540,16 +6552,17 @@ function accountLogout(){
  toast('Вы вышли из аккаунта');
 }
 function scheduleCloudPush(){
- if(!_acc||!_acc.login||!_acc.pin)return;
+ if(!_hasAcc())return;
  clearTimeout(_cloudTimer);
  _cloudTimer=setTimeout(()=>{
-  _postAccount({login:_acc.login,pin:_acc.pin,action:'push',data:_buildCloudPayload()}).catch(()=>{});
+  if(!_hasAcc())return;
+  _postAccount({..._accAuthPayload(),action:'push',data:_buildCloudPayload()}).catch(()=>{});
  },1800);
 }
 async function accountAutoSync(){
- if(!_acc||!_acc.login||!_acc.pin)return;
+ if(!_hasAcc())return;
  try{
-  const res=await _postAccount({login:_acc.login,pin:_acc.pin,action:'pull'});
+  const res=await _postAccount({..._accAuthPayload(),action:'pull'});
   _mergeCloudData(res.data);
  }catch(e){}
 }
@@ -6934,7 +6947,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='6.8.0',APP_BUILD=680,NATIVE_BUILD=550;
+const APP_VERSION='6.9.0',APP_BUILD=690,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -7019,7 +7032,7 @@ async function applyOtaUpdate(){
   if(!html||html.length<10000||!html.includes('<html'))throw new Error('Повреждённый файл обновления');
   if(_otaInfo.sha256){
    const got=await _sha256Hex(html);
-   if(got&&got.toLowerCase()!==String(_otaInfo.sha256).toLowerCase())throw new Error('Не совпала контрольная сумма SHA-256');
+   if(!got||got.toLowerCase()!==String(_otaInfo.sha256).toLowerCase())throw new Error('Не удалось проверить контрольную сумму SHA-256');
   }
   if(btn)btn.textContent='Применяю...';
   toast('Обновление загружено! Перезапускаю Nox...');
