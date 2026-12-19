@@ -41,8 +41,8 @@ h1,h2{font-family:Unbounded,Onest,system-ui,sans-serif;margin:0;font-weight:700;
 @keyframes bgDriftB{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-12%,-10%,0) scale(1.08)}}
 body[data-s=flow] #bg,body.pl #bg,body.playing #bg{opacity:1}
 body:not(.playing) #bg::before,body:not(.playing) #bg::after,body.sheet-open #bg::before,body.sheet-open #bg::after{animation-play-state:paused}
-#app{position:relative;max-width:480px;width:100%;height:100%;margin:0 auto;overflow:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);transform-origin:center top;transition:transform .40s var(--ease-ios),opacity .34s var(--ease-ios),border-radius .36s var(--ease-ios);will-change:transform}
-body.sheet-open #app{transform:scale(.955) translate3d(0,6px,0);opacity:.72;border-radius:26px}
+#app{position:relative;max-width:480px;width:100%;height:100%;margin:0 auto;overflow:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);transform-origin:center top;transition:transform .40s var(--ease-ios),opacity .34s var(--ease-ios),border-radius .36s var(--ease-ios)}
+body.sheet-open #app{will-change:transform;transform:scale(.955) translate3d(0,6px,0);opacity:.72;border-radius:26px}
 .scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;touch-action:pan-y;width:100%;max-width:100%;padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(190px + env(safe-area-inset-bottom,0px));display:none}
 .scr.on{display:block}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -573,6 +573,8 @@ body.playing #pcov{box-shadow:0 38px 92px rgba(0,0,0,.88),0 18px 56px -10px rgba
 .act-tile,.act-group{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);box-shadow:none}
 #toast{background:rgba(18,18,22,.95);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 30px rgba(0,0,0,.72)}
 body.theme-oled #bg,body.theme-oled .fl-main::before{opacity:0!important}
+body.bg-hidden #snowLayer{display:none!important}
+body.bg-hidden #snowLayer .snf,body.bg-hidden #bg::before,body.bg-hidden #bg::after,body.bg-hidden .eq-ico i,body.bg-hidden .fl-status .fl-eq i{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* === Telegram Mini App native safe-area & polish === */
@@ -907,7 +909,7 @@ window._onNativeAudio=function(ev){
   if(rawD>0)_nat.d=_effDur(tr,rawD);
   _nat.buffering=!ev.playing&&!_nat.paused;
   if(ev.playing)_nat.paused=false;
-  bars();syncLyricsHighlight();
+  if(!document.hidden){bars();syncLyricsHighlight()}
   if(S.cur>=0&&_histRecordedCur!==S.cur&&_nat.t>=10){_histRecordedCur=S.cur;addHist(S.cur)}
   _tryCrossfadeNext(_nat.t,_nat.d);
   // Проактивный переход в фоне за 1.2с до конца, пока AVPlayer активен и iOS не усыпил WebView!
@@ -937,6 +939,22 @@ window._onNativeAudio=function(ev){
  }else if(ev.event==='ended'){
   _nat.paused=true;_nat.ended=true;
   step(1,true);
+ }else if(ev.event==='sync'){
+  _nat.t=Number(ev.t||0);_nat.tTs=performance.now();
+  const rawD=Number(ev.d||0);
+  if(rawD>0)_nat.d=rawD;
+  _nat.paused=!ev.playing;_nat.ended=false;_nat.buffering=false;
+  S.play=!!ev.playing;S.loading=false;
+  // Если WKWebView перезагрузился после iOS Jetsam, пока AVPlayer играл — подхватываем активный трек без прерывания звука!
+  if(ev.title&&T.length){
+   const nt=String(ev.title||'').trim().toLowerCase(),na=String(ev.artist||'').trim().toLowerCase();
+   const curT=S.cur>=0?T[S.cur]:null;
+   if(!curT||String(curT.n||'').trim().toLowerCase()!==nt){
+    const hit=T.findIndex(x=>String(x.n||'').trim().toLowerCase()===nt&&(!na||String(x.a||'').trim().toLowerCase()===na));
+    if(hit>=0){S.cur=hit;_loadedCur=hit}
+   }else{_loadedCur=S.cur}
+  }
+  if(!document.hidden){upd();bars();syncLyricsHighlight()}
  }else if(ev.event==='error'){
   const seq=_playSeq;
   if(S.loading)return;
@@ -1253,8 +1271,32 @@ function save(){
  clearTimeout(_saveTimer);
  _saveTimer=setTimeout(flushSave,350);
 }
+let _bgHiddenAt=0;
+function _handleBgState(){
+ const hid=document.visibilityState==='hidden'||document.hidden;
+ document.body.classList.toggle('bg-hidden',hid);
+ if(hid){
+  _bgHiddenAt=Date.now();
+  if(_covAnimRaf){cancelAnimationFrame(_covAnimRaf);_covAnimRaf=0}
+  flushSave();
+ }else{
+  const wasBgMs=_bgHiddenAt?(Date.now()-_bgHiddenAt):0;
+  _bgHiddenAt=0;
+  // Мягкий принудительный GPU-recomposite при возврате после долгого фона (восстанавливает сброшенные iOS Metal-текстуры)
+  if(wasBgMs>2000){
+   const appEl=$('app');
+   if(appEl){
+    appEl.style.opacity='0.999';
+    requestAnimationFrame(()=>{appEl.style.opacity=''});
+   }
+  }
+  if(T.length){upd();bars();syncLyricsHighlight()}
+  if(USE_NAT_AV())postNative({type:'avSync'});
+ }
+}
 window.addEventListener('pagehide',flushSave);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSave()});
+window.addEventListener('pageshow',()=>{if(!document.hidden)_handleBgState()});
+document.addEventListener('visibilitychange',_handleBgState);
 function restore(){
  const x=safeJsonParse(localStorage.getItem(STORE)||'{}',{},v=>typeof v==='object'&&!Array.isArray(v));
  if(Array.isArray(x.likedTracks)&&x.likedTracks.length){
@@ -1442,6 +1484,8 @@ function _extractPaletteForUrl(cov,onDone){
     for(const p of top){sr+=p.r;sg+=p.g;sb+=p.b}
     br=Math.round(sr/top.length);bg=Math.round(sg/top.length);bb=Math.round(sb/top.length);
    }
+   const palKeys=Object.keys(_COV_PAL);
+   if(palKeys.length>80){for(let k=0;k<40;k++)delete _COV_PAL[palKeys[k]]}
    _COV_PAL[cov]=[br,bg,bb];
    if(onDone)onDone(_COV_PAL[cov]);
    if(S.cur>=0&&_getBestCoverRaw(T[S.cur])===cov)_applyAccentRgb(br,bg,bb);
@@ -1451,7 +1495,11 @@ function _extractPaletteForUrl(cov,onDone){
  img.src=cov;
 }
 function _prewarmTrackCoverAndPalette(tr){
- if(!tr)return;
+ if(!tr||document.hidden)return;
+ if(_PREWARMED_COV_URLS.size>40){
+  let drop=20;
+  for(const u0 of _PREWARMED_COV_URLS){_PREWARMED_COV_URLS.delete(u0);if(--drop<=0)break}
+ }
  const raw=_getBestCoverRaw(tr);
  if(raw){
   if(!_PREWARMED_COV_URLS.has(raw)){
@@ -1879,7 +1927,7 @@ function upd(){
  });
  ['fcov','mcov','pcov'].forEach(id=>{const e=$(id);e.style.setProperty('--a',t.c[0]);e.style.setProperty('--b',t.c[1]);applyCover(e,t)});
  const _qNav=queue(),_qPos=_qNav.indexOf(S.cur);
- if(_qNav.length>1&&_qPos>=0){
+ if(!document.hidden&&_qNav.length>1&&_qPos>=0){
   const _pTr=T[_qNav[(_qPos-1+_qNav.length)%_qNav.length]],_nTr=T[_qNav[(_qPos+1)%_qNav.length]];
   const _pe=$('pcovPrev'),_ne=$('pcovNext'),_fpe=$('fcovPrev'),_fne=$('fcovNext');
   if(_pe&&_pTr){_pe.style.setProperty('--a',_pTr.c[0]);_pe.style.setProperty('--b',_pTr.c[1]);applyCover(_pe,_pTr)}
@@ -6886,7 +6934,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  pn.addEventListener('pointercancel',()=>{drag=false;pn.style.transition='';pn.style.transform=''},{passive:true});
 });
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='6.7.0',APP_BUILD=670,NATIVE_BUILD=550;
+const APP_VERSION='6.8.0',APP_BUILD=680,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -7022,6 +7070,7 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
 })();
 // OTA-проверка в Telegram Mini App не нужна — GitHub Pages всегда свежий
 restore();upd();tab('flow');renderHomeFeed();renderStatsCard();loadHomeChart();loadReleaseRadar();
+if(USE_NAT_AV())setTimeout(()=>postNative({type:'avSync'}),350);
 setTimeout(()=>loadArtistAvatars([...S.favArtists,...STARTER_ARTISTS.slice(0,12)]),1200);
 if(!localStorage.getItem(ONBOARD_STORE)&&!S.favArtists.size&&!S.liked.size)setTimeout(openOnboarding,1400);
 loadOfflineIndex().finally(()=>{_probeScDirect().catch(()=>{});refreshNoxApiUrl().finally(()=>{rewriteAllNoxUrls();sendAppPing();setInterval(()=>{if(document.visibilityState!=='hidden')sendAppPing()},300000);syncTrackRules();loadTracks();syncFavsFromServer();accountAutoSync();const sp=new URLSearchParams(location.search);if(sp.get('tv')==='1')enterTvMode();if(sp.get('pl'))importSharedPlaylistCode(sp.get('pl'));if(sp.get('q')){tab('search');$('q').value=sp.get('q');const c=$('qClr');if(c)c.style.display='grid';onlineSearch(sp.get('q'))}})});
