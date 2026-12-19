@@ -6,7 +6,7 @@ const ALLOWED_FILE_PREFIXES = [
   'https://jointly-endorsing-grison.cloudpub.ru/api/tg_file/',
 ];
 const NOX_HEADERS = {
-  'User-Agent': 'NoxRelay/1.1',
+  'User-Agent': 'NoxRelay/1.2',
   'tuna-skip-browser-warning': '1',
 };
 
@@ -55,7 +55,8 @@ export default async function handler(req) {
     try {
       const r = await fetch(NOX_ORIGIN + '/api/health', { headers: NOX_HEADERS });
       const txt = await r.text();
-      return new Response(JSON.stringify({ ok: r.ok, status: r.status, body: txt.slice(0, 120) }), {
+      const hasEnvTok = Boolean(typeof process !== 'undefined' && process.env && process.env.TG_BOT_TOKEN);
+      return new Response(JSON.stringify({ ok: r.ok, status: r.status, has_env_token: hasEnvTok, body: txt.slice(0, 120) }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
