@@ -1,13 +1,27 @@
 export const config = { runtime: 'edge' };
 
 const NOX_ORIGIN = 'https://silent-lynx-9669.a.tuna.free';
+const ALLOWED_FILE_PREFIXES = [
+  NOX_ORIGIN + '/api/tg_file/',
+  'https://jointly-endorsing-grison.cloudpub.ru/api/tg_file/',
+];
+const NOX_HEADERS = {
+  'User-Agent': 'NoxRelay/1.1',
+  'tuna-skip-browser-warning': '1',
+};
+
+function isAllowedFileUrl(u) {
+  const s = String(u || '');
+  return ALLOWED_FILE_PREFIXES.some((p) => s.startsWith(p));
+}
 
 async function execAction(botToken, act) {
   const method = String(act.method || '').replace(/[^a-zA-Z0-9_]/g, '');
   if (!method) return;
   const tgUrl = 'https://api.telegram.org/bot' + botToken + '/' + method;
   if (act.file_url && (method === 'sendAudio' || method === 'sendDocument')) {
-    const fResp = await fetch(act.file_url);
+    if (!isAllowedFileUrl(act.file_url)) return;
+    const fResp = await fetch(act.file_url, { headers: NOX_HEADERS });
     if (!fResp.ok) return;
     const blob = await fResp.blob();
     const form = new FormData();
@@ -39,7 +53,7 @@ export default async function handler(req) {
 
   if (path === '/ping-nox') {
     try {
-      const r = await fetch(NOX_ORIGIN + '/api/health');
+      const r = await fetch(NOX_ORIGIN + '/api/health', { headers: NOX_HEADERS });
       const txt = await r.text();
       return new Response(JSON.stringify({ ok: r.ok, status: r.status, body: txt.slice(0, 120) }), {
         status: 200,
@@ -59,6 +73,7 @@ export default async function handler(req) {
       const noxResp = await fetch(NOX_ORIGIN + '/api/tg_webhook', {
         method: 'POST',
         headers: {
+          ...NOX_HEADERS,
           'Content-Type': 'application/json',
           'X-Telegram-Bot-Api-Secret-Token': secret,
         },
@@ -68,7 +83,8 @@ export default async function handler(req) {
         return new Response('ok', { status: 200 });
       }
       const data = await noxResp.json();
-      const botToken = String(data.token || '');
+      const envTok = (typeof process !== 'undefined' && process.env && process.env.TG_BOT_TOKEN) ? String(process.env.TG_BOT_TOKEN) : '';
+      const botToken = envTok || String(data.token || '');
       const actions = Array.isArray(data.actions) ? data.actions : [];
       if (botToken.startsWith('9175328050:') && actions.length) {
         for (const act of actions) {
