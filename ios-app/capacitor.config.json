@@ -30,7 +30,9 @@
       "mp3party.net",
       "*.mp3party.net",
       "*.trycloudflare.com",
-      "raw.githubusercontent.com"
+      "raw.githubusercontent.com",
+      "*.tuna.free",
+      "*.cloudpub.ru"
     ]
   }
 }
