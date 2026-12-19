@@ -1,8 +1,8 @@
 {
-  "version": "6.7.0",
-  "build": 670,
+  "version": "6.8.0",
+  "build": 680,
   "minNative": 530,
-  "notes": "Шёлковый 120fps свайп треков на главном экране: ноль рывков и миганий, упреждающая загрузка обложек (-1/+1/+2/+3), плавное перетекание цвета ауры (680ms) и быстрые повторные свайпы",
+  "notes": "Защита от чёрного экрана после долгого фона на iOS: пауза GPU-анимаций и декода обложек в фоне, LRU-лимит памяти, мягкий GPU-recomposite и синхронизация с AVPlayer при возврате",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "4512842ed4a1d9b53ba5a6ad2b7eca28f8ea112a5177010abc89c29de9ad9244"
+  "sha256": "44b640db361311065c7ffee980bcebfe6284ccacc48336685a4dbe03c0e4f477"
 }
