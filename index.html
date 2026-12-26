@@ -1450,7 +1450,23 @@ async function loadCovers(priorityIds=[]){
  }finally{_covRunning=false;paintCovers()}
 }
 const queue=()=>S.queue.length?S.queue:T.map((_,i)=>i);
-function _serTrack(i){const t=T[i];return t?{n:t.n,a:t.a,file:t.file||'',d:t.d||0,origD:t.origD||t.d||0,studioD:t.studioD||0,url:t.url,cover:t.cover||'',c:t.c,src:t.src||'',full:!!t.full,sc_trans_url:t.sc_trans_url||'',sc_prog_url:t.sc_prog_url||'',sc_url:t.sc_url||'',mp3_url:t.mp3_url||'',vid:t.vid||''}:null}
+const _VOLATILE_CDN_RE=/(?:googlevideo\.com|cf-media\.sndcdn\.com|deliciouspeaches\.com|deliciousoranges\.com)/i;
+function _canonicalTrackUrl(t){
+ if(!t)return '';
+ const u=String(t.url||'');
+ if(t.vid&&(t.src==='YTMusic'||!u||_VOLATILE_CDN_RE.test(u)))return '/api/stream?src=yt&id='+encodeURIComponent(t.vid);
+ if(t.mp3_url&&(!u||_VOLATILE_CDN_RE.test(u)))return 'mp3-direct:'+t.mp3_url;
+ if(t.sc_url&&(!u||_VOLATILE_CDN_RE.test(u)))return 'sc-direct:'+t.sc_url;
+ return u;
+}
+function _serTrack(i){
+ const t=T[i];if(!t)return null;
+ return {
+  n:t.n,a:t.a,file:t.file||'',d:t.d||0,origD:t.origD||t.d||0,studioD:t.studioD||0,
+  url:_canonicalTrackUrl(t),cover:t.cover||'',c:t.c,src:t.src||'',full:!!t.full,
+  sc_trans_url:t.sc_trans_url||'',sc_prog_url:t.sc_prog_url||'',sc_url:t.sc_url||'',mp3_url:t.mp3_url||'',vid:t.vid||''
+ };
+}
 function _restTrack(obj){
  if(!obj||!obj.n)return -1;
  const normKey=x=>norm(x.a)+'|'+norm(x.n);
@@ -1463,6 +1479,12 @@ function _restTrack(obj){
   if(obj.sc_url&&!T[idx].sc_url)T[idx].sc_url=obj.sc_url;
   if(obj.mp3_url&&!T[idx].mp3_url)T[idx].mp3_url=obj.mp3_url;
   if(obj.vid&&!T[idx].vid)T[idx].vid=obj.vid;
+  if(obj.studioD&&!T[idx].studioD)T[idx].studioD=obj.studioD;
+  if(obj.full&&!T[idx].full&&(obj.vid||obj.mp3_url||obj.sc_url)){
+   T[idx].full=true;
+   if(obj.src)T[idx].src=obj.src;
+   if(obj.url)T[idx].url=obj.url;
+  }
  }
  if(obj.cover&&obj.file)coverCache[obj.file]=obj.cover;
  return idx;
@@ -1991,14 +2013,37 @@ async function go(i,autoplay=true,resOpts={}){
   T[i].full=false;T[i].url='';T[i].mp3_url='';T[i].sc_trans_url='';T[i].sc_prog_url='';T[i].vid='';
  }
  let directFailed=false;
- if(!forceResolve&&IS_NATIVE&&((T[i].src==='SoundCloud'&&T[i].sc_trans_url)||(T[i].url&&T[i].url.startsWith('sc-direct:')))){
-  const scRes=await scDirectResolve(T[i]).catch(()=>null);
-  if(seq!==_playSeq)return;
-  if(!scRes)directFailed=true;
- }else if(!forceResolve&&IS_NATIVE&&((T[i].src==='MP3'&&T[i].mp3_url)||(T[i].url&&T[i].url.startsWith('mp3-direct:')))){
-  const mpRes=await mp3DirectResolve(T[i]).catch(()=>null);
-  if(seq!==_playSeq)return;
-  if(!mpRes)directFailed=true;
+ // 2a. Если у трека закреплён стабильный vid / mp3_url / sc_url — восстанавливаем ИМЕННО этот источник (не подменяем на другую версию!)
+ if(!forceResolve){
+  if(T[i].vid&&(T[i].src==='YTMusic'||!T[i].url||_VOLATILE_CDN_RE.test(T[i].url))&&isAllowedNoxUrl(NOX_API)){
+   T[i].src='YTMusic';
+   T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=yt&id='+encodeURIComponent(T[i].vid));
+   T[i].full=true;
+  }else if(IS_NATIVE&&((T[i].src==='SoundCloud'&&T[i].sc_trans_url)||(T[i].url&&T[i].url.startsWith('sc-direct:')))){
+   const scRes=await scDirectResolve(T[i]).catch(()=>null);
+   if(seq!==_playSeq)return;
+   if(!scRes){
+    if(T[i].sc_url&&isAllowedNoxUrl(NOX_API)){
+     T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=sc&url='+encodeURIComponent(T[i].sc_url)+'&proxy=1');
+     T[i].full=true;
+    }else directFailed=true;
+   }
+  }else if(IS_NATIVE&&((T[i].src==='MP3'&&T[i].mp3_url)||(T[i].url&&T[i].url.startsWith('mp3-direct:')))){
+   const mpRes=await mp3DirectResolve(T[i]).catch(()=>null);
+   if(seq!==_playSeq)return;
+   if(!mpRes){
+    if(T[i].mp3_url&&isAllowedNoxUrl(NOX_API)){
+     T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=mp3&url='+encodeURIComponent(T[i].mp3_url));
+     T[i].full=true;
+    }else directFailed=true;
+   }
+  }else if(!IS_NATIVE&&T[i].mp3_url&&(!T[i].url||T[i].url.startsWith('mp3-direct:')||_VOLATILE_CDN_RE.test(T[i].url))&&isAllowedNoxUrl(NOX_API)){
+   T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=mp3&url='+encodeURIComponent(T[i].mp3_url));
+   T[i].full=true;
+  }else if(!IS_NATIVE&&T[i].sc_url&&(!T[i].url||T[i].url.startsWith('sc-direct:')||_VOLATILE_CDN_RE.test(T[i].url))&&isAllowedNoxUrl(NOX_API)){
+   T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=sc&url='+encodeURIComponent(T[i].sc_url)+'&proxy=1');
+   T[i].full=true;
+  }
  }
  if(T[i].url)T[i].url=fixNoxUrl(T[i].url);
  // Если трек всё ещё неполный, sc-direct/mp3-direct не раскрылся или запрошен переподбор — подтягиваем полную версию!
@@ -2660,6 +2705,7 @@ function applyTrackSource(candIdx){
  tr.url=c.url?fixNoxUrl(c.url):'';
  if(c.d)tr.d=c.d;
  tr.full=true;
+ save();
  shut('listSheet');
  go(_srcSwitchIdx,true);
  toast('Источник: '+(c.src==='MP3'?'MP3 320 kbps':(c.src==='YTMusic'?'YouTube Music':(c.src||'Nox'))));
@@ -3307,6 +3353,11 @@ const INVIDIOUS_BASE='https://yt.chocolatemoo53.com';
 function fixNoxUrl(u){
  if(!u)return u;
  try{
+  if(u.startsWith('/api/stream')&&isAllowedNoxUrl(NOX_API)){
+   const parsed=new URL(NOX_API+u);
+   if(_noxSess&&_noxSess.token&&!parsed.searchParams.get('tok'))parsed.searchParams.set('tok',_noxSess.token);
+   return NOX_API+parsed.pathname+parsed.search;
+  }
   const isNoxStream=/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am|\.tuna\.free)\/api\/stream/i.test(u);
   if(isNoxStream&&isAllowedNoxUrl(NOX_API)){
    const parsed=new URL(u.startsWith('http://')?'https://'+u.slice(7):u);
@@ -4056,6 +4107,10 @@ async function resolveFullStream(tr,opts={}){
    tr.origD=m.origD||m.d||tr.origD;
    tr.full=true;
    setStreamCache(tr,tr.url,tr.d);
+   const tIdx=T.indexOf(tr);
+   if(tIdx>=0&&(S.liked.has(tIdx)||S.pls.some(p=>p&&Array.isArray(p.ids)&&p.ids.includes(tIdx)))){
+    save();
+   }
    return true;
   }
   return false;
@@ -4108,28 +4163,15 @@ async function resolveFullStream(tr,opts={}){
   await mpProm;
   if(mMp&&await applyMatch(mMp))return tr;
  }
- const first=await Promise.race([scProm,mpProm,dbProm]);
- if(first.kind==='mp3'){
-  if(mMp&&await applyMatch(mMp))return tr;
-  await Promise.race([scProm,dbProm]);
-  if(scTrusted&&await applyMatch(mSc))return tr;
-  if(dbHit&&await applyMatch(dbHit))return tr;
- }else if(first.kind==='sc'){
-  if(scTrusted&&await applyMatch(mSc))return tr;
-  await Promise.race([mpProm,dbProm]);
-  if(mMp&&await applyMatch(mMp))return tr;
-  if(dbHit&&await applyMatch(dbHit))return tr;
- }else{
-  if(dbHit){
-   if(!scDone&&!mpDone)await Promise.race([scProm,mpProm,new Promise(res=>setTimeout(res,450))]);
-   if(mMp&&await applyMatch(mMp))return tr;
-   if(scTrusted&&await applyMatch(mSc))return tr;
-   if(await applyMatch(dbHit))return tr;
-  }
- }
- await Promise.all([mpProm,scProm,dbProm]);
- if(mMp&&await applyMatch(mMp))return tr;
+ // Детерминированный приоритет качества (без случайной гонки версий между переустановками!):
+ // 1. Официальный студийный YTMusic с сервера (ждём до 1.8с, параллельно уже летят SC и MP3)
+ if(!dbDone)await Promise.race([dbProm,new Promise(res=>setTimeout(res,1800))]);
+ if(dbHit&&dbHit.src==='YTMusic'&&await applyMatch(dbHit))return tr;
+ // 2. Если YTMusic ещё не ответил или вернул не-YTMusic — ждём все и выбираем строго: YTMusic -> проверенный SC -> MP3 -> dbHit
+ await Promise.all([dbProm,scProm,mpProm]);
+ if(dbHit&&dbHit.src==='YTMusic'&&await applyMatch(dbHit))return tr;
  if(scTrusted&&await applyMatch(mSc))return tr;
+ if(mMp&&await applyMatch(mMp))return tr;
  if(dbHit&&await applyMatch(dbHit))return tr;
  // 3. Резервный поиск на сервере (Hitmotop / YouTube)
  if(isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil){
@@ -5808,17 +5850,11 @@ document.addEventListener('click',e=>{
  }}
  if(g('#mini')&&!g('#deskVol,.desk-vol-wrap,#dseek')){if(S.sw)return;open('pl')}
 });
-// Прогрев потока при касании (pointerdown) выигрывает 120-200 мс до click!
-document.addEventListener('pointerdown',e=>{
- const pb=e.target&&e.target.closest&&e.target.closest('[data-play]');
- if(!pb)return;
- const idx=+pb.dataset.play;
- if(idx>=0&&T[idx])preresolveNoxTrack(T[idx]);
-},{passive:true});
 $('q').addEventListener('focus',()=>{window.scrollTo(0,0);const s=$('s-search');if(s&&s.scrollTop>4)s.scrollTop=0});
 $('q').addEventListener('input',()=>{window.scrollTo(0,0);const c=$('qClr');if(c)c.style.display=$('q').value?'grid':'none';search()});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){const v=e.target.value.trim();_hideSuggest();S.rec=[v,...S.rec.filter(x=>x!==v)].slice(0,7);save();clearTimeout(_sTimer);onlineSearch(v);e.target.blur()}});
 document.addEventListener('keydown',e=>{
+ if($('tvView')&&$('tvView').classList.contains('on'))return;
  if(e.key==='Escape'){_hideSuggest();shut('set');shut('pl');shut('listSheet');return}
  if(e.target&&e.target.id==='npn'&&e.key==='Enter'){const sb=document.querySelector('[data-act=savepl]');if(sb)sb.click();return}
  if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.isContentEditable))return;
@@ -6206,6 +6242,15 @@ async function recoverBrokenTrack(idx,seq){
    tr.url=pxUrl;save();pLoad(pxUrl,tr,true);return true;
   }
  }
+ // Если у трека закреплён vid (YouTube Music) — сначала пробуем именно этот же vid через свежий туннель!
+ if(tr.vid&&isAllowedNoxUrl(NOX_API)){
+  _noxDeadUntil=0;
+  await refreshNoxApiUrl().catch(()=>{});
+  if(_noxAlive){
+   const ytRetry=fixNoxUrl(NOX_API+'/api/stream?src=yt&id='+encodeURIComponent(tr.vid))+'&_r='+Date.now();
+   if(ytRetry!==oldUrl){tr.url=ytRetry;save();pLoad(ytRetry,tr,true);return true}
+  }
+ }
  // Если сломался серверный/YT/SC-поток — сначала обновляем актуальный tunnel.json и повторяем именно этот же источник!
  if(wasServer&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am|\.tuna\.free)/i.test(oldUrl)){
   _noxDeadUntil=0;
@@ -6279,7 +6324,7 @@ async function recoverBrokenTrack(idx,seq){
  });
 });
 // #bg теперь работает на чистых GPU CSS-аурах (0% нагрузки на JS Main Thread и стабильные 120 FPS!)
-(()=>{const m=$('mini'),el=[$('mcov'),m.querySelector('.t')];let x0=0,dx=0;const mv=e=>{dx=e.clientX-x0;if(Math.abs(dx)>8)el.forEach(n=>{n.style.transition='none';n.style.transform='translateX('+dx*.6+'px)';n.style.opacity=1-Math.min(Math.abs(dx)/220,.6)})};const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);const sw=Math.abs(dx)>55;if(Math.abs(dx)>8){S.sw=true;setTimeout(()=>S.sw=false,350)}el.forEach(n=>{n.style.transition='none';n.style.transform=sw?'translateX('+(dx<0?50:-50)+'px)':'translateX('+dx*.6+'px)';n.style.opacity=sw?0:''});if(sw)step(dx<0?1:-1);void m.offsetWidth;el.forEach(n=>{n.style.transition='';n.style.transform='';n.style.opacity=''})};m.addEventListener('pointerdown',e=>{if(e.target.closest('[data-act]'))return;x0=e.clientX;dx=0;document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)})})();
+(()=>{const m=$('mini'),el=[$('mcov'),m.querySelector('.t')];let x0=0,dx=0;const mv=e=>{dx=e.clientX-x0;if(Math.abs(dx)>8)el.forEach(n=>{n.style.transition='none';n.style.transform='translateX('+dx*.6+'px)';n.style.opacity=1-Math.min(Math.abs(dx)/220,.6)})};const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);const sw=Math.abs(dx)>55;if(Math.abs(dx)>8){S.sw=true;setTimeout(()=>S.sw=false,350)}el.forEach(n=>{n.style.transition='none';n.style.transform=sw?'translateX('+(dx<0?50:-50)+'px)':'translateX('+dx*.6+'px)';n.style.opacity=sw?0:''});if(sw)step(dx<0?1:-1);void m.offsetWidth;el.forEach(n=>{n.style.transition='';n.style.transform='';n.style.opacity=''})};m.addEventListener('pointerdown',e=>{if(window.innerWidth>=820||e.target.closest('[data-act],input,.seek,.desk-vol-wrap'))return;x0=e.clientX;dx=0;document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)})})();
 (()=>{
  function attachSeek(sk){
   if(!sk)return;
@@ -6296,6 +6341,7 @@ async function recoverBrokenTrack(idx,seq){
    const th=sk.id==='pbar'?$('pbThumb'):null;if(th)th.style.left=(dragRatio*100).toFixed(2)+'%';
    const sec=Math.floor(dragRatio*d),fs=fmt(sec);
    if(sk.id==='pbar')$('pc').textContent=fs;
+   else if(sk.id==='dseek'&&$('dcur'))$('dcur').textContent=fs;
    else if($('fcur'))$('fcur').textContent=fs;
    tip.textContent=fs+' / '+fmt(Math.floor(d));
    tip.style.left=Math.max(12,Math.min(88,dragRatio*100)).toFixed(1)+'%';
@@ -7100,7 +7146,7 @@ try{_acc=JSON.parse(localStorage.getItem(ACC_STORE)||'null')}catch(e){_acc=null}
 function _buildCloudPayload(){
  return {
   likedTracks:[...S.liked].map(_serTrack).filter(Boolean),
-  plsData:S.pls.map(p=>({n:p.n,tracks:(p.ids||[]).map(_serTrack).filter(Boolean)})),
+  plsData:S.pls.map(p=>({n:p.n,pinned:!!p.pinned,tracks:(p.ids||[]).map(_serTrack).filter(Boolean)})),
   histTracks:S.hist.map(_serTrack).filter(Boolean),
   favArtists:[...S.favArtists],
   blockedArtists:[...S.blockedArtists]
@@ -7116,8 +7162,11 @@ function _mergeCloudData(d){
    if(!cp||!cp.n)return;
    const cIds=(cp.tracks||[]).map(_restTrack).filter(i=>i>=0);
    let ex=S.pls.find(p=>p.n.toLowerCase()===cp.n.toLowerCase());
-   if(!ex){S.pls.push({n:cp.n,ids:cIds})}
-   else{cIds.forEach(id=>{if(!ex.ids.includes(id))ex.ids.push(id)})}
+   if(!ex){S.pls.push({n:cp.n,pinned:!!cp.pinned,ids:cIds})}
+   else{
+    if(cp.pinned)ex.pinned=true;
+    cIds.forEach(id=>{if(!ex.ids.includes(id))ex.ids.push(id)});
+   }
   });
  }
  if(Array.isArray(d.histTracks)){
@@ -7804,7 +7853,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.2.0',APP_BUILD=720,NATIVE_BUILD=550;
+const APP_VERSION='7.2.1',APP_BUILD=721,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
