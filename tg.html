@@ -523,9 +523,15 @@ body[data-s="flow"] #mini{opacity:0!important;pointer-events:none!important;tran
 #mini .t{padding-left:2px}
 #mini b{font-size:14px;font-weight:600;letter-spacing:-.01em}
 #mini small{font-size:12px;color:rgba(255,255,255,.48)}
-#mini [data-act="prev"],#mini [data-act="next"]{display:none!important}
-#mini #mplay{width:36px;height:36px;min-width:36px;border-radius:50%;color:#ffffff}
-#mini #mplay svg{width:19px;height:19px}
+#mini > [data-act="prev"],#mini > [data-act="next"]{width:32px;height:34px;min-width:32px;border-radius:50%;color:rgba(255,255,255,.82)}
+#mini > [data-act="prev"] svg,#mini > [data-act="next"] svg{width:17px;height:17px}
+#mini #mplay{position:relative;width:36px;height:36px;min-width:36px;border-radius:50%;color:#ffffff;overflow:visible}
+#mini #mplay svg.mplay-ico,#mini #mplay > svg:not(.mplay-ring){width:17px;height:17px}
+#mini #mplay .mplay-ring{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);pointer-events:none;transform:rotate(-90deg)}
+#mini #mplay .mplay-ring circle{fill:none;stroke-width:2}
+#mini #mplay .mplay-ring .mr-bg{stroke:rgba(255,255,255,.16)}
+#mini #mplay .mplay-ring .mr-fg{stroke:rgba(var(--cov-rgb,255,255,255),.92);stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .25s linear}
+@media (max-width:350px){#mini{gap:4px;padding:6px 8px}#mini > [data-act="prev"],#mini > [data-act="next"]{width:28px;min-width:28px}#mini #mplay{width:34px;height:34px;min-width:34px}}
 #mini .pb{left:10px;right:10px;width:calc(100% - 20px);height:1.5px;background:linear-gradient(90deg,rgba(var(--cov-rgb,98,136,214),.8),#ffffff);opacity:.8}
 /* Bottom Navigation — Pure Obsidian flat native iOS tab bar */
 #nav{left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;height:calc(56px + env(safe-area-inset-bottom,0px));padding:4px 8px calc(6px + env(safe-area-inset-bottom,0px));border-radius:0;background:rgba(0,0,0,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:0;border-top:1px solid rgba(255,255,255,.075);box-shadow:none}
@@ -742,12 +748,44 @@ body.no-covers .cov-img,body.no-covers .art-hero .bg,body.no-covers .art-hero .a
  #listSheet{left:auto!important;right:16px!important;top:16px!important;bottom:96px!important;width:410px!important;height:auto!important;background:none!important;pointer-events:none!important}
  #listSheet.on{pointer-events:auto!important}
  #listSheet .dim{display:none!important}
- #listSheet .pn{position:relative!important;height:100%!important;max-height:100%!important;border-radius:22px!important;background:rgba(13,13,18,.96)!important;border:1px solid rgba(255,255,255,.10)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),-14px 0 44px rgba(0,0,0,.65)!important;transform:translateX(108%)!important;transition:transform .32s var(--ease-ios)!important}
+ #listSheet .pn{position:relative!important;left:0!important;width:100%!important;max-width:none!important;height:100%!important;max-height:100%!important;border-radius:22px!important;background:rgba(13,13,18,.96)!important;border:1px solid rgba(255,255,255,.10)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),-14px 0 44px rgba(0,0,0,.65)!important;transform:translateX(108%)!important;transition:transform .32s var(--ease-ios)!important}
  #listSheet.on .pn{transform:translateX(0)!important}
  #listSheet .pn::before{display:none!important}
  #listSheet #lyrCtl{display:none!important}
  #set .pn{max-width:520px!important;margin:auto!important;border-radius:24px!important;max-height:84vh!important}
  #pl .pn{max-width:520px!important;margin:auto!important;border-radius:28px!important;max-height:92vh!important;border:1px solid rgba(255,255,255,.10)!important}
+}
+/* === Nox v7.3: Doppo-inspired living monochrome, centered PC rail, expand-cover, volume HUD, custom EQ, Island PiP & offline recovery === */
+#bg{transition:opacity .7s ease,filter .65s ease}
+body:not(.playing) #bg{filter:grayscale(1);opacity:.34}
+body.playing #bg{filter:saturate(1.38);opacity:1}
+#netBar{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-130%);z-index:180;display:flex;align-items:center;gap:10px;padding:8px 12px 8px 14px;border-radius:99px;background:rgba(20,20,26,.95);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.65);font-size:12.5px;color:#fff;transition:transform .32s var(--ease-ios),opacity .26s ease;opacity:0;pointer-events:none;max-width:calc(100vw - 24px)}
+#netBar.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#netBar .nb-dot{width:8px;height:8px;border-radius:50%;background:#ff6b6b;flex:none}
+.vol-hud{position:absolute;bottom:calc(100% + 8px);right:24px;padding:4px 9px;border-radius:99px;background:rgba(16,16,22,.94);border:1px solid rgba(255,255,255,.14);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;color:#fff;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease}
+.vol-hud.on{opacity:1;transform:translateY(0)}
+.eq-slider-row{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.eq-slider-row label{width:76px;font-size:13.5px;color:rgba(255,255,255,.82);flex:none}
+.eq-slider-row input[type=range]{flex:1;accent-color:#fff;cursor:pointer}
+.eq-slider-row span{width:44px;text-align:right;font-size:12.5px;color:var(--mu);font-variant-numeric:tabular-nums;flex:none}
+#noxIsland{position:fixed;top:16px;right:18px;z-index:190;display:none;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:99px;background:rgba(12,12,16,.94);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 18px 44px rgba(0,0,0,.78);backdrop-filter:blur(22px);max-width:300px;cursor:grab}
+#noxIsland.on{display:flex}
+#noxIsland .isl-cov{width:36px;height:36px;border-radius:50%;flex:none;background:#1a1a22 center/cover no-repeat;border:1px solid rgba(255,255,255,.14)}
+#noxIsland .isl-m{flex:1;min-width:0}
+#noxIsland .isl-m b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#noxIsland .isl-m small{display:block;font-size:11px;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#noxIsland .ib{width:30px;height:30px;border-radius:50%;flex:none}
+#noxIsland .ib svg{width:15px;height:15px}
+@media (min-width:820px){
+ #nav{width:72px!important}
+ #nav [data-tab="flow"]{margin-top:auto!important}
+ #nav [data-tab="lib"]{margin-bottom:auto!important}
+ #nav .nav-set-desk{margin-top:0!important}
+ #app{left:102px!important}
+ #fart,#pa,#ma{transition:color .22s ease}
+ #fart:hover,#pa:hover,#ma:hover{color:#f6be63!important}
+ #mini #mcov::after{content:"↗";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.58);color:#fff;font-size:16px;font-weight:600;opacity:0;transition:opacity .18s ease;border-radius:inherit}
+ #mini #mcov:hover::after{opacity:1}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -823,7 +861,7 @@ body.no-covers .cov-img,body.no-covers .art-hero .bg,body.no-covers .art-hero .a
   <div data-lib-sec="ars"><div class="sec"><h2>Любимые исполнители</h2></div><div class="ars" id="ars"></div></div>
  </section>
 </main>
-<div id="mini" role="region" aria-label="Мини-плеер"><div class="cov" id="mcov"></div><div class="t"><b id="mt"></b><small id="ma"></small></div><div class="desk-tools"><span class="ib" id="dlike" data-act="like" role="button" aria-label="Нравится" title="Нравится (L)"></span><span class="ib" data-act="dislike" role="button" aria-label="Не нравится" title="Не предлагать"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10zM17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg></span><span class="ib" data-act="addcur" role="button" aria-label="В плейлист" title="В плейлист"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 5v14M5 12h14"/></svg></span></div><div class="desk-center"><div class="desk-ctl-row"><span class="ib" id="dmodeBtn" data-act="mode" role="button" aria-label="Режим" title="Режим повтора"></span><span class="ib" id="dprev" data-act="prev" role="button" aria-label="Предыдущий трек"></span><span class="desk-play-btn" id="dplay" data-act="toggle" role="button" aria-label="Играть / Пауза (Space)"></span><span class="ib" id="dnext" data-act="next" role="button" aria-label="Следующий трек"></span><span class="ib" data-act="morecur" role="button" aria-label="Ещё" title="Меню трека"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span></div><div class="desk-seek-row"><span class="desk-tm" id="dcur">0:00</span><div class="seek" id="dseek" role="slider" tabindex="0" aria-label="Перемотка"><div class="bar"><i id="dbar"></i></div></div><span class="desk-tm" id="ddur">0:00</span></div></div><div class="desk-tools"><span class="ib" data-act="lyrics" role="button" aria-label="Текст песни" title="Текст и перевод"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 6h16M4 11h12M4 16h8M17 15v5a2 2 0 1 1-1.5-1.93V13l4-1v4"/></svg></span><span class="ib" data-act="queue" role="button" aria-label="Очередь" title="Очередь"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span class="ib" data-act="sendcurtg" role="button" aria-label="Отправить в Telegram" title="Отправить трек в ЛС"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M21 3 3 10.5l6.8 2.7L12.5 20 21 3z"/><path d="M9.8 13.2 21 3"/></svg></span><div class="desk-vol-wrap"><span class="ib" id="deskMuteBtn" data-act="togglemute" role="button" aria-label="Звук (M)" title="Звук (M)"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></span><input id="deskVol" class="desk-vol-slider" type="range" min="0" max="100" value="100" aria-label="Громкость"></div></div><span class="ib" data-act="prev" role="button" aria-label="Предыдущий трек"></span><span class="ib" id="mplay" data-act="toggle" role="button" aria-label="Играть"></span><span class="ib" data-act="next" role="button" aria-label="Следующий трек"></span><i class="pb" id="mbar"></i></div>
+<div id="mini" role="region" aria-label="Мини-плеер"><div class="cov" id="mcov"></div><div class="t"><b id="mt"></b><small id="ma"></small></div><div class="desk-tools"><span class="ib" id="dlike" data-act="like" role="button" aria-label="Нравится" title="Нравится (L)"></span><span class="ib" data-act="dislike" role="button" aria-label="Не нравится" title="Не предлагать"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10zM17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg></span><span class="ib" data-act="addcur" role="button" aria-label="В плейлист" title="В плейлист"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 5v14M5 12h14"/></svg></span></div><div class="desk-center"><div class="desk-ctl-row"><span class="ib" id="dmodeBtn" data-act="mode" role="button" aria-label="Режим" title="Режим повтора"></span><span class="ib" id="dprev" data-act="prev" role="button" aria-label="Предыдущий трек"></span><span class="desk-play-btn" id="dplay" data-act="toggle" role="button" aria-label="Играть / Пауза (Space)"></span><span class="ib" id="dnext" data-act="next" role="button" aria-label="Следующий трек"></span><span class="ib" data-act="morecur" role="button" aria-label="Ещё" title="Меню трека"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span></div><div class="desk-seek-row"><span class="desk-tm" id="dcur">0:00</span><div class="seek" id="dseek" role="slider" tabindex="0" aria-label="Перемотка"><div class="bar"><i id="dbar"></i></div></div><span class="desk-tm" id="ddur">0:00</span></div></div><div class="desk-tools"><span class="ib" data-act="lyrics" role="button" aria-label="Текст песни" title="Текст и перевод"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 6h16M4 11h12M4 16h8M17 15v5a2 2 0 1 1-1.5-1.93V13l4-1v4"/></svg></span><span class="ib" data-act="queue" role="button" aria-label="Очередь" title="Очередь"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span class="ib" data-act="sendcurtg" role="button" aria-label="Отправить в Telegram" title="Отправить трек в ЛС"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M21 3 3 10.5l6.8 2.7L12.5 20 21 3z"/><path d="M9.8 13.2 21 3"/></svg></span><span class="ib" data-act="island" role="button" aria-label="Мини-островок" title="Плавающий островок"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><rect x="3" y="6" width="18" height="12" rx="6"/><circle cx="9" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M14 10.5h3.5M14 13.5h2.2"/></svg></span><div class="desk-vol-wrap"><span class="ib" id="deskMuteBtn" data-act="togglemute" role="button" aria-label="Звук (M)" title="Звук (M)"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></span><input id="deskVol" class="desk-vol-slider" type="range" min="0" max="100" value="100" aria-label="Громкость"><span id="volHud" class="vol-hud" aria-hidden="true">100%</span></div></div><span class="ib" data-act="prev" role="button" aria-label="Предыдущий трек"></span><span class="ib" id="mplay" data-act="toggle" role="button" aria-label="Играть"></span><span class="ib" data-act="next" role="button" aria-label="Следующий трек"></span><i class="pb" id="mbar"></i></div>
 <nav id="nav" aria-label="Разделы"></nav>
 
 <div class="sheet" id="pl"><div class="pn">
@@ -847,7 +885,10 @@ body.no-covers .cov-img,body.no-covers .art-hero .bg,body.no-covers .art-hero .a
  <div class="ni" id="sleepCustomBox" style="display:none;margin-top:10px"><input id="sleepCustomInp" type="number" min="1" max="480" inputmode="numeric" placeholder="Минуты (например, 25)"><button class="chip on" data-act="setcustomsleep">Задать</button></div>
  <div id="sleepStatus" class="sub" style="margin-top:8px"></div>
  <b style="display:block;margin-top:22px">Звук и эффекты</b>
- <div class="chips" id="eqChips" style="margin-top:12px"><button class="chip on" data-eq-preset="flat">Обычный</button><button class="chip" data-eq-preset="bass">Bass Boost</button><button class="chip" data-eq-preset="vocal">Вокал</button><button class="chip" data-eq-preset="night">Ночь</button><button class="chip" data-eq-preset="slowed">Slowed + Reverb</button><button class="chip" data-eq-preset="nightcore">Nightcore</button></div>
+ <div class="chips" id="eqChips" style="margin-top:12px"><button class="chip on" data-eq-preset="flat">Обычный</button><button class="chip" data-eq-preset="bass">Bass Boost</button><button class="chip" data-eq-preset="vocal">Вокал</button><button class="chip" data-eq-preset="night">Ночь</button><button class="chip" data-eq-preset="slowed">Slowed + Reverb</button><button class="chip" data-eq-preset="nightcore">Nightcore</button><button class="chip" data-eq-preset="custom">Свой</button><button class="chip" data-act="openeq">Настроить EQ</button></div>
+ <div class="act-group" style="margin-top:10px">
+  <button class="act-row" id="loudBtn" data-act="toggleloud"><span class="ar-m">Выравнивание громкости<span class="ar-sub">Сглаживает перепады между YT, MP3 и SC</span></span><span class="set-sw" aria-hidden="true"></span></button>
+ </div>
  <b style="display:block;margin-top:22px">Тема оформления</b>
  <div class="chips" id="themeChips" style="margin-top:12px"><button class="chip on" data-theme="auto">Под обложку</button><button class="chip" data-theme="oled">Чистый OLED</button><button class="chip" data-theme="eco">Экономия батареи</button></div>
  <b style="display:block;margin-top:22px">Баланс «Моей волны»</b>
@@ -899,6 +940,8 @@ body.no-covers .cov-img,body.no-covers .art-hero .bg,body.no-covers .art-hero .a
  </div>
  <div class="tv-bar"><div class="bar" style="margin:0;height:6px"><i id="tvBar"></i></div><div class="tm" style="margin-top:2px"><span id="tvCur">0:00</span><span id="tvDur">0:00</span></div></div>
 </div>
+<div id="netBar" role="status"><i class="nb-dot" aria-hidden="true"></i><span>Нет сети</span><button class="chip on" style="padding:4px 10px;font-size:12px" data-act="openoffline">Оффлайн</button><button class="chip" style="padding:4px 10px;font-size:12px" data-act="netretry">Повторить</button></div>
+<div id="noxIsland" aria-hidden="true"><div class="isl-cov" id="islCov"></div><div class="isl-m"><b id="islT">Nox</b><small id="islA">—</small></div><button class="ib" id="islPlay" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button class="ib" data-act="island" aria-label="Закрыть островок">✕</button></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -2199,6 +2242,7 @@ function bars(){
  const t=S.cur>=0?T[S.cur]:null;
  if(S.loading){
   ['fbar','pbi','mbar','lyrBar','dbar'].forEach(i=>{const e=$(i);if(e)e.style.transform='scaleX(0)'});
+  const mrf=$('mplayRingFg');if(mrf)mrf.style.strokeDashoffset='1';
   const th0=$('pbThumb');if(th0)th0.style.left='0%';
   const d0=Math.round((t&&t.d)||0);
   if(_lastBarSec!==0){_lastBarSec=0;$('pc').textContent='0:00';const fc=$('fcur');if(fc)fc.textContent='0:00';const dc=$('dcur');if(dc)dc.textContent='0:00'}
@@ -2211,7 +2255,7 @@ function bars(){
  const plOpen=$('pl')&&$('pl').classList.contains('on');
  const lyrOpen=$('listSheet')&&$('listSheet').classList.contains('on')&&$('listSheet').classList.contains('lyr-mode');
  if(plOpen){const e=$('pbi');if(e)e.style.transform=tx;const th=$('pbThumb');if(th)th.style.left=(ratio*100).toFixed(2)+'%'}
- else{const mb=$('mbar');if(mb)mb.style.transform=tx;if(S.tab==='flow'){const fb=$('fbar');if(fb)fb.style.transform=tx}}
+ else{const mb=$('mbar');if(mb)mb.style.transform=tx;const mrf=$('mplayRingFg');if(mrf)mrf.style.strokeDashoffset=(1-ratio).toFixed(4);if(S.tab==='flow'){const fb=$('fbar');if(fb)fb.style.transform=tx}}
  const db=$('dbar');if(db)db.style.transform=tx;
  if(lyrOpen){const lb=$('lyrBar');if(lb)lb.style.transform=tx}
  const secI=Math.floor(ct),durI=Math.floor(dur);
@@ -2269,8 +2313,10 @@ function upd(){
  if(_dp&&!_dp.dataset.ico){_dp.innerHTML=IC.prev;_dp.dataset.ico='1'}
  if(_dn&&!_dn.dataset.ico){_dn.innerHTML=IC.next;_dn.dataset.ico='1'}
  $('ftitle').textContent=$('mt').textContent=$('pt').textContent=t.n;$('fart').textContent=$('ma').textContent=$('pa').textContent=t.a;
- $('fplay').innerHTML=$('pplay').innerHTML=playing?IC.pause:IC.play;$('mplay').innerHTML=playing?IC.pause:IC.play;
+ $('fplay').innerHTML=$('pplay').innerHTML=playing?IC.pause:IC.play;
+ $('mplay').innerHTML='<svg class="mplay-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="mr-bg" cx="18" cy="18" r="16"/><circle class="mr-fg" id="mplayRingFg" cx="18" cy="18" r="16" pathLength="1"/></svg>'+(playing?IC.pause:IC.play);
  const _dpl=$('dplay');if(_dpl)_dpl.innerHTML=playing?IC.pause:IC.play;
+ if(typeof _syncIslandUi==='function')_syncIslandUi(t,playing);
  const lpb=$('lyrPlayBtn');if(lpb)lpb.innerHTML=playing?IC.pause:IC.play;
  const pctx=$('plCtx');if(pctx)pctx.textContent=_CTX_LABELS[S.playSource]||'Nox';
  const pbd=$('plBadge');
@@ -5904,6 +5950,16 @@ document.addEventListener('click',e=>{
    return;
   }
   case'togglemute':return toggleDeskMute();
+  case'openeq':return openCustomEqSheet();
+  case'toggleloud':return toggleLoudness();
+  case'island':return toggleIslandPip();
+  case'openoffline':{const nb=$('netBar');if(nb)nb.classList.remove('on');return openOfflineSheet()}
+  case'netretry':{
+   const nb=$('netBar');if(nb)nb.classList.remove('on');
+   _noxDeadUntil=0;
+   refreshNoxApiUrl().then(()=>toast(_noxAlive?'Связь восстановлена':'Сервер пока недоступен')).catch(()=>{});
+   return;
+  }
   case'toggleshake':return toggleShakeSkip();
   case'openjam':return openJamSheet();
   case'jamcreate':return createJamRoom();
@@ -6450,26 +6506,44 @@ async function recoverBrokenTrack(idx,seq){
   sk.addEventListener('keydown',e=>{const d=pDur();if(!d)return;if(e.key==='ArrowRight')pSeek(Math.min(d,pCurTime()+5));if(e.key==='ArrowLeft')pSeek(Math.max(0,pCurTime()-5))});
  }
  attachSeek($('pbar'));attachSeek($('fseek'));if($('dseek'))attachSeek($('dseek'));
-function _applyDeskVol(){
+let _volHudTimer=null;
+function _showVolHud(pct){
+ const h=$('volHud');if(!h)return;
+ h.textContent=Math.round(pct)+'%';
+ h.classList.add('on');
+ clearTimeout(_volHudTimer);
+ _volHudTimer=setTimeout(()=>h.classList.remove('on'),1100);
+}
+function _applyDeskVol(showHud=false){
  const v=_deskMuted?0:_deskVol;
  try{audio.volume=v;audioB.volume=v}catch(e){}
  const sl=$('deskVol');if(sl)sl.value=String(Math.round(v*100));
  const mb=$('deskMuteBtn');
  if(mb)mb.style.opacity=v<=0.01?'0.45':'1';
+ if(showHud)_showVolHud(v*100);
 }
 function toggleDeskMute(){
  if(_deskMuted||_deskVol<=0.01){_deskMuted=false;if(_deskVol<=0.01)_deskVol=_deskPrevVol||0.8}
  else{_deskPrevVol=_deskVol;_deskMuted=true}
- _applyDeskVol();
+ _applyDeskVol(true);
 }
 if($('deskVol')){
- _applyDeskVol();
+ _applyDeskVol(false);
  $('deskVol').addEventListener('input',e=>{
   _deskMuted=false;
   _deskVol=Math.max(0,Math.min(1,(Number(e.target.value)||0)/100));
   try{localStorage.setItem(VOL_STORE,String(_deskVol))}catch(_){}
-  _applyDeskVol();
+  _applyDeskVol(true);
  });
+ const vw=$('deskVol').closest('.desk-vol-wrap');
+ if(vw)vw.addEventListener('wheel',e=>{
+  e.preventDefault();
+  _deskMuted=false;
+  const stepV=(e.deltaY<0?0.05:-0.05);
+  _deskVol=Math.max(0,Math.min(1,Math.round((_deskVol+stepV)*20)/20));
+  try{localStorage.setItem(VOL_STORE,String(_deskVol))}catch(_){}
+  _applyDeskVol(true);
+ },{passive:false});
 }
 })();
 (()=>{
@@ -7588,7 +7662,11 @@ const EQ_PRESETS={
  slowed:{label:'Slowed + Reverb',bass:4,mid:0,treble:-2,reverb:0.32,speed:0.85,pitch:'varispeed'},
  nightcore:{label:'Nightcore',bass:1,mid:2,treble:3,reverb:0,speed:1.2,pitch:'varispeed'}
 };
-let _eqCtx=null,_eqLow=null,_eqMid=null,_eqHigh=null,_eqWet=null,_eqDry=null,_eqReady=false;
+const CUSTOM_EQ_STORE='nox-custom-eq-v1',LOUD_STORE='nox-loudness-v1';
+let _customEq=safeJsonParse(localStorage.getItem(CUSTOM_EQ_STORE)||'{}',{bass:0,mid:0,treble:0,reverb:0},v=>v&&typeof v==='object');
+let _loudnessOn=localStorage.getItem(LOUD_STORE)==='1';
+EQ_PRESETS.custom={label:'Свой EQ',get bass(){return Number(_customEq.bass||0)},get mid(){return Number(_customEq.mid||0)},get treble(){return Number(_customEq.treble||0)},get reverb(){return Number(_customEq.reverb||0)},speed:null,pitch:'timeDomain'};
+let _eqCtx=null,_eqLow=null,_eqMid=null,_eqHigh=null,_eqWet=null,_eqDry=null,_eqComp=null,_eqReady=false;
 function _ensureWebEq(){
  if(USE_NAT_AV()||_eqReady)return _eqReady;
  try{
@@ -7603,6 +7681,8 @@ function _ensureWebEq(){
   _eqHigh=_eqCtx.createBiquadFilter();_eqHigh.type='highshelf';_eqHigh.frequency.value=8000;
   _eqDry=_eqCtx.createGain();_eqDry.gain.value=1;
   _eqWet=_eqCtx.createGain();_eqWet.gain.value=0;
+  _eqComp=_eqCtx.createDynamicsCompressor();
+  _eqComp.threshold.value=0;_eqComp.knee.value=18;_eqComp.ratio.value=1;_eqComp.attack.value=0.008;_eqComp.release.value=0.22;
   const conv=_eqCtx.createConvolver();
   const sr=_eqCtx.sampleRate,len=Math.floor(sr*1.8),buf=_eqCtx.createBuffer(2,len,sr);
   for(let ch=0;ch<2;ch++){
@@ -7613,12 +7693,112 @@ function _ensureWebEq(){
   if(!audio.crossOrigin)audio.crossOrigin='anonymous';
   const src=_eqCtx.createMediaElementSource(audio);
   src.connect(_eqLow);_eqLow.connect(_eqMid);_eqMid.connect(_eqHigh);
-  _eqHigh.connect(_eqDry);_eqDry.connect(_eqCtx.destination);
-  _eqHigh.connect(conv);conv.connect(_eqWet);_eqWet.connect(_eqCtx.destination);
+  _eqHigh.connect(_eqDry);_eqDry.connect(_eqComp);
+  _eqHigh.connect(conv);conv.connect(_eqWet);_eqWet.connect(_eqComp);
+  _eqComp.connect(_eqCtx.destination);
   _eqReady=true;
  }catch(e){_eqReady=false}
  return _eqReady;
 }
+function _applyLoudnessNode(){
+ if(!_eqComp)return;
+ try{
+  if(_loudnessOn){_eqComp.threshold.value=-18;_eqComp.knee.value=22;_eqComp.ratio.value=4.5;_eqComp.attack.value=0.006;_eqComp.release.value=0.18}
+  else{_eqComp.threshold.value=0;_eqComp.ratio.value=1}
+ }catch(e){}
+}
+function toggleLoudness(){
+ _loudnessOn=!_loudnessOn;
+ try{localStorage.setItem(LOUD_STORE,_loudnessOn?'1':'0')}catch(e){}
+ if(_loudnessOn&&!USE_NAT_AV()){if(_ensureWebEq())_applyLoudnessNode()}else{_applyLoudnessNode()}
+ _updSmartBtns();
+ toast(_loudnessOn?'Выравнивание громкости включено':'Выравнивание громкости выключено');
+}
+function openCustomEqSheet(){
+ shut('set');
+ $('listTitle').textContent='Эквалайзер';
+ $('listActions').innerHTML='<button class="chip" style="padding:6px 10px;font-size:12px" data-eq-preset="flat">Сбросить</button>';
+ const b=Number(_customEq.bass||0),m=Number(_customEq.mid||0),tr=Number(_customEq.treble||0),rv=Math.round(Number(_customEq.reverb||0)*100);
+ $('listTracks').innerHTML=`
+  <div class="act-group">
+   <div class="eq-slider-row"><label for="eqSLow">Бас</label><input id="eqSLow" type="range" min="-12" max="12" step="1" value="${b}"><span id="eqVLow">${b>0?'+':''}${b} дБ</span></div>
+   <div class="eq-slider-row"><label for="eqSMid">Середина</label><input id="eqSMid" type="range" min="-12" max="12" step="1" value="${m}"><span id="eqVMid">${m>0?'+':''}${m} дБ</span></div>
+   <div class="eq-slider-row"><label for="eqSHigh">Верха</label><input id="eqSHigh" type="range" min="-12" max="12" step="1" value="${tr}"><span id="eqVHigh">${tr>0?'+':''}${tr} дБ</span></div>
+   <div class="eq-slider-row"><label for="eqSRev">Реверб</label><input id="eqSRev" type="range" min="0" max="60" step="2" value="${rv}"><span id="eqVRev">${rv}%</span></div>
+  </div>
+  <p class="sub" style="margin-top:10px;font-size:12.5px">Изменения применяются сразу и сохраняются как пресет «Свой».</p>`;
+ const onSlide=()=>{
+  _customEq={
+   bass:Number($('eqSLow').value)||0,
+   mid:Number($('eqSMid').value)||0,
+   treble:Number($('eqSHigh').value)||0,
+   reverb:Math.max(0,Math.min(0.6,(Number($('eqSRev').value)||0)/100))
+  };
+  $('eqVLow').textContent=(_customEq.bass>0?'+':'')+_customEq.bass+' дБ';
+  $('eqVMid').textContent=(_customEq.mid>0?'+':'')+_customEq.mid+' дБ';
+  $('eqVHigh').textContent=(_customEq.treble>0?'+':'')+_customEq.treble+' дБ';
+  $('eqVRev').textContent=Math.round(_customEq.reverb*100)+'%';
+  try{localStorage.setItem(CUSTOM_EQ_STORE,JSON.stringify(_customEq))}catch(e){}
+  setEqPreset('custom',true);
+ };
+ ['eqSLow','eqSMid','eqSHigh','eqSRev'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',onSlide)});
+ open('listSheet');
+}
+let _pipWin=null;
+function _syncIslandUi(t,playing){
+ if(!t)return;
+ const cov=_getBestCoverRaw(t);
+ const ic=$('islCov'),it=$('islT'),ia=$('islA'),ip=$('islPlay');
+ if(ic)ic.style.backgroundImage=cov?`url("${cov.replace(/"/g,'%22')}")`:'none';
+ if(it)it.textContent=t.n||'Nox';
+ if(ia)ia.textContent=t.a||'—';
+ if(ip)ip.innerHTML=playing?IC.pause:IC.play;
+ if(_pipWin&&!_pipWin.closed){
+  try{
+   const d=_pipWin.document;
+   const pt=d.getElementById('pT'),pa=d.getElementById('pA'),pp=d.getElementById('pPlay'),pc=d.getElementById('pCov');
+   if(pt)pt.textContent=t.n||'Nox';
+   if(pa)pa.textContent=t.a||'—';
+   if(pp)pp.textContent=playing?'⏸':'▶';
+   if(pc)pc.style.backgroundImage=cov?`url("${cov.replace(/"/g,'%22')}")`:'none';
+  }catch(e){}
+ }
+}
+async function toggleIslandPip(){
+ const el=$('noxIsland');
+ if(_pipWin&&!_pipWin.closed){try{_pipWin.close()}catch(e){}_pipWin=null;return}
+ if(window.documentPictureInPicture&&typeof window.documentPictureInPicture.requestWindow==='function'){
+  try{
+   _pipWin=await window.documentPictureInPicture.requestWindow({width:310,height:66});
+   const d=_pipWin.document;
+   d.body.style.cssText='margin:0;background:#09090d;color:#fff;font:500 13px/1.2 Onest,system-ui,sans-serif;display:flex;align-items:center;gap:10px;padding:8px 12px;height:100vh;box-sizing:border-box;user-select:none';
+   d.body.innerHTML='<div id="pCov" style="width:40px;height:40px;border-radius:10px;background:#1a1a22 center/cover no-repeat;flex:none;border:1px solid rgba(255,255,255,.15)"></div><div style="flex:1;min-width:0"><b id="pT" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nox</b><small id="pA" style="display:block;color:rgba(255,255,255,.58);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</small></div><button id="pPlay" style="width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#000;font-size:14px;cursor:pointer">▶</button><button id="pNext" style="width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:13px;cursor:pointer">⏭</button>';
+   d.getElementById('pPlay').addEventListener('click',()=>togglePlay());
+   d.getElementById('pNext').addEventListener('click',()=>step(1));
+   if(S.cur>=0&&T[S.cur])_syncIslandUi(T[S.cur],S.play);
+   return;
+  }catch(e){_pipWin=null}
+ }
+ if(el){
+  const on=!el.classList.contains('on');
+  el.classList.toggle('on',on);
+  el.setAttribute('aria-hidden',on?'false':'true');
+  if(on&&S.cur>=0&&T[S.cur])_syncIslandUi(T[S.cur],S.play);
+ }
+}
+function _updateNetBanner(){
+ const nb=$('netBar');if(!nb)return;
+ const off=typeof navigator!=='undefined'&&navigator.onLine===false;
+ nb.classList.toggle('on',off);
+}
+window.addEventListener('offline',_updateNetBanner);
+window.addEventListener('online',()=>{
+ _updateNetBanner();
+ _noxDeadUntil=0;
+ refreshNoxApiUrl().catch(()=>{});
+ toast('Интернет снова доступен');
+});
+_updateNetBanner();
 function _applySpeedAndPitch(){
  try{localStorage.setItem(SPEED_STORE,String(_curSpeed))}catch(e){}
  if(USE_NAT_AV()){
@@ -7640,16 +7820,17 @@ function setEqPreset(name,silent=false){
  document.querySelectorAll('[data-eq-preset]').forEach(x=>x.classList.toggle('on',x.dataset.eqPreset===_eqPreset));
  if(p.speed!==null){_curSpeed=p.speed}
  _applySpeedAndPitch();
- if(!USE_NAT_AV()&&_eqPreset!=='flat'){
+ if(!USE_NAT_AV()&&(_eqPreset!=='flat'||_loudnessOn)){
   if(_ensureWebEq()){
    try{
     if(_eqCtx.state==='suspended')_eqCtx.resume().catch(()=>{});
     _eqLow.gain.value=p.bass;_eqMid.gain.value=p.mid;_eqHigh.gain.value=p.treble;
     _eqWet.gain.value=p.reverb||0;_eqDry.gain.value=p.reverb?0.84:1;
+    _applyLoudnessNode();
    }catch(e){}
   }
  }else if(_eqReady){
-  try{_eqLow.gain.value=0;_eqMid.gain.value=0;_eqHigh.gain.value=0;_eqWet.gain.value=0;_eqDry.gain.value=1}catch(e){}
+  try{_eqLow.gain.value=0;_eqMid.gain.value=0;_eqHigh.gain.value=0;_eqWet.gain.value=0;_eqDry.gain.value=1;_applyLoudnessNode()}catch(e){}
  }
  if(!silent)toast('Звук: '+p.label+(p.speed&&p.speed!==1?` (${p.speed}×)`:''));
 }
@@ -7669,6 +7850,7 @@ function setTheme(name){
 let _autoOffOn=localStorage.getItem('nox-auto-off')==='1';
 function _updSmartBtns(){
  const ab=$('autoOffBtn');if(ab){ab.classList.toggle('on',_autoOffOn);ab.setAttribute('aria-pressed',_autoOffOn?'true':'false')}
+ const lb=$('loudBtn');if(lb){lb.classList.toggle('on',_loudnessOn);lb.setAttribute('aria-pressed',_loudnessOn?'true':'false')}
  const wb=$('autoWavePlBtn');if(wb){wb.classList.toggle('on',_autoWavePl);wb.setAttribute('aria-pressed',_autoWavePl?'true':'false')}
  const nc=$('noCovBtn');if(nc){nc.classList.toggle('on',_noCovers);nc.setAttribute('aria-pressed',_noCovers?'true':'false')}
  const sb=$('shakeBtn');if(sb){sb.classList.toggle('on',_shakeOn);sb.setAttribute('aria-pressed',_shakeOn?'true':'false')}
@@ -8012,7 +8194,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.2.1',APP_BUILD=721,NATIVE_BUILD=550;
+const APP_VERSION='7.3.0',APP_BUILD=730,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
