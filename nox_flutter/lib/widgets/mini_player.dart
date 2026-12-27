@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/track.dart';
 import '../services/audio_handler.dart';
 import '../services/nox_api.dart';
@@ -82,18 +83,22 @@ class MiniPlayer extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  onPressed: audio.skipToPrevious,
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    audio.skipToPrevious();
+                  },
                   icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 22),
-                  constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+                  constraints: const BoxConstraints.tightFor(width: 44, height: 44),
                   padding: EdgeInsets.zero,
                 ),
-                const SizedBox(width: 2),
                 _RingPlayButton(audio: audio),
-                const SizedBox(width: 2),
                 IconButton(
-                  onPressed: audio.skipToNext,
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    audio.skipToNext();
+                  },
                   icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 22),
-                  constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+                  constraints: const BoxConstraints.tightFor(width: 44, height: 44),
                   padding: EdgeInsets.zero,
                 ),
               ],
@@ -127,29 +132,39 @@ class _RingPlayButton extends StatelessWidget {
                   valueListenable: audio.isPlaying,
                   builder: (_, playing, __) {
                     return GestureDetector(
-                      onTap: audio.togglePlayPause,
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        audio.togglePlayPause();
+                      },
                       child: SizedBox(
-                        width: 38,
-                        height: 38,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            SizedBox(
-                              width: 38,
-                              height: 38,
-                              child: CircularProgressIndicator(
-                                value: buffering ? null : progress,
-                                strokeWidth: 2.4,
-                                backgroundColor: Colors.white.withValues(alpha: 0.16),
-                                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFF6BE63)),
-                              ),
+                        width: 44,
+                        height: 44,
+                        child: Center(
+                          child: SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 36,
+                                  height: 36,
+                                  child: CircularProgressIndicator(
+                                    value: buffering ? null : progress,
+                                    strokeWidth: 2.4,
+                                    backgroundColor: Colors.white.withValues(alpha: 0.16),
+                                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFF6BE63)),
+                                  ),
+                                ),
+                                Icon(
+                                  playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                  size: 21,
+                                ),
+                              ],
                             ),
-                            Icon(
-                              playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                              color: Colors.white,
-                              size: 22,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     );

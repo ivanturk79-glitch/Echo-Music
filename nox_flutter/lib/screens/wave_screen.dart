@@ -255,19 +255,22 @@ class _WaveHeroCard extends StatelessWidget {
       valueListenable: audio.currentTrack,
       builder: (_, cur, __) {
         final shown = cur ?? (tracks.isNotEmpty ? tracks.first : null);
-        return Container(
-          margin: const EdgeInsets.fromLTRB(18, 6, 18, 12),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF1F1B2E), Color(0xFF101018)],
+        return ValueListenableBuilder<Color>(
+          valueListenable: audio.accentColor,
+          builder: (_, accent, __) => AnimatedContainer(
+            duration: const Duration(milliseconds: 480),
+            margin: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [accent.withValues(alpha: 0.45), const Color(0xFF101018)],
+              ),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
             ),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-          ),
-          child: Row(
+            child: Row(
             children: [
               NoxCover(
                 rawUrl: shown?.cover ?? '',
@@ -337,6 +340,7 @@ class _WaveHeroCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
           ),
         );
       },

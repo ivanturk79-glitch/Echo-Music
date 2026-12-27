@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../models/track.dart';
+import 'storage_service.dart';
 
 class NoxApi extends ChangeNotifier {
   static const String localTermuxUrl = 'http://127.0.0.1:8000';
@@ -292,5 +295,116 @@ class NoxApi extends ChangeNotifier {
     }
     out.shuffle();
     return out.take(24).toList();
+  }
+
+  final Map<String, Color> _accentCache = {};
+
+  Future<Color> extractAccentColor(String rawCover) async {
+    final url = buildCoverUrl(rawCover);
+    if (url.isEmpty) return const Color(0xFF4C3B6E);
+    if (_accentCache.containsKey(url)) return _accentCache[url]!;
+    try {
+      final res = await _client
+          .get(Uri.parse(url), headers: streamHeaders)
+          .timeout(const Duration(seconds: 4));
+      if (res.statusCode == 200 && res.bodyBytes.isNotEmpty) {
+        final codec = await ui.instantiateImageCodec(
+          res.bodyBytes,
+          targetWidth: 10,
+          targetHeight: 10,
+        );
+        final frame = await codec.getNextFrame();
+        final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        frame.image.dispose();
+        codec.dispose();
+        if (data != null) {
+          int rSum = 0, gSum = 0, bSum = 0, cnt = 0;
+          final bytes = data.buffer.asUint8List();
+          for (int i = 0; i + 3 < bytes.length; i += 4) {
+            final r = bytes[i], g = bytes[i + 1], b = bytes[i + 2];
+            if (r + g + b < 45 || r + g + b > 710) continue;
+            rSum += r;
+            gSum += g;
+            bSum += b;
+            cnt++;
+          }
+          if (cnt > 0) {
+            final col = Color.fromARGB(
+              255,
+              (rSum ~/ cnt).clamp(45, 220),
+              (gSum ~/ cnt).clamp(45, 220),
+              (bSum ~/ cnt).clamp(45, 220),
+            );
+            _accentCache[url] = col;
+            return col;
+          }
+        }
+      }
+    } catch (_) {}
+    return const Color(0xFF4C3B6E);
+  }
+
+  Future<List<String>> translateLyrics(List<String> lines) async {
+    if (lines.isEmpty) return const [];
+    await ensureSession();
+    try {
+      final res = await _client
+          .post(
+            Uri.parse('$_baseUrl/api/translate_lyrics'),
+            headers: {...streamHeaders, 'Content-Type': 'application/json'},
+            body: jsonEncode({'lines': lines, 'to': 'ru'}),
+          )
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        final tr = data['translated'];
+        if (tr is List) {
+          return tr.map((e) => e.toString()).toList();
+        }
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  Future<String> syncNoxAccount(String code, StorageService storage) async {
+    final clean = code.trim();
+    if (clean.length < 3) return 'Введите код аккаунта Nox';
+    await ensureSession();
+    try {
+      final res = await _client
+          .post(
+            Uri.parse('$_baseUrl/api/account'),
+            headers: {...streamHeaders, 'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'action': 'login',
+              'login': clean,
+              'name': clean,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        final favsRaw = data['favs'] ?? data['liked'];
+        final plsRaw = data['playlists'] ?? data['pls'];
+        final likes = <Track>[];
+        if (favsRaw is List) {
+          for (final item in favsRaw) {
+            if (item is Map<String, dynamic>) likes.add(Track.fromJson(item));
+          }
+        }
+        final pls = <UserPlaylist>[];
+        if (plsRaw is List) {
+          for (final item in plsRaw) {
+            if (item is Map<String, dynamic>) pls.add(UserPlaylist.fromJson(item));
+          }
+        }
+        await storage.setAccountCode(clean);
+        await storage.mergeCloudLibrary(cloudLikes: likes, cloudPlaylists: pls);
+        return 'Синхронизировано: ${likes.length} любимых, ${pls.length} плейлистов';
+      }
+      return 'Аккаунт не найден (HTTP ${res.statusCode})';
+    } catch (_) {
+      return 'Ошибка сети при синхронизации';
+    }
   }
 }

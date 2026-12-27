@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'screens/home_shell.dart';
 import 'services/audio_handler.dart';
+import 'services/lyrics_service.dart';
 import 'services/nox_api.dart';
+import 'services/offline_service.dart';
 import 'services/storage_service.dart';
 
 Future<void> main() async {
@@ -18,7 +20,9 @@ Future<void> main() async {
 
   final api = NoxApi();
   final storage = StorageService();
-  await storage.init();
+  final offline = OfflineService(api: api);
+  final lyrics = LyricsService(api: api);
+  await Future.wait([storage.init(), offline.init()]);
 
   // Подключаемся к серверу в фоне (не блокируем первый кадр!)
   unawaited(api.init());
@@ -26,7 +30,7 @@ Future<void> main() async {
   NoxAudioHandler audioHandler;
   try {
     audioHandler = await AudioService.init<NoxAudioHandler>(
-      builder: () => NoxAudioHandler(api: api, storage: storage),
+      builder: () => NoxAudioHandler(api: api, storage: storage, offline: offline),
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'com.nox.flutter.channel.audio',
         androidNotificationChannelName: 'Nox Music',
@@ -35,23 +39,32 @@ Future<void> main() async {
       ),
     );
   } catch (_) {
-    // Безопасный фоллбэк: даже если системный AudioService недоступен, плеер всё равно запускается!
-    audioHandler = NoxAudioHandler(api: api, storage: storage);
+    audioHandler = NoxAudioHandler(api: api, storage: storage, offline: offline);
   }
 
-  runApp(NoxFlutterApp(api: api, audio: audioHandler, storage: storage));
+  runApp(NoxFlutterApp(
+    api: api,
+    audio: audioHandler,
+    storage: storage,
+    offline: offline,
+    lyrics: lyrics,
+  ));
 }
 
 class NoxFlutterApp extends StatelessWidget {
   final NoxApi api;
   final NoxAudioHandler audio;
   final StorageService storage;
+  final OfflineService offline;
+  final LyricsService lyrics;
 
   const NoxFlutterApp({
     super.key,
     required this.api,
     required this.audio,
     required this.storage,
+    required this.offline,
+    required this.lyrics,
   });
 
   @override
@@ -66,7 +79,13 @@ class NoxFlutterApp extends StatelessWidget {
           surface: Color(0xFF101018),
         ),
       ),
-      home: HomeShell(api: api, audio: audio, storage: storage),
+      home: HomeShell(
+        api: api,
+        audio: audio,
+        storage: storage,
+        offline: offline,
+        lyrics: lyrics,
+      ),
     );
   }
 }

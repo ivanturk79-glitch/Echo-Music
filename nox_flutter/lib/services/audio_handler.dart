@@ -1,15 +1,18 @@
 import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import '../models/track.dart';
 import 'nox_api.dart';
+import 'offline_service.dart';
 import 'storage_service.dart';
 
 class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   final NoxApi api;
   final StorageService storage;
+  final OfflineService offline;
+
   final AudioPlayer _player = AudioPlayer(
     audioLoadConfiguration: const AudioLoadConfiguration(
       androidLoadControl: AndroidLoadControl(
@@ -27,6 +30,9 @@ class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   LoopMode _loopMode = LoopMode.off;
   int _playSeq = 0;
 
+  Timer? _sleepTimer;
+  bool _sleepAtEndOfTrack = false;
+
   final ValueNotifier<Track?> currentTrack = ValueNotifier<Track?>(null);
   final ValueNotifier<bool> isPlaying = ValueNotifier<bool>(false);
   final ValueNotifier<bool> isBuffering = ValueNotifier<bool>(false);
@@ -34,11 +40,18 @@ class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   final ValueNotifier<Duration> duration = ValueNotifier<Duration>(Duration.zero);
   final ValueNotifier<bool> shuffleEnabled = ValueNotifier<bool>(false);
   final ValueNotifier<LoopMode> loopMode = ValueNotifier<LoopMode>(LoopMode.off);
+  final ValueNotifier<double> playbackSpeed = ValueNotifier<double>(1.0);
+  final ValueNotifier<String?> sleepLabel = ValueNotifier<String?>(null);
+  final ValueNotifier<Color> accentColor = ValueNotifier<Color>(const Color(0xFF3A2D54));
 
   List<Track> get currentQueue => List.unmodifiable(_tracks);
   int get currentIndex => _currentIndex;
 
-  NoxAudioHandler({required this.api, required this.storage}) {
+  NoxAudioHandler({
+    required this.api,
+    required this.storage,
+    required this.offline,
+  }) {
     _initAudioSession();
     _bindPlayerStreams();
   }
@@ -59,6 +72,12 @@ class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       isBuffering.value =
           state == ProcessingState.loading || state == ProcessingState.buffering;
       if (state == ProcessingState.completed) {
+        if (_sleepAtEndOfTrack) {
+          _sleepAtEndOfTrack = false;
+          sleepLabel.value = null;
+          pause();
+          return;
+        }
         if (_loopMode == LoopMode.one) {
           seek(Duration.zero);
           play();
@@ -131,6 +150,18 @@ class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     await _loadAndPlayIndex(idx);
   }
 
+  Future<void> playIndexInCurrentQueue(int idx) async {
+    if (idx < 0 || idx >= _tracks.length) return;
+    await _loadAndPlayIndex(idx);
+  }
+
+  Future<void> _updateAccentFor(Track tr, int seq) async {
+    final col = await api.extractAccentColor(tr.cover);
+    if (seq == _playSeq) {
+      accentColor.value = col;
+    }
+  }
+
   Future<void> _loadAndPlayIndex(int index) async {
     if (index < 0 || index >= _tracks.length) return;
     final seq = ++_playSeq;
@@ -142,6 +173,23 @@ class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     position.value = Duration.zero;
     duration.value = tr.duration > 0 ? Duration(seconds: tr.duration) : Duration.zero;
     mediaItem.add(_toMediaItem(tr));
+    unawaited(_updateAccentFor(tr, seq));
+
+    // 0. Оффлайн-файл на диске → мгновенный старт за 0 мс без интернета!
+    final localPath = offline.localPathFor(tr);
+    if (localPath != null) {
+      try {
+        await _player.setAudioSource(
+          AudioSource.file(localPath, tag: _toMediaItem(tr)),
+        );
+        if (seq != _playSeq) return;
+        await _player.setSpeed(playbackSpeed.value);
+        unawaited(_player.play().catchError((_) {}));
+        unawaited(storage.addHistory(tr));
+        _prewarmNeighbors(index);
+        return;
+      } catch (_) {}
+    }
 
     await api.ensureSession();
     if (seq != _playSeq) return;
@@ -172,6 +220,7 @@ class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         );
         await _player.setAudioSource(source);
         if (seq != _playSeq) return true;
+        await _player.setSpeed(playbackSpeed.value);
         unawaited(_player.play().catchError((_) {}));
         unawaited(storage.addHistory(trackForTag));
         _prewarmNeighbors(index);
@@ -181,25 +230,20 @@ class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       }
     }
 
-    // 1. Основная попытка воспроизведения
     if (await tryPlayUrl(url, tr)) return;
     if (seq != _playSeq) return;
 
-    // 2. Для SoundCloud HLS: ExoPlayer требует расширение .m3u8 в пути URL!
     if (url.contains('src=sc') && url.contains('/api/stream?')) {
       final hlsUrl = url.replaceFirst('/api/stream?', '/api/stream.m3u8?');
       if (await tryPlayUrl(hlsUrl, tr)) return;
       if (seq != _playSeq) return;
     }
 
-    // 3. Для холодного YouTube (src=yt): если первый запрос упёрся в 8с таймаут ExoPlayer,
-    // к моменту повтора сервер уже закончил yt-dlp и отдаёт поток мгновенно!
     if (url.contains('src=yt')) {
       if (await tryPlayUrl(url, tr)) return;
       if (seq != _playSeq) return;
     }
 
-    // 4. Фоллбэк: пробуем перерезолвить трек на альтернативный источник (MP3 <-> YT)
     final fallback = await api.resolveTrack(tr, prefer: tr.mp3Url.isNotEmpty ? 'yt' : 'mp3');
     if (seq != _playSeq) return;
     if (fallback != null) {
@@ -213,6 +257,16 @@ class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     if (seq == _playSeq) {
       isBuffering.value = false;
     }
+  }
+
+  Future<String> switchCurrentSource(String prefer) async {
+    final cur = currentTrack.value;
+    if (cur == null || _currentIndex < 0) return 'Нет активного трека';
+    final resolved = await api.resolveTrack(cur, prefer: prefer);
+    if (resolved == null) return 'Источник $prefer не найден для этого трека';
+    _tracks[_currentIndex] = resolved;
+    await _loadAndPlayIndex(_currentIndex);
+    return 'Источник переключён: ${resolved.src}';
   }
 
   void _prewarmNeighbors(int index) {
@@ -233,6 +287,35 @@ class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
   @override
   Future<void> seek(Duration pos) => _player.seek(pos);
+
+  Future<void> setPlaybackSpeed(double speed) async {
+    final clamped = speed.clamp(0.75, 1.5);
+    playbackSpeed.value = clamped;
+    try {
+      await _player.setSpeed(clamped);
+    } catch (_) {}
+  }
+
+  void setSleepTimer({Duration? duration, bool endOfTrack = false}) {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    _sleepAtEndOfTrack = false;
+    if (endOfTrack) {
+      _sleepAtEndOfTrack = true;
+      sleepLabel.value = 'Конец трека';
+      return;
+    }
+    if (duration == null) {
+      sleepLabel.value = null;
+      return;
+    }
+    final mins = duration.inMinutes;
+    sleepLabel.value = '$mins мин';
+    _sleepTimer = Timer(duration, () {
+      sleepLabel.value = null;
+      pause();
+    });
+  }
 
   @override
   Future<void> skipToNext() async {
@@ -284,6 +367,7 @@ class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
   @override
   Future<void> stop() async {
+    _sleepTimer?.cancel();
     await _player.stop();
     await super.stop();
   }

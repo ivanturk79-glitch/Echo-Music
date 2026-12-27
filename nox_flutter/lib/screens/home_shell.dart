@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/audio_handler.dart';
+import '../services/lyrics_service.dart';
 import '../services/nox_api.dart';
+import '../services/offline_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/mini_player.dart';
 import 'full_player_sheet.dart';
@@ -12,12 +15,16 @@ class HomeShell extends StatefulWidget {
   final NoxApi api;
   final NoxAudioHandler audio;
   final StorageService storage;
+  final OfflineService offline;
+  final LyricsService lyrics;
 
   const HomeShell({
     super.key,
     required this.api,
     required this.audio,
     required this.storage,
+    required this.offline,
+    required this.lyrics,
   });
 
   @override
@@ -38,6 +45,8 @@ class _HomeShellState extends State<HomeShell> {
           audio: widget.audio,
           api: widget.api,
           storage: widget.storage,
+          offline: widget.offline,
+          lyrics: widget.lyrics,
         ),
       ),
     );
@@ -54,7 +63,12 @@ class _HomeShellState extends State<HomeShell> {
             children: [
               WaveScreen(api: widget.api, audio: widget.audio, storage: widget.storage),
               SearchScreen(api: widget.api, audio: widget.audio, storage: widget.storage),
-              LibraryScreen(api: widget.api, audio: widget.audio, storage: widget.storage),
+              LibraryScreen(
+                api: widget.api,
+                audio: widget.audio,
+                storage: widget.storage,
+                offline: widget.offline,
+              ),
             ],
           ),
           Positioned(
@@ -69,25 +83,30 @@ class _HomeShellState extends State<HomeShell> {
                   api: widget.api,
                   onOpenFull: _openFullPlayer,
                 ),
-                Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xF50B0B10),
-                    border: Border(
-                      top: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+                SafeArea(
+                  top: false,
+                  child: Container(
+                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: const Color(0xF5111118),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.11)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x80000000),
+                          blurRadius: 20,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
                     ),
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: SizedBox(
-                      height: 60,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _navItem(0, Icons.graphic_eq_rounded, 'Волна'),
-                          _navItem(1, Icons.search_rounded, 'Поиск'),
-                          _navItem(2, Icons.library_music_rounded, 'Коллекция'),
-                        ],
-                      ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _navItem(0, Icons.graphic_eq_rounded, 'Волна'),
+                        _navItem(1, Icons.search_rounded, 'Поиск'),
+                        _navItem(2, Icons.library_music_rounded, 'Коллекция'),
+                      ],
                     ),
                   ),
                 ),
@@ -103,7 +122,11 @@ class _HomeShellState extends State<HomeShell> {
     final active = _tab == idx;
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() => _tab = idx),
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          if (_tab != idx) HapticFeedback.selectionClick();
+          setState(() => _tab = idx);
+        },
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

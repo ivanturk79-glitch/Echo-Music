@@ -101,3 +101,48 @@ jobs:
           name: Nox-Flutter-Android
           path: nox_flutter/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: 'stable'
+          cache: true
+
+      - name: Scaffold iOS & configure background audio
+        working-directory: nox_flutter
+        run: |
+          flutter create --platforms=ios --org com.nox.flutter --project-name nox_music .
+          rm -f test/widget_test.dart
+          python3 - <<'PY'
+          import plistlib
+          p = "ios/Runner/Info.plist"
+          with open(p, "rb") as f:
+              pl = plistlib.load(f)
+          pl["CFBundleDisplayName"] = "Nox Native"
+          pl["UIBackgroundModes"] = ["audio"]
+          pl["NSAppTransportSecurity"] = {"NSAllowsArbitraryLoads": True}
+          with open(p, "wb") as f:
+              plistlib.dump(pl, f)
+          print("PATCHED iOS Info.plist OK")
+          PY
+
+      - name: Build unsigned iOS IPA
+        working-directory: nox_flutter
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa
+          zip -r ../Nox-Flutter-iOS-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nox-Flutter-iOS
+          path: nox_flutter/build/Nox-Flutter-iOS-unsigned.ipa
+          retention-days: 14
