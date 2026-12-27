@@ -1,8 +1,8 @@
 {
-  "version": "7.3.3",
-  "build": 733,
+  "version": "7.4.0",
+  "build": 740,
   "minNative": 530,
-  "notes": "Полностью убрано мерцание и дёргание при переключении треков (удалён 82-кадровый rAF-шторм :root --cov-rgb, исправлен порядок свайпа), 100% загрузка обложек без VPN (проактивный /api/img + ciadpi + автофоллбэк на iTunes)",
+  "notes": "Ускорение старта холодных YouTube-треков в 4-5 раз: мгновенный потоковый Range-стрим без ожидания скачивания всего файла и ffmpeg + фоновый прогрев топ-2 результатов поиска",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "7e828030333d4aaddb3e444e6daeaf14e665f49096668cb8ac091a93ab06c45f"
+  "sha256": "68444ce66a5d4dc9c88ad0ea241a407d963e4c2224aa234b0edc7ca71118d937"
 }
