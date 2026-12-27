@@ -2089,9 +2089,9 @@ function prefetchNext(curIdx){
     if(ni===nextIndices[0]){
      if(USE_NAT_AV()&&/^https:\/\//i.test(nt.url)){
       postNative({type:'avPreload',url:nt.url});
-     }else if(!IS_NATIVE&&!nt.url.startsWith(NOX_API+'/api/stream')){
+     }else if(!USE_NAT_AV()&&/^https:\/\//i.test(nt.url)&&(nt.url.includes('src=mp3')||!nt.url.startsWith(NOX_API+'/api/stream'))){
       _preAudio.src=nt.url;_preAudio.load();
-      cacheAudioUrl(nt.url);
+      if(!IS_NATIVE)cacheAudioUrl(nt.url);
      }
     }
    }
@@ -4376,14 +4376,24 @@ async function resolveFullStream(tr,opts={}){
  _resolveInFlight.set(rKey,p);
  try{return await p}finally{_resolveInFlight.delete(rKey)}
 }
-// Zero-Latency Tap: начинаем резолв за ~120мс ДО окончания тапа (на pointerdown!)
+// Zero-Latency Tap: начинаем резолв за ~150мс ДО окончания тапа (на pointerdown по треку и кнопкам ⏮/⏭!)
 document.addEventListener('pointerdown',e=>{
- const b=e.target&&e.target.closest('[data-play]');
+ const b=e.target&&e.target.closest('[data-play],[data-act="next"],[data-act="prev"]');
  if(!b)return;
- const tr=T[+b.dataset.play];
+ let tr=null;
+ if(b.dataset.play!==undefined){
+  tr=T[+b.dataset.play];
+ }else{
+  const q=queue(),p=q.indexOf(S.cur);
+  if(p>=0&&q.length>1){
+   const d=b.dataset.act==='prev'?-1:1;
+   tr=T[q[(p+d+q.length)%q.length]];
+  }
+ }
  if(!tr)return;
- if(IS_NATIVE&&(tr.sc_trans_url||(tr.url&&tr.url.startsWith('sc-direct:'))))scDirectResolve(tr).catch(()=>{});
- else if(IS_NATIVE&&(tr.mp3_url||(tr.url&&tr.url.startsWith('mp3-direct:'))))mp3DirectResolve(tr).catch(()=>{});
+ const srvOk=_noxAlive&&isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil;
+ if(IS_NATIVE&&!srvOk&&(tr.sc_trans_url||(tr.url&&tr.url.startsWith('sc-direct:'))))scDirectResolve(tr).catch(()=>{});
+ else if(IS_NATIVE&&!srvOk&&(tr.mp3_url||(tr.url&&tr.url.startsWith('mp3-direct:'))))mp3DirectResolve(tr).catch(()=>{});
  else if(!tr.full)resolveFullStream(tr).catch(()=>{});
  preresolveNoxTrack(tr);
 },{passive:true});
@@ -8252,7 +8262,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.4.0',APP_BUILD=740,NATIVE_BUILD=550;
+const APP_VERSION='7.5.0',APP_BUILD=750,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');

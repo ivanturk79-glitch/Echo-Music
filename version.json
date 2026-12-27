@@ -1,8 +1,8 @@
 {
-  "version": "7.4.0",
-  "build": 740,
+  "version": "7.5.0",
+  "build": 750,
   "minNative": 530,
-  "notes": "Ускорение старта холодных YouTube-треков в 4-5 раз: мгновенный потоковый Range-стрим без ожидания скачивания всего файла и ffmpeg + фоновый прогрев топ-2 результатов поиска",
+  "notes": "Instant Play: быстрый приоритет строгого студийного MP3 320 kbps (~0.7с вместо 10с yt-dlp), разгрузка CPU Android от фоновых deno, предбуфер _preAudio на Android и упреждающий резолв по pointerdown на ⏮/⏭",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "68444ce66a5d4dc9c88ad0ea241a407d963e4c2224aa234b0edc7ca71118d937"
+  "sha256": "efbb2c7385a4082f31b28c33d6c6f9fd52b26c3f1eb2a670f36a02f9bafbb122"
 }
