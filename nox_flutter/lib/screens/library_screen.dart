@@ -211,7 +211,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
                 IconButton(
                   onPressed: _openAccountDialog,
-                  icon: const Icon(Icons.cloud_sync_rounded, color: Color(0xFFF6BE63)),
+                  constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+                  icon: const Icon(Icons.cloud_sync_rounded, color: Colors.white),
                   tooltip: 'Nox Account Sync',
                 ),
               ],
@@ -250,7 +251,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     onPressed: _reconnecting ? null : _reconnect,
                     child: Text(
                       _reconnecting ? '...' : 'Обновить',
-                      style: const TextStyle(color: Color(0xFFF6BE63), fontSize: 12.5),
+                      style: const TextStyle(color: Colors.white70, fontSize: 12.5),
                     ),
                   ),
                 ],
@@ -354,8 +355,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
               OutlinedButton.icon(
                 onPressed: _openCreatePlaylistDialog,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFF6BE63),
-                  side: BorderSide(color: const Color(0xFFF6BE63).withValues(alpha: 0.5)),
+                  foregroundColor: Colors.white,
+                  side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -379,7 +380,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: ListTile(
-                      leading: const Icon(Icons.queue_music_rounded, color: Color(0xFFF6BE63)),
+                      leading: const Icon(Icons.queue_music_rounded, color: Colors.white70),
                       title: Text(pl.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
                       subtitle: Text('${pl.tracks.length} треков', style: const TextStyle(color: Colors.white54)),
                       trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38),

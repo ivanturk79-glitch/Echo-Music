@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/track.dart';
 import '../services/nox_api.dart';
 
@@ -32,7 +33,7 @@ class NoxCover extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF232332), Color(0xFF101018)],
+              colors: [Color(0xFF1F1F28), Color(0xFF0B0B10)],
             ),
             border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
           ),
@@ -41,7 +42,7 @@ class NoxCover extends StatelessWidget {
             letter,
             style: TextStyle(
               color: Colors.white70,
-              fontSize: size * 0.36,
+              fontSize: size * 0.34,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -93,7 +94,10 @@ class TrackTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: onTap,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
       borderRadius: BorderRadius.circular(14),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -107,7 +111,7 @@ class TrackTile extends StatelessWidget {
               rawUrl: track.cover,
               fallbackLetter: track.title,
               size: 50,
-              radius: 11,
+              radius: 12,
               api: api,
             ),
             const SizedBox(width: 12),
@@ -121,9 +125,9 @@ class TrackTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: isCurrent ? const Color(0xFFF6BE63) : Colors.white,
+                      color: Colors.white,
                       fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -135,16 +139,20 @@ class TrackTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Color(0xFF9A9AA8),
+                            color: Color(0xFF9696A4),
                             fontSize: 13,
                           ),
                         ),
                       ),
                       if (track.duration > 0) ...[
-                        const Text(' · ', style: TextStyle(color: Color(0xFF646474), fontSize: 12)),
+                        const Text(' · ', style: TextStyle(color: Color(0xFF5F5F6D), fontSize: 12)),
                         Text(
                           _fmtDur(track.duration),
-                          style: const TextStyle(color: Color(0xFF646474), fontSize: 12),
+                          style: const TextStyle(
+                            color: Color(0xFF5F5F6D),
+                            fontSize: 12,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ],
                     ],
@@ -153,13 +161,16 @@ class TrackTile extends StatelessWidget {
               ),
             ),
             IconButton(
-              onPressed: onLike,
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                onLike();
+              },
+              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
               icon: Icon(
                 isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                 size: 20,
                 color: isLiked ? const Color(0xFFFF5C87) : Colors.white54,
               ),
-              visualDensity: VisualDensity.compact,
             ),
           ],
         ),

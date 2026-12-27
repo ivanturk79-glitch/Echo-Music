@@ -73,10 +73,10 @@ class NoxFlutterApp extends StatelessWidget {
       title: 'Nox',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true).copyWith(
-        scaffoldBackgroundColor: const Color(0xFF06060A),
+        scaffoldBackgroundColor: const Color(0xFF050508),
         colorScheme: const ColorScheme.dark(
-          primary: Color(0xFFF6BE63),
-          surface: Color(0xFF101018),
+          primary: Colors.white,
+          surface: Color(0xFF0C0C12),
         ),
       ),
       home: HomeShell(

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/track.dart';
 import '../services/audio_handler.dart';
 import '../services/nox_api.dart';
@@ -33,9 +34,19 @@ class _SearchScreenState extends State<SearchScreen> {
 
   static const _sources = [
     ('all', 'Все'),
-    ('mp3', 'MP3 320'),
     ('yt', 'YouTube'),
     ('sc', 'SoundCloud'),
+    ('mp3', 'MP3'),
+  ];
+
+  // Проверенные круглые аватарки популярных артистов (как на нашем макете final_step_24.png!)
+  static const _popularArtists = [
+    ('Скриптонит', 'https://cdn-images.dzcdn.net/images/artist/9585852f8c76f9766323e4a90b7b7d53/250x250-000000-80-0-0.jpg'),
+    ('Баста', 'https://cdn-images.dzcdn.net/images/artist/46f2c7f7c92a4c56a41b8df0c58f53d1/250x250-000000-80-0-0.jpg'),
+    ('MACAN', 'https://cdn-images.dzcdn.net/images/artist/f228eb5b70ee5ef5295ca1fac4e5455a/250x250-000000-80-0-0.jpg'),
+    ('Miyagi', 'https://cdn-images.dzcdn.net/images/artist/45916b0842081063164d2d708037995e/250x250-000000-80-0-0.jpg'),
+    ('Big Baby Tape', 'https://cdn-images.dzcdn.net/images/artist/7c6e4b3025a3c431f44b8f19393372f9/250x250-000000-80-0-0.jpg'),
+    ('Jakone', 'https://cdn-images.dzcdn.net/images/artist/e265da9a5b06cd6cbe2c5a5474a6803a/250x250-000000-80-0-0.jpg'),
   ];
 
   @override
@@ -91,19 +102,19 @@ class _SearchScreenState extends State<SearchScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
-            padding: EdgeInsets.fromLTRB(18, 14, 18, 10),
+            padding: EdgeInsets.fromLTRB(20, 14, 20, 12),
             child: Text(
               'Поиск',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 26,
+                fontSize: 28,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.6,
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: TextField(
               controller: _ctrl,
               onChanged: _onChanged,
@@ -128,27 +139,27 @@ class _SearchScreenState extends State<SearchScreen> {
                       )
                     : null,
                 filled: true,
-                fillColor: const Color(0xFF14141D),
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                fillColor: const Color(0xFF111118),
+                contentPadding: const EdgeInsets.symmetric(vertical: 13),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.11)),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.11)),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: Color(0xFFF6BE63)),
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
                 ),
               ),
             ),
           ),
           SizedBox(
-            height: 48,
+            height: 50,
             child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
               scrollDirection: Axis.horizontal,
               itemCount: _sources.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
@@ -157,28 +168,25 @@ class _SearchScreenState extends State<SearchScreen> {
                 final sel = key == _src;
                 return GestureDetector(
                   onTap: () {
+                    HapticFeedback.selectionClick();
                     setState(() => _src = key);
                     if (_ctrl.text.trim().isNotEmpty) _submit();
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
                     decoration: BoxDecoration(
-                      color: sel
-                          ? const Color(0xFFF6BE63).withValues(alpha: 0.18)
-                          : Colors.white.withValues(alpha: 0.06),
+                      color: sel ? Colors.white.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(99),
                       border: Border.all(
-                        color: sel
-                            ? const Color(0xFFF6BE63).withValues(alpha: 0.7)
-                            : Colors.white.withValues(alpha: 0.09),
+                        color: sel ? Colors.white.withValues(alpha: 0.55) : Colors.white.withValues(alpha: 0.09),
                       ),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       label,
                       style: TextStyle(
-                        color: sel ? const Color(0xFFF6BE63) : Colors.white70,
-                        fontSize: 12.5,
+                        color: sel ? Colors.white : Colors.white60,
+                        fontSize: 13,
                         fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
                       ),
                     ),
@@ -189,9 +197,9 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
           if (_suggestions.isNotEmpty)
             Container(
-              margin: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+              margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               decoration: BoxDecoration(
-                color: const Color(0xFF14141E),
+                color: const Color(0xFF12121A),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
               ),
@@ -211,9 +219,9 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFFF6BE63)))
+                ? const Center(child: CircularProgressIndicator(color: Colors.white))
                 : !_hasSearched
-                    ? _buildRecentSearches()
+                    ? _buildDiscoverBody()
                     : _results.isEmpty
                         ? const Center(
                             child: Text(
@@ -227,7 +235,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               valueListenable: widget.audio.currentTrack,
                               builder: (_, cur, __) => ListView.builder(
                                 physics: const BouncingScrollPhysics(),
-                                padding: const EdgeInsets.fromLTRB(12, 4, 12, 140),
+                                padding: const EdgeInsets.fromLTRB(12, 4, 12, 145),
                                 itemCount: _results.length,
                                 itemBuilder: (_, i) {
                                   final t = _results[i];
@@ -249,44 +257,104 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  Widget _buildRecentSearches() {
-    return AnimatedBuilder(
-      animation: widget.storage,
-      builder: (_, __) {
-        final recents = widget.storage.recentSearches;
-        if (recents.isEmpty) {
-          return const Center(
-            child: Text(
-              'Введи название трека или артиста',
-              style: TextStyle(color: Color(0xFF777788), fontSize: 14),
+  Widget _buildDiscoverBody() {
+    return ListView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(0, 10, 0, 145),
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20),
+          child: Text(
+            'Популярные артисты',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
             ),
-          );
-        }
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(18, 6, 18, 140),
-          children: [
-            const Text(
-              'Недавние запросы',
-              style: TextStyle(color: Color(0xFF8C8C9E), fontSize: 13, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: recents
-                  .map(
-                    (q) => ActionChip(
-                      label: Text(q, style: const TextStyle(color: Colors.white)),
-                      backgroundColor: const Color(0xFF161622),
-                      side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-                      onPressed: () => _submit(q),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ],
-        );
-      },
+          ),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 126,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: _popularArtists.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 14),
+            itemBuilder: (_, i) {
+              final (name, img) = _popularArtists[i];
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _submit(name);
+                },
+                child: SizedBox(
+                  width: 92,
+                  child: Column(
+                    children: [
+                      NoxCover(
+                        rawUrl: img,
+                        fallbackLetter: name,
+                        size: 92,
+                        radius: 46,
+                        api: widget.api,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        AnimatedBuilder(
+          animation: widget.storage,
+          builder: (_, __) {
+            final recents = widget.storage.recentSearches;
+            if (recents.isEmpty) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Недавние запросы',
+                    style: TextStyle(color: Color(0xFF8C8C9E), fontSize: 13.5, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: recents
+                        .map(
+                          (q) => ActionChip(
+                            label: Text(q, style: const TextStyle(color: Colors.white, fontSize: 13)),
+                            backgroundColor: const Color(0xFF14141C),
+                            side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                            onPressed: () => _submit(q),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 }
