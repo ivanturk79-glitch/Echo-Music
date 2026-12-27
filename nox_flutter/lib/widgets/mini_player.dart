@@ -24,110 +24,148 @@ class MiniPlayer extends StatelessWidget {
       builder: (context, track, _) {
         if (track == null) return const SizedBox.shrink();
 
-        return GestureDetector(
-          onTap: onOpenFull,
-          onVerticalDragEnd: (d) {
-            if ((d.primaryVelocity ?? 0) < -180) onOpenFull();
-          },
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            decoration: BoxDecoration(
-              color: const Color(0xF5111116),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.11)),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x99000000),
-                  blurRadius: 24,
-                  offset: Offset(0, 8),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 7, 6, 7),
-                    child: Row(
-                      children: [
-                        NoxCover(
-                          rawUrl: track.cover,
-                          fallbackLetter: track.title,
-                          size: 42,
-                          radius: 10,
-                          api: api,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                track.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                track.artist,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Color(0xFF9696A4),
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () {
-                            HapticFeedback.lightImpact();
-                            audio.skipToPrevious();
-                          },
-                          icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 22),
-                          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                          padding: EdgeInsets.zero,
-                        ),
-                        _RingPlayButton(audio: audio),
-                        IconButton(
-                          onPressed: () {
-                            HapticFeedback.lightImpact();
-                            audio.skipToNext();
-                          },
-                          icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 22),
-                          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                          padding: EdgeInsets.zero,
-                        ),
-                      ],
-                    ),
-                  ),
-                  ValueListenableBuilder<Duration>(
-                    valueListenable: audio.position,
-                    builder: (_, pos, __) => ValueListenableBuilder<Duration>(
-                      valueListenable: audio.duration,
-                      builder: (_, dur, __) {
-                        final p = dur.inMilliseconds > 0
-                            ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0)
-                            : 0.0;
-                        return LinearProgressIndicator(
-                          value: p,
-                          minHeight: 2,
-                          backgroundColor: Colors.white.withValues(alpha: 0.08),
-                          valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-                        );
-                      },
-                    ),
+        return ValueListenableBuilder<Color>(
+          valueListenable: audio.accentColor,
+          builder: (_, accent, __) => GestureDetector(
+            onTap: onOpenFull,
+            onVerticalDragEnd: (d) {
+              if ((d.primaryVelocity ?? 0) < -180) onOpenFull();
+            },
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+              decoration: BoxDecoration(
+                color: const Color(0xF0101014),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0xB8000000),
+                    blurRadius: 28,
+                    offset: Offset(0, 10),
                   ),
                 ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+                      child: Row(
+                        children: [
+                          NoxCover(
+                            rawUrl: track.cover,
+                            fallbackLetter: track.title,
+                            size: 40,
+                            radius: 9,
+                            api: api,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  track.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.15,
+                                  ),
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  track.artist,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.48),
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              audio.skipToPrevious();
+                            },
+                            icon: Icon(
+                              Icons.skip_previous_rounded,
+                              color: Colors.white.withValues(alpha: 0.82),
+                              size: 21,
+                            ),
+                            constraints: const BoxConstraints.tightFor(width: 38, height: 40),
+                            padding: EdgeInsets.zero,
+                          ),
+                          _RingPlayButton(audio: audio, accent: accent),
+                          IconButton(
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              audio.skipToNext();
+                            },
+                            icon: Icon(
+                              Icons.skip_next_rounded,
+                              color: Colors.white.withValues(alpha: 0.82),
+                              size: 21,
+                            ),
+                            constraints: const BoxConstraints.tightFor(width: 38, height: 40),
+                            padding: EdgeInsets.zero,
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Тонкая акцентная полоса прогресса #mini .pb (1.5px, градиент accent -> white)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: ValueListenableBuilder<Duration>(
+                        valueListenable: audio.position,
+                        builder: (_, pos, __) => ValueListenableBuilder<Duration>(
+                          valueListenable: audio.duration,
+                          builder: (_, dur, __) {
+                            final p = dur.inMilliseconds > 0
+                                ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0)
+                                : 0.0;
+                            return SizedBox(
+                              height: 2,
+                              width: double.infinity,
+                              child: Stack(
+                                children: [
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.07),
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                  FractionallySizedBox(
+                                    widthFactor: p,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(2),
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            accent.withValues(alpha: 0.88),
+                                            Colors.white,
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -139,7 +177,8 @@ class MiniPlayer extends StatelessWidget {
 
 class _RingPlayButton extends StatelessWidget {
   final NoxAudioHandler audio;
-  const _RingPlayButton({required this.audio});
+  final Color accent;
+  const _RingPlayButton({required this.audio, required this.accent});
 
   @override
   Widget build(BuildContext context) {
@@ -162,8 +201,8 @@ class _RingPlayButton extends StatelessWidget {
                   audio.togglePlayPause();
                 },
                 child: SizedBox(
-                  width: 44,
-                  height: 44,
+                  width: 42,
+                  height: 42,
                   child: Center(
                     child: SizedBox(
                       width: 36,
@@ -176,15 +215,17 @@ class _RingPlayButton extends StatelessWidget {
                             height: 36,
                             child: CircularProgressIndicator(
                               value: buffering ? null : progress,
-                              strokeWidth: 2.3,
-                              backgroundColor: Colors.white.withValues(alpha: 0.18),
-                              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                              strokeWidth: 2.0,
+                              backgroundColor: Colors.white.withValues(alpha: 0.16),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                accent.withValues(alpha: 0.94),
+                              ),
                             ),
                           ),
                           Icon(
                             playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                             color: Colors.white,
-                            size: 21,
+                            size: 20,
                           ),
                         ],
                       ),

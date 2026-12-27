@@ -40,7 +40,7 @@ class FullPlayerSheet extends StatelessWidget {
         SnackBar(
           content: Text(msg),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFF1D1D2A),
+          backgroundColor: const Color(0xFF16161C),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -52,8 +52,8 @@ class FullPlayerSheet extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => SizedBox(
-        height: MediaQuery.of(context).size.height * 0.9,
-        child: LyricsSheet(track: track, audio: audio, lyrics: lyrics),
+        height: MediaQuery.of(context).size.height,
+        child: LyricsSheet(track: track, audio: audio, api: api, lyrics: lyrics),
       ),
     );
   }
@@ -63,9 +63,9 @@ class FullPlayerSheet extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101018),
+      backgroundColor: const Color(0xFF09090C),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (_) => SizedBox(
         height: MediaQuery.of(context).size.height * 0.72,
@@ -89,8 +89,8 @@ class FullPlayerSheet extends StatelessWidget {
                     'Очередь (${q.length})',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   IconButton(
@@ -133,9 +133,9 @@ class FullPlayerSheet extends StatelessWidget {
   void _openMoreSheet(BuildContext context, Track track) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF12121B),
+      backgroundColor: const Color(0xFF09090C),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -167,7 +167,7 @@ class FullPlayerSheet extends StatelessWidget {
                   valueListenable: audio.sleepLabel,
                   builder: (_, lbl, __) => Text(
                     lbl ?? 'Выкл',
-                    style: const TextStyle(color: Color(0xFFF6BE63)),
+                    style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
                   ),
                 ),
                 onTap: () {
@@ -182,7 +182,7 @@ class FullPlayerSheet extends StatelessWidget {
                   valueListenable: audio.playbackSpeed,
                   builder: (_, sp, __) => Text(
                     '${sp.toStringAsFixed(2)}×',
-                    style: const TextStyle(color: Color(0xFFF6BE63)),
+                    style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
                   ),
                 ),
                 onTap: () {
@@ -212,9 +212,9 @@ class FullPlayerSheet extends StatelessWidget {
   void _openSleepTimer(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF12121B),
+      backgroundColor: const Color(0xFF09090C),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => SafeArea(
         child: Column(
@@ -224,7 +224,7 @@ class FullPlayerSheet extends StatelessWidget {
               padding: EdgeInsets.all(16),
               child: Text(
                 'Таймер сна',
-                style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
+                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
               ),
             ),
             for (final mins in [15, 30, 45, 60])
@@ -259,32 +259,48 @@ class FullPlayerSheet extends StatelessWidget {
   }
 
   void _openSpeedPicker(BuildContext context) {
+    final acc = audio.accentColor.value;
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF12121B),
+      backgroundColor: const Color(0xFF09090C),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           child: Wrap(
             spacing: 10,
             runSpacing: 10,
             alignment: WrapAlignment.center,
-            children: [0.75, 0.9, 1.0, 1.15, 1.25, 1.5]
-                .map(
-                  (sp) => ChoiceChip(
-                    label: Text('${sp}×'),
-                    selected: (audio.playbackSpeed.value - sp).abs() < 0.02,
-                    onSelected: (_) {
-                      audio.setPlaybackSpeed(sp);
-                      Navigator.pop(ctx);
-                      _toast(context, 'Скорость: ${sp}×');
-                    },
+            children: [0.75, 0.9, 1.0, 1.15, 1.25, 1.5].map((sp) {
+              final sel = (audio.playbackSpeed.value - sp).abs() < 0.02;
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  audio.setPlaybackSpeed(sp);
+                  Navigator.pop(ctx);
+                  _toast(context, 'Скорость: ${sp}×');
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: sel ? acc.withValues(alpha: 0.24) : Colors.white.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                      color: sel ? acc.withValues(alpha: 0.54) : Colors.white.withValues(alpha: 0.10),
+                    ),
                   ),
-                )
-                .toList(),
+                  child: Text(
+                    '${sp}×',
+                    style: TextStyle(
+                      color: sel ? Colors.white : Colors.white70,
+                      fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
           ),
         ),
       ),
@@ -294,9 +310,9 @@ class FullPlayerSheet extends StatelessWidget {
   void _openAddToPlaylist(BuildContext context, Track track) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF12121B),
+      backgroundColor: const Color(0xFF09090C),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => SafeArea(
         child: AnimatedBuilder(
@@ -310,12 +326,12 @@ class FullPlayerSheet extends StatelessWidget {
                   padding: EdgeInsets.all(16),
                   child: Text(
                     'Добавить в плейлист',
-                    style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
+                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                 ),
                 if (pls.isEmpty)
                   const Padding(
-                    padding: EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 18),
                     child: Text(
                       'Создай первый плейлист во вкладке «Коллекция»',
                       style: TextStyle(color: Colors.white54),
@@ -352,72 +368,76 @@ class FullPlayerSheet extends StatelessWidget {
         duration: const Duration(milliseconds: 520),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              accent.withValues(alpha: 0.52),
-              const Color(0xFF0A0A10),
-              const Color(0xFF06060A),
-            ],
-            stops: const [0.0, 0.56, 1.0],
-          ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          color: const Color(0xFF000000),
+          gradient: storage.oledMode
+              ? null
+              : RadialGradient(
+                  center: const Alignment(0, -0.42),
+                  radius: 0.95,
+                  colors: [
+                    accent.withValues(alpha: 0.34),
+                    const Color(0xF006080C),
+                    const Color(0xFF000000),
+                  ],
+                  stops: const [0.0, 0.64, 1.0],
+                ),
         ),
         child: SafeArea(
           child: ValueListenableBuilder<Track?>(
             valueListenable: audio.currentTrack,
             builder: (context, track, _) {
               if (track == null) return const SizedBox.shrink();
+              final covSize = (MediaQuery.of(context).size.width * 0.82).clamp(240.0, 356.0);
               return Padding(
-                padding: const EdgeInsets.fromLTRB(24, 10, 24, 20),
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
                 child: Column(
                   children: [
-                    Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.white24,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
+                    // Шапка: ⌄ | Nox + badge | •••
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         IconButton(
                           onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 30),
+                          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+                          icon: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: Colors.white.withValues(alpha: 0.78),
+                            size: 28,
+                          ),
                         ),
                         Column(
                           children: [
                             Text(
-                              offline.isDownloaded(track) ? 'ОФФЛАЙН' : track.src.toUpperCase(),
-                              style: const TextStyle(
-                                color: Colors.white60,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.0,
+                              'Nox',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.54),
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
-                            ValueListenableBuilder<String?>(
-                              valueListenable: audio.sleepLabel,
-                              builder: (_, sl, __) => sl == null
-                                  ? const SizedBox.shrink()
-                                  : Text(
-                                      'Сон: $sl',
-                                      style: const TextStyle(color: Color(0xFFF6BE63), fontSize: 11),
-                                    ),
+                            Text(
+                              offline.isDownloaded(track) ? 'Оффлайн' : track.src.toUpperCase(),
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.36),
+                                fontSize: 10.5,
+                              ),
                             ),
                           ],
                         ),
                         IconButton(
                           onPressed: () => _openMoreSheet(context, track),
-                          icon: const Icon(Icons.more_horiz_rounded, color: Colors.white, size: 26),
+                          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+                          icon: Icon(
+                            Icons.more_horiz_rounded,
+                            color: Colors.white.withValues(alpha: 0.78),
+                            size: 24,
+                          ),
                         ),
                       ],
                     ),
                     const Spacer(),
+
+                    // Свайпаемая обложка с пружинным масштабом
                     GestureDetector(
                       onHorizontalDragEnd: (d) {
                         final v = d.primaryVelocity ?? 0;
@@ -433,8 +453,8 @@ class FullPlayerSheet extends StatelessWidget {
                       child: ValueListenableBuilder<bool>(
                         valueListenable: audio.isPlaying,
                         builder: (_, playing, child) => AnimatedScale(
-                          scale: playing ? 1.0 : 0.90,
-                          duration: const Duration(milliseconds: 360),
+                          scale: playing ? 1.0 : 0.92,
+                          duration: const Duration(milliseconds: 380),
                           curve: Curves.easeOutCubic,
                           child: child,
                         ),
@@ -443,20 +463,26 @@ class FullPlayerSheet extends StatelessWidget {
                           child: Container(
                             key: ValueKey(track.stableKey),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(26),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
                               boxShadow: [
                                 BoxShadow(
-                                  color: accent.withValues(alpha: 0.45),
-                                  blurRadius: 42,
+                                  color: accent.withValues(alpha: 0.42),
+                                  blurRadius: 48,
                                   offset: const Offset(0, 18),
+                                ),
+                                const BoxShadow(
+                                  color: Color(0xD9000000),
+                                  blurRadius: 64,
+                                  offset: Offset(0, 28),
                                 ),
                               ],
                             ),
                             child: NoxCover(
                               rawUrl: track.cover,
                               fallbackLetter: track.title,
-                              size: MediaQuery.of(context).size.width * 0.75,
-                              radius: 26,
+                              size: covSize,
+                              radius: 18,
                               api: api,
                             ),
                           ),
@@ -464,6 +490,8 @@ class FullPlayerSheet extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
+
+                    // Строка названия трека + Скачать + Сердце (как .pl-meta-row в index.html)
                     Row(
                       children: [
                         Expanded(
@@ -477,7 +505,8 @@ class FullPlayerSheet extends StatelessWidget {
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 22,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.45,
                                 ),
                               ),
                               const SizedBox(height: 3),
@@ -485,28 +514,69 @@ class FullPlayerSheet extends StatelessWidget {
                                 track.artist,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Color(0xFFA0A0B0), fontSize: 15),
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.54),
+                                  fontSize: 15,
+                                ),
                               ),
                             ],
                           ),
+                        ),
+                        AnimatedBuilder(
+                          animation: offline,
+                          builder: (_, __) {
+                            final isDl = offline.isDownloaded(track);
+                            final prog = offline.progressOf(track);
+                            return IconButton(
+                              onPressed: () async {
+                                HapticFeedback.lightImpact();
+                                final msg = await offline.downloadTrack(track);
+                                if (context.mounted) _toast(context, msg);
+                              },
+                              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+                              icon: prog != null
+                                  ? SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        value: prog,
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : Icon(
+                                      isDl ? Icons.download_done_rounded : Icons.download_rounded,
+                                      color: isDl ? Colors.white : Colors.white.withValues(alpha: 0.48),
+                                      size: 22,
+                                    ),
+                            );
+                          },
                         ),
                         AnimatedBuilder(
                           animation: storage,
                           builder: (_, __) {
                             final liked = storage.isLiked(track);
                             return IconButton(
-                              onPressed: () => storage.toggleLike(track),
+                              onPressed: () {
+                                HapticFeedback.lightImpact();
+                                storage.toggleLike(track);
+                              },
+                              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
                               icon: Icon(
                                 liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                                color: liked ? const Color(0xFFFF5C87) : Colors.white70,
-                                size: 28,
+                                color: liked
+                                    ? const Color(0xFFFF5C87)
+                                    : Colors.white.withValues(alpha: 0.72),
+                                size: 23,
                               ),
                             );
                           },
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
+
+                    // Тонкий градиентный прогресс-бар (#pbar)
                     ValueListenableBuilder<Duration>(
                       valueListenable: audio.position,
                       builder: (_, pos, __) => ValueListenableBuilder<Duration>(
@@ -518,10 +588,11 @@ class FullPlayerSheet extends StatelessWidget {
                             children: [
                               SliderTheme(
                                 data: SliderTheme.of(context).copyWith(
-                                  trackHeight: 3.5,
-                                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                                  trackHeight: 2.5,
+                                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4.5),
+                                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
                                   activeTrackColor: Colors.white,
-                                  inactiveTrackColor: Colors.white24,
+                                  inactiveTrackColor: Colors.white.withValues(alpha: 0.16),
                                   thumbColor: Colors.white,
                                 ),
                                 child: Slider(
@@ -535,18 +606,18 @@ class FullPlayerSheet extends StatelessWidget {
                                 children: [
                                   Text(
                                     _fmt(pos),
-                                    style: const TextStyle(
-                                      color: Colors.white54,
-                                      fontSize: 12,
-                                      fontFeatures: [FontFeature.tabularFigures()],
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(alpha: 0.44),
+                                      fontSize: 11.5,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
                                     ),
                                   ),
                                   Text(
                                     _fmt(dur),
-                                    style: const TextStyle(
-                                      color: Colors.white54,
-                                      fontSize: 12,
-                                      fontFeatures: [FontFeature.tabularFigures()],
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(alpha: 0.44),
+                                      fontSize: 11.5,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
                                     ),
                                   ),
                                 ],
@@ -557,104 +628,120 @@ class FullPlayerSheet extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
+
+                    // Кнопки управления (.ctl): Повтор — ⏮ — чистая белая ▶/⏸ — ⏭ — + в плейлист
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        ValueListenableBuilder<bool>(
-                          valueListenable: audio.shuffleEnabled,
-                          builder: (_, sh, __) => IconButton(
-                            onPressed: audio.toggleShuffle,
+                        ValueListenableBuilder<LoopMode>(
+                          valueListenable: audio.loopMode,
+                          builder: (_, lm, __) => IconButton(
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              audio.cycleLoopMode();
+                            },
+                            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
                             icon: Icon(
-                              Icons.shuffle_rounded,
-                              color: sh ? const Color(0xFFF6BE63) : Colors.white54,
+                              lm == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+                              color: lm != LoopMode.off
+                                  ? Colors.white
+                                  : Colors.white.withValues(alpha: 0.32),
+                              size: 22,
                             ),
                           ),
                         ),
                         IconButton(
-                          onPressed: audio.skipToPrevious,
-                          icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 36),
+                          onPressed: () {
+                            HapticFeedback.lightImpact();
+                            audio.skipToPrevious();
+                          },
+                          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                          icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 32),
                         ),
                         ValueListenableBuilder<bool>(
                           valueListenable: audio.isBuffering,
                           builder: (_, buf, __) => ValueListenableBuilder<bool>(
                             valueListenable: audio.isPlaying,
                             builder: (_, playing, __) => GestureDetector(
-                              onTap: audio.togglePlayPause,
-                              child: Container(
-                                width: 68,
-                                height: 68,
-                                decoration: const BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                ),
-                                alignment: Alignment.center,
-                                child: buf
-                                    ? const SizedBox(
-                                        width: 26,
-                                        height: 26,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.6,
-                                          color: Colors.black,
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                audio.togglePlayPause();
+                              },
+                              child: SizedBox(
+                                width: 64,
+                                height: 64,
+                                child: Center(
+                                  child: buf
+                                      ? const SizedBox(
+                                          width: 28,
+                                          height: 28,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.6,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : Icon(
+                                          playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                          color: Colors.white,
+                                          size: 46,
                                         ),
-                                      )
-                                    : Icon(
-                                        playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                                        color: Colors.black,
-                                        size: 38,
-                                      ),
+                                ),
                               ),
                             ),
                           ),
                         ),
                         IconButton(
-                          onPressed: audio.skipToNext,
-                          icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 36),
+                          onPressed: () {
+                            HapticFeedback.lightImpact();
+                            audio.skipToNext();
+                          },
+                          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                          icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 32),
                         ),
-                        ValueListenableBuilder<LoopMode>(
-                          valueListenable: audio.loopMode,
-                          builder: (_, lm, __) => IconButton(
-                            onPressed: audio.cycleLoopMode,
-                            icon: Icon(
-                              lm == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-                              color: lm != LoopMode.off ? const Color(0xFFF6BE63) : Colors.white54,
-                            ),
+                        IconButton(
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            _openAddToPlaylist(context, track);
+                          },
+                          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+                          icon: Icon(
+                            Icons.add_rounded,
+                            color: Colors.white.withValues(alpha: 0.36),
+                            size: 24,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
+
+                    // Нижний ряд плоских кнопок (.pl-extra-row): Текст | Сон / Скорость | Очередь
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _actionBtn(
-                          icon: Icons.lyrics_rounded,
-                          label: 'Текст',
-                          onTap: () => _openLyrics(context, track),
+                        Expanded(
+                          child: _footBtn(
+                            icon: Icons.lyrics_outlined,
+                            label: 'Текст',
+                            onTap: () => _openLyrics(context, track),
+                          ),
                         ),
-                        AnimatedBuilder(
-                          animation: offline,
-                          builder: (_, __) {
-                            final isDl = offline.isDownloaded(track);
-                            final prog = offline.progressOf(track);
-                            return _actionBtn(
-                              icon: isDl
-                                  ? Icons.download_done_rounded
-                                  : (prog != null ? Icons.downloading_rounded : Icons.download_rounded),
-                              label: isDl
-                                  ? 'Скачан'
-                                  : (prog != null ? '${(prog * 100).round()}%' : 'Скачать'),
-                              highlight: isDl || prog != null,
-                              onTap: () async {
-                                final msg = await offline.downloadTrack(track);
-                                if (context.mounted) _toast(context, msg);
-                              },
-                            );
-                          },
+                        Expanded(
+                          child: ValueListenableBuilder<String?>(
+                            valueListenable: audio.sleepLabel,
+                            builder: (_, sl, __) => _footBtn(
+                              icon: Icons.bedtime_outlined,
+                              label: sl ?? 'Таймер',
+                              active: sl != null,
+                              onTap: () => _openSleepTimer(context),
+                            ),
+                          ),
                         ),
-                        _actionBtn(
-                          icon: Icons.queue_music_rounded,
-                          label: 'Очередь',
-                          onTap: () => _openQueue(context),
+                        Expanded(
+                          child: _footBtn(
+                            icon: Icons.queue_music_rounded,
+                            label: 'Очередь',
+                            onTap: () => _openQueue(context),
+                          ),
                         ),
                       ],
                     ),
@@ -668,24 +755,34 @@ class FullPlayerSheet extends StatelessWidget {
     );
   }
 
-  Widget _actionBtn({
+  Widget _footBtn({
     required IconData icon,
     required String label,
     required VoidCallback onTap,
-    bool highlight = false,
+    bool active = false,
   }) {
-    final col = highlight ? const Color(0xFFF6BE63) : Colors.white70;
+    final col = active ? Colors.white : Colors.white.withValues(alpha: 0.60);
     return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: col, size: 22),
-            const SizedBox(height: 3),
-            Text(label, style: TextStyle(color: col, fontSize: 11.5, fontWeight: FontWeight.w600)),
+            Icon(icon, color: col, size: 17),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: col, fontSize: 13, fontWeight: FontWeight.w500),
+              ),
+            ),
           ],
         ),
       ),

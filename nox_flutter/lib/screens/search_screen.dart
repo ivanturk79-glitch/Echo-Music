@@ -37,15 +37,15 @@ class _SearchScreenState extends State<SearchScreen> {
     ('yt', 'YouTube'),
     ('sc', 'SoundCloud'),
     ('mp3', 'MP3'),
+    ('lyr', 'По тексту'),
   ];
 
-  // Проверенные круглые аватарки популярных артистов (как на нашем макете final_step_24.png!)
   static const _popularArtists = [
     ('Скриптонит', 'https://cdn-images.dzcdn.net/images/artist/9585852f8c76f9766323e4a90b7b7d53/250x250-000000-80-0-0.jpg'),
     ('Баста', 'https://cdn-images.dzcdn.net/images/artist/46f2c7f7c92a4c56a41b8df0c58f53d1/250x250-000000-80-0-0.jpg'),
+    ('Big Baby Tape', 'https://cdn-images.dzcdn.net/images/artist/7c6e4b3025a3c431f44b8f19393372f9/250x250-000000-80-0-0.jpg'),
     ('MACAN', 'https://cdn-images.dzcdn.net/images/artist/f228eb5b70ee5ef5295ca1fac4e5455a/250x250-000000-80-0-0.jpg'),
     ('Miyagi', 'https://cdn-images.dzcdn.net/images/artist/45916b0842081063164d2d708037995e/250x250-000000-80-0-0.jpg'),
-    ('Big Baby Tape', 'https://cdn-images.dzcdn.net/images/artist/7c6e4b3025a3c431f44b8f19393372f9/250x250-000000-80-0-0.jpg'),
     ('Jakone', 'https://cdn-images.dzcdn.net/images/artist/e265da9a5b06cd6cbe2c5a5474a6803a/250x250-000000-80-0-0.jpg'),
   ];
 
@@ -83,7 +83,8 @@ class _SearchScreenState extends State<SearchScreen> {
       _suggestions = [];
     });
     unawaited(widget.storage.addRecentSearch(q));
-    final list = await widget.api.search(q, src: _src);
+    final apiSrc = _src == 'lyr' ? 'all' : _src;
+    final list = await widget.api.search(q, src: apiSrc);
     if (!mounted) return;
     setState(() {
       _results = list;
@@ -96,163 +97,179 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 14, 20, 12),
-            child: Text(
-              'Поиск',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.6,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: TextField(
-              controller: _ctrl,
-              onChanged: _onChanged,
-              onSubmitted: (_) => _submit(),
-              textInputAction: TextInputAction.search,
-              style: const TextStyle(color: Colors.white, fontSize: 15),
-              decoration: InputDecoration(
-                hintText: 'Трек, артист или строчка из песни',
-                hintStyle: const TextStyle(color: Color(0xFF777788)),
-                prefixIcon: const Icon(Icons.search_rounded, color: Colors.white60),
-                suffixIcon: _ctrl.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.close_rounded, color: Colors.white54),
-                        onPressed: () {
-                          _ctrl.clear();
-                          setState(() {
-                            _suggestions = [];
-                            _results = [];
-                            _hasSearched = false;
-                          });
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: const Color(0xFF111118),
-                contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.11)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.11)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
+    return ValueListenableBuilder<Color>(
+      valueListenable: widget.audio.accentColor,
+      builder: (_, accent, __) => SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 14, 20, 14),
+              child: Text(
+                'Поиск',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.7,
                 ),
               ),
             ),
-          ),
-          SizedBox(
-            height: 50,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
-              scrollDirection: Axis.horizontal,
-              itemCount: _sources.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (_, i) {
-                final (key, label) = _sources[i];
-                final sel = key == _src;
-                return GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _src = key);
-                    if (_ctrl.text.trim().isNotEmpty) _submit();
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: sel ? Colors.white.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(99),
-                      border: Border.all(
-                        color: sel ? Colors.white.withValues(alpha: 0.55) : Colors.white.withValues(alpha: 0.09),
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        color: sel ? Colors.white : Colors.white60,
-                        fontSize: 13,
-                        fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: TextField(
+                controller: _ctrl,
+                onChanged: _onChanged,
+                onSubmitted: (_) => _submit(),
+                textInputAction: TextInputAction.search,
+                style: const TextStyle(color: Colors.white, fontSize: 15.5),
+                decoration: InputDecoration(
+                  hintText: 'Трек, артист или строчка из текста',
+                  hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.44)),
+                  prefixIcon: Icon(Icons.search_rounded, color: Colors.white.withValues(alpha: 0.72), size: 22),
+                  suffixIcon: _ctrl.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 19),
+                          onPressed: () {
+                            _ctrl.clear();
+                            setState(() {
+                              _suggestions = [];
+                              _results = [];
+                              _hasSearched = false;
+                            });
+                          },
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: const Color(0xFF111114),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.09)),
                   ),
-                );
-              },
-            ),
-          ),
-          if (_suggestions.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF12121A),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.09)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: accent.withValues(alpha: 0.50)),
+                  ),
+                ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: _suggestions
-                    .map(
-                      (s) => ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.north_west_rounded, size: 17, color: Colors.white54),
-                        title: Text(s, style: const TextStyle(color: Colors.white, fontSize: 14)),
-                        onTap: () => _submit(s),
+            ),
+            SizedBox(
+              height: 52,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                scrollDirection: Axis.horizontal,
+                itemCount: _sources.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final (key, label) = _sources[i];
+                  final sel = key == _src;
+                  return GestureDetector(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _src = key);
+                      if (_ctrl.text.trim().isNotEmpty) _submit();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        color: sel
+                            ? accent.withValues(alpha: 0.24)
+                            : Colors.white.withValues(alpha: 0.04),
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(
+                          color: sel
+                              ? accent.withValues(alpha: 0.54)
+                              : Colors.white.withValues(alpha: 0.10),
+                        ),
+                        boxShadow: sel
+                            ? [
+                                BoxShadow(
+                                  color: accent.withValues(alpha: 0.22),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ]
+                            : null,
                       ),
-                    )
-                    .toList(),
+                      alignment: Alignment.center,
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          color: sel ? Colors.white : Colors.white.withValues(alpha: 0.58),
+                          fontSize: 13,
+                          fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator(color: Colors.white))
-                : !_hasSearched
-                    ? _buildDiscoverBody()
-                    : _results.isEmpty
-                        ? const Center(
-                            child: Text(
-                              'Ничего не нашлось',
-                              style: TextStyle(color: Color(0xFF8C8C9E), fontSize: 15),
-                            ),
-                          )
-                        : AnimatedBuilder(
-                            animation: widget.storage,
-                            builder: (_, __) => ValueListenableBuilder<Track?>(
-                              valueListenable: widget.audio.currentTrack,
-                              builder: (_, cur, __) => ListView.builder(
-                                physics: const BouncingScrollPhysics(),
-                                padding: const EdgeInsets.fromLTRB(12, 4, 12, 145),
-                                itemCount: _results.length,
-                                itemBuilder: (_, i) {
-                                  final t = _results[i];
-                                  return TrackTile(
-                                    track: t,
-                                    api: widget.api,
-                                    isCurrent: cur?.stableKey == t.stableKey,
-                                    isLiked: widget.storage.isLiked(t),
-                                    onTap: () => widget.audio.playQueue(_results, i),
-                                    onLike: () => widget.storage.toggleLike(t),
-                                  );
-                                },
+            if (_suggestions.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF111116),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: _suggestions
+                      .map(
+                        (s) => ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.north_west_rounded, size: 17, color: Colors.white54),
+                          title: Text(s, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                          onTap: () => _submit(s),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator(color: Colors.white))
+                  : !_hasSearched
+                      ? _buildDiscoverBody()
+                      : _results.isEmpty
+                          ? Center(
+                              child: Text(
+                                'Ничего не нашлось',
+                                style: TextStyle(color: Colors.white.withValues(alpha: 0.52), fontSize: 15),
+                              ),
+                            )
+                          : AnimatedBuilder(
+                              animation: widget.storage,
+                              builder: (_, __) => ValueListenableBuilder<Track?>(
+                                valueListenable: widget.audio.currentTrack,
+                                builder: (_, cur, __) => ListView.builder(
+                                  physics: const BouncingScrollPhysics(),
+                                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 145),
+                                  itemCount: _results.length,
+                                  itemBuilder: (_, i) {
+                                    final t = _results[i];
+                                    return TrackTile(
+                                      track: t,
+                                      api: widget.api,
+                                      isCurrent: cur?.stableKey == t.stableKey,
+                                      isLiked: widget.storage.isLiked(t),
+                                      onTap: () => widget.audio.playQueue(_results, i),
+                                      onLike: () => widget.storage.toggleLike(t),
+                                    );
+                                  },
+                                ),
                               ),
                             ),
-                          ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -260,16 +277,16 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _buildDiscoverBody() {
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(0, 10, 0, 145),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 145),
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
             'Популярные артисты',
             style: TextStyle(
-              color: Colors.white,
+              color: Colors.white.withValues(alpha: 0.92),
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.3,
             ),
           ),
@@ -282,7 +299,7 @@ class _SearchScreenState extends State<SearchScreen> {
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             itemCount: _popularArtists.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 14),
+            separatorBuilder: (_, __) => const SizedBox(width: 16),
             itemBuilder: (_, i) {
               final (name, img) = _popularArtists[i];
               return GestureDetector(
@@ -309,8 +326,8 @@ class _SearchScreenState extends State<SearchScreen> {
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
@@ -326,29 +343,42 @@ class _SearchScreenState extends State<SearchScreen> {
             final recents = widget.storage.recentSearches;
             if (recents.isEmpty) return const SizedBox.shrink();
             return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Недавние запросы',
-                    style: TextStyle(color: Color(0xFF8C8C9E), fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.92),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.3,
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: recents
-                        .map(
-                          (q) => ActionChip(
-                            label: Text(q, style: const TextStyle(color: Colors.white, fontSize: 13)),
-                            backgroundColor: const Color(0xFF14141C),
-                            side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-                            onPressed: () => _submit(q),
-                          ),
-                        )
-                        .toList(),
-                  ),
+                  const SizedBox(height: 8),
+                  for (final q in recents)
+                    InkWell(
+                      onTap: () => _submit(q),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+                        child: Row(
+                          children: [
+                            Icon(Icons.history_rounded, size: 20, color: Colors.white.withValues(alpha: 0.45)),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                q,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontSize: 15),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
             );

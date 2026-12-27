@@ -42,7 +42,7 @@ class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   final ValueNotifier<LoopMode> loopMode = ValueNotifier<LoopMode>(LoopMode.off);
   final ValueNotifier<double> playbackSpeed = ValueNotifier<double>(1.0);
   final ValueNotifier<String?> sleepLabel = ValueNotifier<String?>(null);
-  final ValueNotifier<Color> accentColor = ValueNotifier<Color>(const Color(0xFF3A2D54));
+  final ValueNotifier<Color> accentColor = ValueNotifier<Color>(const Color(0xFF6288D6));
 
   List<Track> get currentQueue => List.unmodifiable(_tracks);
   int get currentIndex => _currentIndex;

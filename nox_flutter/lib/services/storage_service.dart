@@ -42,6 +42,7 @@ class StorageService extends ChangeNotifier {
   static const _recentSearchKey = 'nox_flutter_recent_search_v1';
   static const _playlistsKey = 'nox_flutter_playlists_v1';
   static const _accountKey = 'nox_flutter_account_v1';
+  static const _oledKey = 'nox_flutter_oled_v1';
 
   SharedPreferences? _prefs;
   final List<Track> _liked = [];
@@ -49,12 +50,21 @@ class StorageService extends ChangeNotifier {
   final List<String> _recentSearches = [];
   final List<UserPlaylist> _playlists = [];
   String _accountCode = '';
+  bool _oledMode = false;
 
   List<Track> get liked => List.unmodifiable(_liked);
   List<Track> get history => List.unmodifiable(_history);
   List<String> get recentSearches => List.unmodifiable(_recentSearches);
   List<UserPlaylist> get playlists => List.unmodifiable(_playlists);
   String get accountCode => _accountCode;
+  bool get oledMode => _oledMode;
+
+  Future<void> setOledMode(bool value) async {
+    if (_oledMode == value) return;
+    _oledMode = value;
+    notifyListeners();
+    await _prefs?.setBool(_oledKey, value);
+  }
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -64,6 +74,7 @@ class StorageService extends ChangeNotifier {
       ..clear()
       ..addAll(_prefs?.getStringList(_recentSearchKey) ?? const []);
     _accountCode = _prefs?.getString(_accountKey) ?? '';
+    _oledMode = _prefs?.getBool(_oledKey) ?? false;
 
     _playlists.clear();
     final rawPl = _prefs?.getString(_playlistsKey);

@@ -14,7 +14,7 @@ Future<void> main() async {
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFF0B0B10),
+    systemNavigationBarColor: Color(0xFF000000),
     systemNavigationBarIconBrightness: Brightness.light,
   ));
 
@@ -73,10 +73,10 @@ class NoxFlutterApp extends StatelessWidget {
       title: 'Nox',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true).copyWith(
-        scaffoldBackgroundColor: const Color(0xFF050508),
+        scaffoldBackgroundColor: const Color(0xFF000000),
         colorScheme: const ColorScheme.dark(
           primary: Colors.white,
-          surface: Color(0xFF0C0C12),
+          surface: Color(0xFF09090C),
         ),
       ),
       home: HomeShell(

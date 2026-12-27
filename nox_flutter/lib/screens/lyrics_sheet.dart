@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/track.dart';
 import '../services/audio_handler.dart';
 import '../services/lyrics_service.dart';
+import '../services/nox_api.dart';
+import '../widgets/track_tile.dart';
 
 class LyricsSheet extends StatefulWidget {
   final Track track;
   final NoxAudioHandler audio;
+  final NoxApi api;
   final LyricsService lyrics;
 
   const LyricsSheet({
     super.key,
     required this.track,
     required this.audio,
+    required this.api,
     required this.lyrics,
   });
 
@@ -50,6 +55,7 @@ class _LyricsSheetState extends State<LyricsSheet> {
   }
 
   Future<void> _toggleTranslate() async {
+    HapticFeedback.selectionClick();
     if (_showTranslation) {
       setState(() => _showTranslation = false);
       return;
@@ -79,91 +85,228 @@ class _LyricsSheetState extends State<LyricsSheet> {
       valueListenable: widget.audio.accentColor,
       builder: (_, accent, __) => Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+          color: const Color(0xFF06060A),
+          gradient: RadialGradient(
+            center: const Alignment(-0.7, -0.85),
+            radius: 1.15,
             colors: [
-              accent.withValues(alpha: 0.42),
-              const Color(0xFF08080D),
+              accent.withValues(alpha: 0.36),
+              const Color(0xFF0A0A10),
+              const Color(0xFF06060A),
             ],
+            stops: const [0.0, 0.56, 1.0],
           ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
-          child: Column(
+          child: Stack(
             children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 14, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.track.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
+              Column(
+                children: [
+                  // Карточка трека сверху (.lyr-head)
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                    padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+                    ),
+                    child: Row(
+                      children: [
+                        NoxCover(
+                          rawUrl: widget.track.cover,
+                          fallbackLetter: widget.track.title,
+                          size: 46,
+                          radius: 12,
+                          api: widget.api,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.track.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                widget.track.artist,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.65),
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_result != null && !_result!.isEmpty)
+                          GestureDetector(
+                            onTap: _translating ? null : _toggleTranslate,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: _showTranslation
+                                    ? accent.withValues(alpha: 0.28)
+                                    : Colors.white.withValues(alpha: 0.07),
+                                borderRadius: BorderRadius.circular(99),
+                                border: Border.all(
+                                  color: _showTranslation
+                                      ? accent.withValues(alpha: 0.58)
+                                      : Colors.white.withValues(alpha: 0.12),
+                                ),
+                              ),
+                              child: Text(
+                                _translating ? '...' : (_showTranslation ? 'Оригинал' : 'Перевод'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ),
-                          Text(
-                            widget.track.artist,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white60, fontSize: 13),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          constraints: const BoxConstraints.tightFor(width: 38, height: 38),
+                          icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 21),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: _loading
+                        ? const Center(child: CircularProgressIndicator(color: Colors.white))
+                        : (_result == null || _result!.isEmpty)
+                            ? const Center(
+                                child: Text(
+                                  'Текст для этого трека не найден',
+                                  style: TextStyle(color: Colors.white54, fontSize: 15),
+                                ),
+                              )
+                            : _result!.hasSynced
+                                ? _buildSynced(_result!.synced, accent)
+                                : _buildPlain(_result!.plain, accent),
+                  ),
+                ],
+              ),
+
+              // Плавающая капсула управления снизу (#lyrCtl)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 14,
+                child: Center(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xF0101016),
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: accent.withValues(alpha: 0.28)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0xC7000000),
+                          blurRadius: 36,
+                          offset: Offset(0, 14),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  onPressed: () {
+                                    HapticFeedback.lightImpact();
+                                    widget.audio.skipToPrevious();
+                                  },
+                                  constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+                                  icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 24),
+                                ),
+                                const SizedBox(width: 8),
+                                ValueListenableBuilder<bool>(
+                                  valueListenable: widget.audio.isPlaying,
+                                  builder: (_, playing, __) => GestureDetector(
+                                    onTap: () {
+                                      HapticFeedback.lightImpact();
+                                      widget.audio.togglePlayPause();
+                                    },
+                                    child: Container(
+                                      width: 46,
+                                      height: 46,
+                                      decoration: const BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Icon(
+                                        playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                        color: Colors.black,
+                                        size: 26,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                IconButton(
+                                  onPressed: () {
+                                    HapticFeedback.lightImpact();
+                                    widget.audio.skipToNext();
+                                  },
+                                  constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+                                  icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 24),
+                                ),
+                                const SizedBox(width: 4),
+                                IconButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+                                  icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white70, size: 24),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(
+                            width: 196,
+                            height: 2.5,
+                            child: ValueListenableBuilder<Duration>(
+                              valueListenable: widget.audio.position,
+                              builder: (_, pos, __) => ValueListenableBuilder<Duration>(
+                                valueListenable: widget.audio.duration,
+                                builder: (_, dur, __) {
+                                  final p = dur.inMilliseconds > 0
+                                      ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0)
+                                      : 0.0;
+                                  return Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: FractionallySizedBox(
+                                      widthFactor: p,
+                                      child: Container(
+                                        color: Colors.white.withValues(alpha: 0.85),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    if (_result != null && !_result!.isEmpty)
-                      TextButton.icon(
-                        onPressed: _translating ? null : _toggleTranslate,
-                        icon: Icon(
-                          Icons.translate_rounded,
-                          size: 18,
-                          color: _showTranslation ? const Color(0xFFF6BE63) : Colors.white70,
-                        ),
-                        label: Text(
-                          _translating ? '...' : (_showTranslation ? 'Оригинал' : 'Перевод'),
-                          style: TextStyle(
-                            color: _showTranslation ? const Color(0xFFF6BE63) : Colors.white70,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close_rounded, color: Colors.white70),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: _loading
-                    ? const Center(child: CircularProgressIndicator(color: Color(0xFFF6BE63)))
-                    : (_result == null || _result!.isEmpty)
-                        ? const Center(
-                            child: Text(
-                              'Текст для этого трека не найден',
-                              style: TextStyle(color: Colors.white54, fontSize: 15),
-                            ),
-                          )
-                        : _result!.hasSynced
-                            ? _buildSynced(_result!.synced)
-                            : _buildPlain(_result!.plain),
               ),
             ],
           ),
@@ -172,7 +315,7 @@ class _LyricsSheetState extends State<LyricsSheet> {
     );
   }
 
-  Widget _buildSynced(List<LyricLine> lines) {
+  Widget _buildSynced(List<LyricLine> lines, Color accent) {
     return ValueListenableBuilder<Duration>(
       valueListenable: widget.audio.position,
       builder: (_, pos, __) {
@@ -186,7 +329,7 @@ class _LyricsSheetState extends State<LyricsSheet> {
         }
         if (active != _lastActiveIdx && active >= 0 && _scroll.hasClients) {
           _lastActiveIdx = active;
-          final target = (active * 64.0 - 160.0).clamp(0.0, _scroll.position.maxScrollExtent);
+          final target = (active * 68.0 - 160.0).clamp(0.0, _scroll.position.maxScrollExtent);
           _scroll.animateTo(
             target,
             duration: const Duration(milliseconds: 340),
@@ -197,40 +340,53 @@ class _LyricsSheetState extends State<LyricsSheet> {
         return ListView.builder(
           controller: _scroll,
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 150),
           itemCount: lines.length,
           itemBuilder: (_, i) {
             final line = lines[i];
             final isAct = i == active;
-            final isPast = i < active;
+            final dist = active >= 0 ? (i - active).abs() : 99;
+            final double alpha = isAct
+                ? 1.0
+                : (i < active ? 0.18 : (dist == 1 ? 0.56 : 0.24));
             final trText = (_showTranslation && i < _translated.length) ? _translated[i] : '';
             return GestureDetector(
-              onTap: () => widget.audio.seek(line.time),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                widget.audio.seek(line.time);
+              },
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(vertical: 11),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 200),
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
                       style: TextStyle(
-                        color: isAct
-                            ? Colors.white
-                            : (isPast ? Colors.white38 : Colors.white54),
-                        fontSize: isAct ? 23 : 19,
-                        fontWeight: isAct ? FontWeight.w800 : FontWeight.w600,
-                        height: 1.25,
+                        color: Colors.white.withValues(alpha: alpha),
+                        fontSize: isAct ? 25 : 22,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                        height: 1.26,
+                        shadows: isAct
+                            ? [
+                                Shadow(
+                                  color: accent.withValues(alpha: 0.62),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ]
+                            : null,
                       ),
                       child: Text(line.text),
                     ),
                     if (trText.isNotEmpty) ...[
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       Text(
                         trText,
                         style: TextStyle(
-                          color: isAct
-                              ? const Color(0xFFF6BE63)
-                              : const Color(0xFFF6BE63).withValues(alpha: 0.45),
+                          color: Colors.white.withValues(alpha: isAct ? 0.68 : 0.28),
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
@@ -246,27 +402,35 @@ class _LyricsSheetState extends State<LyricsSheet> {
     );
   }
 
-  Widget _buildPlain(String plain) {
+  Widget _buildPlain(String plain, Color accent) {
     final lines = plain.split('\n').where((e) => e.trim().isNotEmpty).toList();
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 80),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 130),
       itemCount: lines.length,
       itemBuilder: (_, i) {
         final trText = (_showTranslation && i < _translated.length) ? _translated[i] : '';
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 7),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 lines[i],
-                style: const TextStyle(color: Colors.white, fontSize: 17, height: 1.35),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  height: 1.35,
+                ),
               ),
               if (trText.isNotEmpty)
                 Text(
                   trText,
-                  style: const TextStyle(color: Color(0xFFF6BE63), fontSize: 13.5),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.62),
+                    fontSize: 13.5,
+                  ),
                 ),
             ],
           ),

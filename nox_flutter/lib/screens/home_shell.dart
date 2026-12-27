@@ -9,6 +9,7 @@ import '../widgets/mini_player.dart';
 import 'full_player_sheet.dart';
 import 'library_screen.dart';
 import 'search_screen.dart';
+import 'settings_sheet.dart';
 import 'wave_screen.dart';
 
 class HomeShell extends StatefulWidget {
@@ -40,7 +41,7 @@ class _HomeShellState extends State<HomeShell> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => SizedBox(
-        height: MediaQuery.of(context).size.height * 0.94,
+        height: MediaQuery.of(context).size.height,
         child: FullPlayerSheet(
           audio: widget.audio,
           api: widget.api,
@@ -52,30 +53,72 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
+  void _openSettings() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => SettingsSheet(
+        api: widget.api,
+        audio: widget.audio,
+        storage: widget.storage,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF050508),
+      backgroundColor: const Color(0xFF000000),
       body: Stack(
         children: [
-          // Фирменное мягкое свечение фона от цвета обложки (#bg)
+          // Фирменное двойное фоновое свечение (#bg) на чистом #000000
           Positioned.fill(
-            child: ValueListenableBuilder<Color>(
-              valueListenable: widget.audio.accentColor,
-              builder: (_, accent, __) => AnimatedContainer(
-                duration: const Duration(milliseconds: 600),
-                curve: Curves.easeOutCubic,
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(0, -0.45),
-                    radius: 0.95,
-                    colors: [
-                      accent.withValues(alpha: _tab == 0 ? 0.34 : 0.20),
-                      const Color(0xFF050508),
+            child: AnimatedBuilder(
+              animation: widget.storage,
+              builder: (_, __) {
+                if (widget.storage.oledMode) {
+                  return const ColoredBox(color: Color(0xFF000000));
+                }
+                return ValueListenableBuilder<Color>(
+                  valueListenable: widget.audio.accentColor,
+                  builder: (_, accent, __) => Stack(
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 650),
+                        curve: Curves.easeOutCubic,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF000000),
+                          gradient: RadialGradient(
+                            center: const Alignment(0.0, -0.42),
+                            radius: 0.92,
+                            colors: [
+                              accent.withValues(alpha: _tab == 0 ? 0.36 : 0.24),
+                              accent.withValues(alpha: _tab == 0 ? 0.12 : 0.06),
+                              const Color(0xFF000000),
+                            ],
+                            stops: const [0.0, 0.44, 0.85],
+                          ),
+                        ),
+                      ),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 700),
+                        curve: Curves.easeOutCubic,
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: const Alignment(0.75, 0.55),
+                            radius: 0.85,
+                            colors: [
+                              accent.withValues(alpha: _tab == 0 ? 0.16 : 0.09),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
 
@@ -86,16 +129,20 @@ class _HomeShellState extends State<HomeShell> {
                 api: widget.api,
                 audio: widget.audio,
                 storage: widget.storage,
-                onGoSearch: () => setState(() => _tab = 1),
-                onGoLibrary: () => setState(() => _tab = 2),
+                onOpenSettings: _openSettings,
                 onOpenFullPlayer: _openFullPlayer,
               ),
-              SearchScreen(api: widget.api, audio: widget.audio, storage: widget.storage),
+              SearchScreen(
+                api: widget.api,
+                audio: widget.audio,
+                storage: widget.storage,
+              ),
               LibraryScreen(
                 api: widget.api,
                 audio: widget.audio,
                 storage: widget.storage,
                 offline: widget.offline,
+                onOpenSettings: _openSettings,
               ),
             ],
           ),
@@ -107,31 +154,53 @@ class _HomeShellState extends State<HomeShell> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Мини-плеер скрыт на вкладке «Волна» (как в нашем index.html!)
+                // Мини-плеер скрыт на вкладке «Волна» (как в index.html!)
                 if (_tab != 0)
                   MiniPlayer(
                     audio: widget.audio,
                     api: widget.api,
                     onOpenFull: _openFullPlayer,
                   ),
-                // Чистая минималистичная нижняя навигация #050508 как в index.html
+                // Чистая чёрная нижняя панель Pure Obsidian (#nav)
                 Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFA050508),
+                    color: const Color(0xEB000000),
                     border: Border(
-                      top: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+                      top: BorderSide(color: Colors.white.withValues(alpha: 0.075)),
                     ),
                   ),
                   child: SafeArea(
                     top: false,
                     child: SizedBox(
-                      height: 60,
+                      height: 56,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _navItem(0, Icons.graphic_eq_rounded, 'Волна'),
-                          _navItem(1, Icons.search_rounded, 'Поиск'),
-                          _navItem(2, Icons.library_music_rounded, 'Коллекция'),
+                          _navItem(
+                            0,
+                            _PulseWaveIcon(
+                              color: _tab == 0 ? Colors.white : Colors.white.withValues(alpha: 0.40),
+                            ),
+                            'Волна',
+                          ),
+                          _navItem(
+                            1,
+                            Icon(
+                              Icons.search_rounded,
+                              color: _tab == 1 ? Colors.white : Colors.white.withValues(alpha: 0.40),
+                              size: 22,
+                            ),
+                            'Поиск',
+                          ),
+                          _navItem(
+                            2,
+                            Icon(
+                              Icons.library_music_outlined,
+                              color: _tab == 2 ? Colors.white : Colors.white.withValues(alpha: 0.40),
+                              size: 21,
+                            ),
+                            'Коллекция',
+                          ),
                         ],
                       ),
                     ),
@@ -145,7 +214,7 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  Widget _navItem(int idx, IconData icon, String label) {
+  Widget _navItem(int idx, Widget icon, String label) {
     final active = _tab == idx;
     return Expanded(
       child: InkWell(
@@ -158,14 +227,14 @@ class _HomeShellState extends State<HomeShell> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: active ? Colors.white : Colors.white38, size: 23),
+              icon,
               const SizedBox(height: 3),
               Text(
                 label,
                 style: TextStyle(
-                  color: active ? Colors.white : Colors.white38,
-                  fontSize: 11,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  color: active ? Colors.white : Colors.white.withValues(alpha: 0.40),
+                  fontSize: 10.5,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),
             ],
@@ -174,4 +243,46 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
   }
+}
+
+/// Фирменная иконка пульса «Волна» (1-в-1 из index.html)
+class _PulseWaveIcon extends StatelessWidget {
+  final Color color;
+  const _PulseWaveIcon({required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(22, 22),
+      painter: _PulseWavePainter(color),
+    );
+  }
+}
+
+class _PulseWavePainter extends CustomPainter {
+  final Color color;
+  _PulseWavePainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+
+    final path = Path()
+      ..moveTo(size.width * 0.12, size.height * 0.50)
+      ..lineTo(size.width * 0.30, size.height * 0.50)
+      ..lineTo(size.width * 0.42, size.height * 0.24)
+      ..lineTo(size.width * 0.58, size.height * 0.76)
+      ..lineTo(size.width * 0.70, size.height * 0.50)
+      ..lineTo(size.width * 0.88, size.height * 0.50);
+
+    canvas.drawPath(path, p);
+  }
+
+  @override
+  bool shouldRepaint(_PulseWavePainter old) => old.color != color;
 }
