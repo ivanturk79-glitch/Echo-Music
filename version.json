@@ -1,8 +1,8 @@
 {
-  "version": "7.3.2",
-  "build": 732,
+  "version": "7.3.3",
+  "build": 733,
   "minNative": 530,
-  "notes": "Быстрая работа без VPN на iPhone, Android и в Telegram (убраны 6с таймауты SoundCloud/Hitmotop, прогрев i+1/i+2/i-1), устранено мерцание экрана при переключении треков в плеере на Android",
+  "notes": "Полностью убрано мерцание и дёргание при переключении треков (удалён 82-кадровый rAF-шторм :root --cov-rgb, исправлен порядок свайпа), 100% загрузка обложек без VPN (проактивный /api/img + ciadpi + автофоллбэк на iTunes)",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "c019da33beecae0cf07de6497be259dea949deb248eeb1d414cda21761a654df"
+  "sha256": "7e828030333d4aaddb3e444e6daeaf14e665f49096668cb8ac091a93ab06c45f"
 }

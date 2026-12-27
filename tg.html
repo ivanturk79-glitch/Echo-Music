@@ -53,6 +53,7 @@ svg.f{fill:currentColor;stroke:none}
 .cov{position:relative;display:grid;place-items:center;font-family:Unbounded,sans-serif;font-weight:700;color:#ffffff;background:linear-gradient(145deg,#1f1f26,#09090d);border:1px solid rgba(255,255,255,.16);border-radius:14px;flex:none;text-shadow:0 2px 12px #0009;background-size:cover;background-position:center;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.35)}
 @keyframes covIn{from{opacity:0}to{opacity:1}}
 .cov .cov-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;animation:covIn .24s ease-out}
+#pcov .cov-img,#fcov .cov-img,.cov-side .cov-img,.fcov-side .cov-img{animation:none}
 .row{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:8px 8px;border-radius:16px;transition:background .22s ease,transform .14s ease}
 .row .cov{width:52px;height:52px;font-size:18px;border-radius:13px}
 .row .m{flex:1;min-width:0}
@@ -1342,10 +1343,20 @@ function _getBestCoverRaw(t){
  const fb=[c1,c2,c3].find(x=>x&&!_isBadSiteCover(x));
  return fb||'';
 }
+function _coverLoadUrl(u,small=false){
+ const url=_thumbUrl(u,small);
+ if(!url)return '';
+ const imgBase=(!USE_NAT_AV()&&_isTunaHost(NOX_API))?NOX_CLOUDPUB_URL:NOX_API;
+ const needProxy=_failedImgOrigs.has(u)||_failedImgOrigs.has(url)||/(?:sndcdn\.com|googleusercontent\.com|ggpht\.com)/i.test(url);
+ if(needProxy&&isAllowedNoxUrl(imgBase)&&!url.includes('/api/img')){
+  return imgBase+'/api/img?u='+encodeURIComponent(url);
+ }
+ return url;
+}
 const cover=(t,id,cls='',idx=-1)=>{
  const rawFull=_getBestCoverRaw(t);
  const isHero=id==='fcov'||id==='pcov';
- const image=_noCovers?'':_thumbUrl(rawFull,!id||id==='mcov');
+ const image=_noCovers?'':_coverLoadUrl(rawFull,!id||id==='mcov');
  const c0=safeColor(t.c&&t.c[0],'#1f1f26'),c1=safeColor(t.c&&t.c[1],'#09090d');
  const init=esc((t.n||'?')[0]);
  return `<div class="cov ${cls} ${image?'has-cover':''}" ${id?`id="${esc(id)}"`:''} ${idx>=0?`data-track-cover="${idx}"`:''} data-init="${init}" style="--a:${c0};--b:${c1}">${init}${image?`<img class="cov-img" ${isHero?'fetchpriority="high"':'loading="lazy"'} decoding="async" referrerpolicy="no-referrer" src="${esc(image)}" data-orig="${esc(rawFull)}" alt="">`:''}</div>`;
@@ -1360,7 +1371,7 @@ function applyCover(el,t){
  const isHero=el.id==='fcov'||el.id==='pcov';
  const small=!['fcov','fcovPrev','fcovNext','pcov','pcovPrev','pcovNext','tvCov'].includes(el.id);
  const raw=_noCovers?'':_getBestCoverRaw(t);
- const url=_thumbUrl(raw,small);
+ const url=_coverLoadUrl(raw,small);
  let img=el.querySelector('img.cov-img');
  if(url){
   if(img&&img.dataset.orig===raw&&el.classList.contains('has-cover'))return;
@@ -1369,7 +1380,9 @@ function applyCover(el,t){
    if(isHero){try{img.fetchPriority='high'}catch(e){}}else img.loading='lazy';
    el.textContent=init;el.appendChild(img);
   }
-  img.dataset.orig=raw;delete img.dataset.proxied;img.src=url;
+  img.dataset.orig=raw;
+  if(url.includes('/api/img'))img.dataset.proxied='1';else delete img.dataset.proxied;
+  img.src=url;
   el.classList.add('has-cover');
  }else{
   if(img)img.remove();
@@ -1394,10 +1407,11 @@ document.addEventListener('error',e=>{
  const img=e.target;
  if(!img||img.tagName!=='IMG')return;
  const orig=img.dataset.orig||img.getAttribute('src')||'';
- if(!img.dataset.proxied&&orig.startsWith('https://')&&!orig.includes('/api/img')&&isAllowedNoxUrl(NOX_API)){
+ const imgBase=(!USE_NAT_AV()&&_isTunaHost(NOX_API))?NOX_CLOUDPUB_URL:NOX_API;
+ if(!img.dataset.proxied&&orig.startsWith('https://')&&!orig.includes('/api/img')&&isAllowedNoxUrl(imgBase)){
   _failedImgOrigs.add(orig);
   img.dataset.proxied='1';
-  img.src=NOX_API+'/api/img?u='+encodeURIComponent(orig);
+  img.src=imgBase+'/api/img?u='+encodeURIComponent(orig);
   return;
  }
  const box=img.closest('.cov');
@@ -1405,6 +1419,18 @@ document.addEventListener('error',e=>{
  if(box){
   box.classList.remove('has-cover');
   if(!box.textContent.trim())box.textContent=box.dataset.init||'♪';
+  // Автофоллбэк на iTunes/Deezer, если и прямой URL, и /api/img не загрузились без VPN!
+  let tr=null;
+  if(box.dataset.trackCover!==undefined)tr=T[+box.dataset.trackCover];
+  else if(['fcov','mcov','pcov','tvCov'].includes(box.id)&&S.cur>=0)tr=T[S.cur];
+  if(tr&&!tr._covFallbackTried){
+   tr._covFallbackTried=true;
+   const sk=_sKey(tr);
+   if(sk){_coverMisses.delete(sk);delete coverCache[sk]}
+   if(tr.file)delete coverCache[tr.file];
+   tr.cover='';
+   findCover(tr).catch(()=>{});
+  }
  }
 },true);
 function _paintTrackCover(t){
@@ -1768,29 +1794,11 @@ function _applyAccentRgb(r,g,b,instant=false){
   b=Math.min(255,Math.round(b*boost+28));
  }
  _covTgtRgb=[r,g,b];
- if(instant||document.hidden){
-  if(_covAnimRaf){cancelAnimationFrame(_covAnimRaf);_covAnimRaf=0}
-  _covCurRgb=[r,g,b];
-  _setCssAccent(r,g,b);
-  return;
- }
+ // Применяем цвет акцента 1 раз вместо 82-кадрового rAF-цикла по :root --cov-rgb (убирает мерцание/дёргание в Android WebView!)
+ if(_covAnimRaf){cancelAnimationFrame(_covAnimRaf);_covAnimRaf=0}
  if(Math.abs(_covCurRgb[0]-r)<2&&Math.abs(_covCurRgb[1]-g)<2&&Math.abs(_covCurRgb[2]-b)<2)return;
- _covFromRgb=_covCurRgb.slice();
- _covAnimStart=performance.now();
- if(_covAnimRaf)cancelAnimationFrame(_covAnimRaf);
- const DUR=680;
- const tick=now=>{
-  const p=Math.min(1,(now-_covAnimStart)/DUR);
-  const e=1-Math.pow(1-p,3);
-  const cr=_covFromRgb[0]+(_covTgtRgb[0]-_covFromRgb[0])*e;
-  const cg=_covFromRgb[1]+(_covTgtRgb[1]-_covFromRgb[1])*e;
-  const cb=_covFromRgb[2]+(_covTgtRgb[2]-_covFromRgb[2])*e;
-  _covCurRgb=[cr,cg,cb];
-  _setCssAccent(cr,cg,cb);
-  if(p<1)_covAnimRaf=requestAnimationFrame(tick);
-  else _covAnimRaf=0;
- };
- _covAnimRaf=requestAnimationFrame(tick);
+ _covCurRgb=[r,g,b];
+ _setCssAccent(r,g,b);
 }
 function _extractPaletteForUrl(cov,onDone){
  if(!cov)return;
@@ -6838,11 +6846,11 @@ if($('deskVol')){
      }
      haptic('light');
      setTimeout(()=>{
+      step(dir);
       track.style.transition='none';
       track.style.transform='translate3d(0,0,0)';
       if(pPrev){pPrev.style.transition='none';pPrev.style.opacity='0';pPrev.style.transform='scale(.88)'}
       if(pNext){pNext.style.transition='none';pNext.style.opacity='0';pNext.style.transform='scale(.88)'}
-      step(dir);
       requestAnimationFrame(()=>{resetTrack();busy=false});
      },270);
     }else{
@@ -8244,7 +8252,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.3.2',APP_BUILD=732,NATIVE_BUILD=550;
+const APP_VERSION='7.3.3',APP_BUILD=733,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
