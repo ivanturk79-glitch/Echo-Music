@@ -29,6 +29,7 @@ jobs:
         working-directory: nox_flutter
         run: |
           flutter create --platforms=android --org com.nox.flutter --project-name nox_music .
+          rm -f test/widget_test.dart
           python3 - <<'PY'
           import os, re
 
