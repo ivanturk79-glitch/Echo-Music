@@ -154,41 +154,54 @@ class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       return;
     }
 
-    try {
-      final source = AudioSource.uri(
-        Uri.parse(url),
-        headers: api.streamHeaders,
-        tag: _toMediaItem(tr),
-      );
-      await _player.setAudioSource(source);
-      if (seq != _playSeq) return;
-      unawaited(_player.play());
-      unawaited(storage.addHistory(tr));
-      _prewarmNeighbors(index);
-    } catch (_) {
-      if (seq != _playSeq) return;
-      // Фоллбэк: пробуем перерезолвить трек на другой источник
-      final fallback = await api.resolveTrack(tr, prefer: tr.mp3Url.isNotEmpty ? 'yt' : 'mp3');
-      if (seq != _playSeq) return;
-      if (fallback != null) {
-        final fbUrl = api.buildStreamUrl(fallback);
-        if (fbUrl.isNotEmpty) {
-          try {
-            _tracks[index] = fallback;
-            currentTrack.value = fallback;
-            await _player.setAudioSource(AudioSource.uri(
-              Uri.parse(fbUrl),
-              headers: api.streamHeaders,
-              tag: _toMediaItem(fallback),
-            ));
-            if (seq != _playSeq) return;
-            unawaited(_player.play());
-            unawaited(storage.addHistory(fallback));
-            _prewarmNeighbors(index);
-            return;
-          } catch (_) {}
-        }
+    Future<bool> tryPlayUrl(String targetUrl, Track trackForTag) async {
+      try {
+        final source = AudioSource.uri(
+          Uri.parse(targetUrl),
+          headers: api.streamHeaders,
+          tag: _toMediaItem(trackForTag),
+        );
+        await _player.setAudioSource(source);
+        if (seq != _playSeq) return true;
+        unawaited(_player.play().catchError((_) {}));
+        unawaited(storage.addHistory(trackForTag));
+        _prewarmNeighbors(index);
+        return true;
+      } catch (_) {
+        return false;
       }
+    }
+
+    // 1. Основная попытка воспроизведения
+    if (await tryPlayUrl(url, tr)) return;
+    if (seq != _playSeq) return;
+
+    // 2. Для SoundCloud HLS: ExoPlayer требует расширение .m3u8 в пути URL!
+    if (url.contains('src=sc') && url.contains('/api/stream?')) {
+      final hlsUrl = url.replaceFirst('/api/stream?', '/api/stream.m3u8?');
+      if (await tryPlayUrl(hlsUrl, tr)) return;
+      if (seq != _playSeq) return;
+    }
+
+    // 3. Для холодного YouTube (src=yt): если первый запрос упёрся в 8с таймаут ExoPlayer,
+    // к моменту повтора сервер уже закончил yt-dlp и отдаёт поток мгновенно!
+    if (url.contains('src=yt')) {
+      if (await tryPlayUrl(url, tr)) return;
+      if (seq != _playSeq) return;
+    }
+
+    // 4. Фоллбэк: пробуем перерезолвить трек на альтернативный источник (MP3 <-> YT)
+    final fallback = await api.resolveTrack(tr, prefer: tr.mp3Url.isNotEmpty ? 'yt' : 'mp3');
+    if (seq != _playSeq) return;
+    if (fallback != null) {
+      final fbUrl = api.buildStreamUrl(fallback);
+      if (fbUrl.isNotEmpty) {
+        _tracks[index] = fallback;
+        currentTrack.value = fallback;
+        if (await tryPlayUrl(fbUrl, fallback)) return;
+      }
+    }
+    if (seq == _playSeq) {
       isBuffering.value = false;
     }
   }
