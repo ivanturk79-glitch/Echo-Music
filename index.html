@@ -788,6 +788,17 @@ body.pl #bg{visibility:hidden}
  #mini #mcov:hover::after{opacity:1}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* === Nox v7.5.1: Android 120 FPS Turbo GPU Profile (iPhone Metal glass untouched) === */
+html.is-android #nav,html.is-android #mini,html.is-android .sheet .pn,html.is-android #hdr,html.is-android #searchBar,html.is-android #lyrCtl,html.is-android .pill,html.is-android #noxIsland,html.is-android #toast,html.is-android #otaBanner{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.is-android #nav,html.is-android #mini{background:rgba(14,14,20,.96)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 8px 24px rgba(0,0,0,.55)!important}
+html.is-android #bg{filter:none!important;transition:opacity .35s ease!important}
+html.is-android #bg::before,html.is-android #bg::after{animation:none!important;will-change:auto!important}
+html.is-android body:not(.playing):not(.loading-track) #bg{opacity:.35!important}
+html.is-android body.playing #bg{opacity:.92!important}
+html.is-android body.sheet-open #app{transform:none!important;opacity:1!important;will-change:auto!important;border-radius:0!important}
+html.is-android .cov-side,html.is-android .fcov-side,html.is-android #fcovTrack{will-change:auto!important}
+html.is-android .ib svg,html.is-android .nav-b svg,html.is-android #fplay svg{filter:none!important}
+html.is-android .row{contain:layout style paint}
 </style></head>
 <body data-s="flow">
 <div id="noxSplash" aria-hidden="true"><div class="sp-mark"><i></i><i></i><i></i></div><div class="sp-title">NOX</div></div>
@@ -932,6 +943,7 @@ body.pl #bg{visibility:hidden}
 <div id="toast" role="status"></div>
 
 <script>
+if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add('is-android');
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
 function safeUrl(u){
@@ -8103,7 +8115,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.5.0',APP_BUILD=750,NATIVE_BUILD=550;
+const APP_VERSION='7.5.1',APP_BUILD=751,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');

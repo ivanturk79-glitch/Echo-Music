@@ -1,8 +1,8 @@
 {
-  "version": "7.5.0",
-  "build": 750,
+  "version": "7.5.1",
+  "build": 751,
   "minNative": 530,
-  "notes": "Instant Play: быстрый приоритет строгого студийного MP3 320 kbps (~0.7с вместо 10с yt-dlp), разгрузка CPU Android от фоновых deno, предбуфер _preAudio на Android и упреждающий резолв по pointerdown на ⏮/⏭",
+  "notes": "120 FPS Turbo GPU-профиль для Android (убраны Skia backdrop-filter readbacks, дрейф #bg и двойная текстура #app при открытии плеера; iPhone Metal без изменений) + быстрый 0.4с MP3 320 kbps для ~95% треков в поиске и волне",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "efbb2c7385a4082f31b28c33d6c6f9fd52b26c3f1eb2a670f36a02f9bafbb122"
+  "sha256": "4fab72bdb395e0357f4da33338f946571e031b285c469a2634a5c3ccc59cb648"
 }
