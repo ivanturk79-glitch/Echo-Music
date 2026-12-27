@@ -254,13 +254,13 @@ body.loading-track #pplay,body.loading-track #fplay,body.loading-track #mplay{an
 .step{display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--mu);font-size:15px}
 .step i{font-style:normal;width:28px;height:28px;border-radius:50%;border:1px solid var(--ln);display:grid;place-items:center;flex:none;font-size:13px}
 .wide{width:100%;height:56px;border-radius:20px;background:var(--tx);color:#000;font-weight:600;margin-top:14px}
-#pl .pn{height:100%;max-height:100%;border-radius:0;border:0;background:radial-gradient(ellipse 95% 58% at 50% 22%,rgba(var(--cov-rgb,255,255,255),.32) 0%,rgba(12,12,18,.96) 66%),#08080c;backdrop-filter:blur(30px);display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(14px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));overflow:hidden;transition:transform .38s cubic-bezier(.22,1,.36,1),background .8s ease}
+#pl .pn{height:100%;max-height:100%;border-radius:0;border:0;background:radial-gradient(ellipse 95% 58% at 50% 22%,rgba(var(--cov-rgb,255,255,255),.32) 0%,rgba(12,12,18,.97) 66%),#08080c;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(14px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));overflow:hidden;transition:transform .38s cubic-bezier(.22,1,.36,1)}
 #pl .hd{margin:0;flex:none}
 #covStage{position:relative;width:100%;margin:auto 0;display:flex;align-items:center;justify-content:center;touch-action:none;overflow:visible}
 #covTrack{position:relative;width:min(76vw,312px);max-height:37vh;aspect-ratio:1;display:flex;align-items:center;justify-content:center;will-change:transform}
-#pcov{width:100%;height:100%;border-radius:30px;font-size:84px;margin:0;border:1px solid rgba(255,255,255,.22);box-shadow:0 38px 92px -16px rgba(var(--cov-rgb,255,255,255),.48),0 20px 44px rgba(0,0,0,.72);transform:scale(.91);transition:transform .48s cubic-bezier(.22,1,.36,1),box-shadow .6s ease}
-body.playing #pcov{transform:scale(1);box-shadow:0 42px 104px -12px rgba(var(--cov-rgb,255,255,255),.62),0 24px 48px rgba(0,0,0,.75)}
-.cov-side{position:absolute;top:0;width:100%;height:100%;border-radius:30px;font-size:84px;border:1px solid rgba(255,255,255,.2);box-shadow:0 24px 60px rgba(0,0,0,.65);opacity:0;transform:scale(.88);pointer-events:none;will-change:transform,opacity}
+#pcov{width:100%;height:100%;border-radius:30px;font-size:84px;margin:0;border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 48px -12px rgba(var(--cov-rgb,255,255,255),.42),0 16px 32px rgba(0,0,0,.68);transform:scale(.94);transition:transform .36s cubic-bezier(.22,1,.36,1)}
+body.playing #pcov{transform:scale(1);box-shadow:0 28px 56px -10px rgba(var(--cov-rgb,255,255,255),.54),0 18px 36px rgba(0,0,0,.72)}
+.cov-side{position:absolute;top:0;width:100%;height:100%;border-radius:30px;font-size:84px;border:1px solid rgba(255,255,255,.2);box-shadow:0 16px 36px rgba(0,0,0,.55);opacity:0;transform:scale(.88);pointer-events:none}
 #pcovPrev{right:calc(100% + 26px)}
 #pcovNext{left:calc(100% + 26px)}
 body.vinyl .cov-side{border-radius:50%}
@@ -754,9 +754,10 @@ body.no-covers .cov-img,body.no-covers .art-hero .bg,body.no-covers .art-hero .a
  #pl .pn{max-width:520px!important;margin:auto!important;border-radius:28px!important;max-height:92vh!important;border:1px solid rgba(255,255,255,.10)!important}
 }
 /* === Nox v7.3: Doppo-inspired living monochrome, centered PC rail, expand-cover, volume HUD, custom EQ, Island PiP & offline recovery === */
-#bg{transition:opacity .7s ease,filter .65s ease}
-body:not(.playing) #bg{filter:grayscale(1);opacity:.34}
-body.playing #bg{filter:saturate(1.38);opacity:1}
+#bg{transition:opacity .5s ease}
+body:not(.playing):not(.loading-track) #bg{filter:grayscale(1);opacity:.34}
+body.playing #bg{filter:saturate(1.28);opacity:1}
+body.pl #bg{visibility:hidden}
 #netBar{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-130%);z-index:180;display:flex;align-items:center;gap:10px;padding:8px 12px 8px 14px;border-radius:99px;background:rgba(20,20,26,.95);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.65);font-size:12.5px;color:#fff;transition:transform .32s var(--ease-ios),opacity .26s ease;opacity:0;pointer-events:none;max-width:calc(100vw - 24px)}
 #netBar.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 #netBar .nb-dot{width:8px;height:8px;border-radius:50%;background:#ff6b6b;flex:none}
@@ -2008,13 +2009,19 @@ function prefetchNext(curIdx){
   if(p<0||q.length<2)return;
   const nextIndices=[q[(p+1)%q.length]];
   if(q.length>2)nextIndices.push(q[(p+2)%q.length]);
-  for(const ni of nextIndices){
+  if(q.length>2){
+   const prevIdx=q[(p-1+q.length)%q.length];
+   if(!nextIndices.includes(prevIdx))nextIndices.push(prevIdx);
+  }
+  const serverReady=_noxAlive&&isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil;
+  for(let k=0;k<nextIndices.length;k++){
+   const ni=nextIndices[k];
    const nt=T[ni];
    if(!nt)continue;
    if(!nt.cover&&!coverCache[nt.file])findCover(nt).catch(()=>{});
-   if(IS_NATIVE&&(nt.sc_trans_url||(nt.url&&nt.url.startsWith('sc-direct:')))){
+   if(IS_NATIVE&&!serverReady&&(nt.sc_trans_url||(nt.url&&nt.url.startsWith('sc-direct:')))){
     await scDirectResolve(nt).catch(()=>{});
-   }else if(IS_NATIVE&&(nt.mp3_url||(nt.url&&nt.url.startsWith('mp3-direct:')))){
+   }else if(IS_NATIVE&&!serverReady&&(nt.mp3_url||(nt.url&&nt.url.startsWith('mp3-direct:')))){
     await mp3DirectResolve(nt).catch(()=>{});
    }else if(!nt.full){
     await resolveFullStream(nt).catch(()=>{});
@@ -2030,8 +2037,9 @@ function prefetchNext(curIdx){
      }
     }
    }
+   if(k<nextIndices.length-1)await new Promise(r=>setTimeout(r,300));
   }
- },500);
+ },250);
 }
 let _playSeq=0,_flowFailStreak=0;
 async function go(i,autoplay=true,resOpts={}){
@@ -2042,10 +2050,11 @@ async function go(i,autoplay=true,resOpts={}){
  // Мгновенно останавливаем прошлый трек (но в фоне на iOS не ставим на паузу до готовности нового src, чтобы iOS не усыпил WebView!)
  const isBg=!!document.hidden;
  _stopWebFade();_cfLock=-1;_cfPrewarm=-1;_histRecordedCur=-1;
- if(!isBg)pPause();
+ // Выставляем loading/play ДО pPause(), чтобы событие pause не мигало body.playing и обложкой #pcov!
  S.loading=true;
  S.play=!!autoplay;
  S.cur=i;S.t=0;_retryGuard=-1;
+ if(!isBg)pPause();
  upd();
  // Параллельно подтягиваем чистую квадратную обложку ДО старта нативного плеера, чтобы экран блокировки сразу получил её!
  const covProm=(_isWeakCover(_getBestCoverRaw(T[i])))?findCover(T[i]).catch(()=>null):null;
@@ -2068,10 +2077,18 @@ async function go(i,autoplay=true,resOpts={}){
  }
  let directFailed=false;
  // 2a. Если у трека закреплён стабильный vid / mp3_url / sc_url — восстанавливаем ИМЕННО этот источник (не подменяем на другую версию!)
+ const _srvOk=_noxAlive&&isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil;
  if(!forceResolve){
   if(T[i].vid&&(T[i].src==='YTMusic'||!T[i].url||_VOLATILE_CDN_RE.test(T[i].url))&&isAllowedNoxUrl(NOX_API)){
    T[i].src='YTMusic';
    T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=yt&id='+encodeURIComponent(T[i].vid));
+   T[i].full=true;
+  }else if(_srvOk&&T[i].sc_url&&(T[i].src==='SoundCloud'||!T[i].url||T[i].url.startsWith('sc-direct:')||_VOLATILE_CDN_RE.test(T[i].url))){
+   // Без VPN в РФ SoundCloud напрямую заблокирован — при живом сервере сразу идём через CloudPub + ciadpi!
+   T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=sc&url='+encodeURIComponent(T[i].sc_url)+'&proxy=1');
+   T[i].full=true;
+  }else if(_srvOk&&T[i].mp3_url&&(T[i].src==='MP3'||!T[i].url||T[i].url.startsWith('mp3-direct:')||_VOLATILE_CDN_RE.test(T[i].url))){
+   T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=mp3&url='+encodeURIComponent(T[i].mp3_url));
    T[i].full=true;
   }else if(IS_NATIVE&&((T[i].src==='SoundCloud'&&T[i].sc_trans_url)||(T[i].url&&T[i].url.startsWith('sc-direct:')))){
    const scRes=await scDirectResolve(T[i]).catch(()=>null);
@@ -4083,7 +4100,7 @@ async function fetchInvidiousTracks(q,limit=15,signal){
  return out;
 }
 async function fetchInvidiousStream(tr){
- if(Date.now()<_invDeadUntil)return null;
+ if((_noxAlive&&isAllowedNoxUrl(NOX_API))||Date.now()<_invDeadUntil)return null;
  const aMain=tr.a.split(/[,&]|feat/i)[0].trim();
  const tClean=cleanTitle(tr.n);
  const nt=norm(tClean),ntLat=norm(ru2lat(tClean)),na=norm(aMain),naLat=norm(ru2lat(aMain));
@@ -4200,10 +4217,12 @@ async function resolveFullStream(tr,opts={}){
    if(await applyMatch(ovCand))return tr;
   }
  }
- // Запускаем прямой MP3 (Hitmotop 320 kbps), SoundCloud и Android-сервер (/api/resolve_track) в гонке Race-with-Trust!
+ // Универсальный быстрый режим без VPN (iPhone + Android + TG): при живом российском сервере CloudPub
+ // не тратим 3-6с на прямые таймауты заблокированного SoundCloud и 403 Hitmotop!
+ const useServerFirst=_noxAlive&&isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil;
  const tryQueries=[...new Set([qArt,q1].filter(Boolean))];
  let mpDone=false,mMp=null;
- const mpProm=(IS_NATIVE&&preferMode!=='yt'
+ const mpProm=(IS_NATIVE&&!useServerFirst&&preferMode!=='yt'
   ? mp3DirectSearch(qArt||q1,14).catch(()=>[])
   : Promise.resolve([])
  ).then(hits=>{
@@ -4212,7 +4231,7 @@ async function resolveFullStream(tr,opts={}){
   return {kind:'mp3',mMp};
  });
  let scDone=false,scHitsList=[],mSc=null,scTrusted=false;
- const scProm=(IS_NATIVE&&!forceYt
+ const scProm=(IS_NATIVE&&!useServerFirst&&!forceYt
   ? Promise.all(tryQueries.slice(0,2).map(qTry=>scDirectSearch(qTry,25).catch(()=>[]))).then(b=>b.flat())
   : Promise.resolve([])
  ).then(hits=>{
@@ -4223,7 +4242,7 @@ async function resolveFullStream(tr,opts={}){
   return {kind:'sc',mSc,scTrusted};
  });
  let dbDone=false,dbHit=null;
- const resParams={artist:aMain,title:tr.n||tClean,dur:String(tr.studioD||tr.d||0)};
+ const resParams={artist:aMain,title:tr.n||tClean,dur:String(tr.studioD||tr.d||0),sc_proxy:'1'};
  if(preferMode)resParams.prefer=preferMode;
  if(skipCache)resParams.skip_cache='1';
  if(_noxSess&&_noxSess.token)resParams.tok=_noxSess.token;
@@ -4232,6 +4251,10 @@ async function resolveFullStream(tr,opts={}){
      .then(r=>r&&r.ok?r.json():null).then(d=>(d&&d.ok&&d.track)?{...d.track,url:fixNoxUrl(d.track.url),full:true}:null).catch(()=>null)
   : Promise.resolve(null)
  ).then(hit=>{dbDone=true;dbHit=hit;return {kind:'db',hit};});
+ if(useServerFirst){
+  await dbProm;
+  if(dbHit&&await applyMatch(dbHit))return tr;
+ }
  if(preferMode==='mp3'){
   await mpProm;
   if(mMp&&await applyMatch(mMp))return tr;
@@ -8062,7 +8085,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.3.1',APP_BUILD=731,NATIVE_BUILD=550;
+const APP_VERSION='7.3.2',APP_BUILD=732,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
