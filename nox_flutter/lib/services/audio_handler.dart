@@ -10,7 +10,16 @@ import 'storage_service.dart';
 class NoxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   final NoxApi api;
   final StorageService storage;
-  final AudioPlayer _player = AudioPlayer();
+  final AudioPlayer _player = AudioPlayer(
+    audioLoadConfiguration: const AudioLoadConfiguration(
+      androidLoadControl: AndroidLoadControl(
+        minBufferDuration: Duration(seconds: 12),
+        maxBufferDuration: Duration(seconds: 35),
+        bufferForPlaybackDuration: Duration(milliseconds: 450),
+        bufferForPlaybackAfterRebufferDuration: Duration(milliseconds: 1000),
+      ),
+    ),
+  );
 
   List<Track> _tracks = [];
   int _currentIndex = -1;

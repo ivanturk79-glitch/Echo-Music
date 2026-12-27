@@ -78,6 +78,9 @@ class _SearchScreenState extends State<SearchScreen> {
       _results = list;
       _loading = false;
     });
+    for (final tr in list.take(2)) {
+      unawaited(widget.api.preresolve(tr));
+    }
   }
 
   @override
