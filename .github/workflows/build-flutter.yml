@@ -68,9 +68,10 @@ jobs:
                       </intent-filter>
                   </receiver>
           """
-          if "com.ryanheise.audioservice.AudioService" not in m:
+          if '<service\n                      android:name="com.ryanheise.audioservice.AudioService"' not in m and 'android:name="com.ryanheise.audioservice.AudioService"' not in m:
               m = m.replace("</application>", service_block + "\n    </application>", 1)
 
+          assert 'android:name="com.ryanheise.audioservice.AudioService"' in m, "AudioService missing in manifest!"
           with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(m)
 

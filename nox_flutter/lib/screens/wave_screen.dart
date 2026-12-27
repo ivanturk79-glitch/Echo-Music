@@ -30,7 +30,22 @@ class _WaveScreenState extends State<WaveScreen> {
   @override
   void initState() {
     super.initState();
-    _loadWave();
+    widget.api.addListener(_onApiChanged);
+    if (widget.api.isConnected) {
+      _loadWave();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.api.removeListener(_onApiChanged);
+    super.dispose();
+  }
+
+  void _onApiChanged() {
+    if (widget.api.isConnected && _tracks.isEmpty) {
+      _loadWave();
+    }
   }
 
   Future<void> _loadWave({bool autoplay = false}) async {
