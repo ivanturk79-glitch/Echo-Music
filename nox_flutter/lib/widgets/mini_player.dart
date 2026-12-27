@@ -1,0 +1,165 @@
+import 'package:flutter/material.dart';
+import '../models/track.dart';
+import '../services/audio_handler.dart';
+import '../services/nox_api.dart';
+import 'track_tile.dart';
+
+class MiniPlayer extends StatelessWidget {
+  final NoxAudioHandler audio;
+  final NoxApi api;
+  final VoidCallback onOpenFull;
+
+  const MiniPlayer({
+    super.key,
+    required this.audio,
+    required this.api,
+    required this.onOpenFull,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Track?>(
+      valueListenable: audio.currentTrack,
+      builder: (context, track, _) {
+        if (track == null) return const SizedBox.shrink();
+
+        return GestureDetector(
+          onTap: onOpenFull,
+          onVerticalDragEnd: (d) {
+            if ((d.primaryVelocity ?? 0) < -180) onOpenFull();
+          },
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xF212121A),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.11)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x88000000),
+                  blurRadius: 22,
+                  offset: Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                NoxCover(
+                  rawUrl: track.cover,
+                  fallbackLetter: track.title,
+                  size: 42,
+                  radius: 10,
+                  api: api,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        track.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        track.artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF9A9AA8),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: audio.skipToPrevious,
+                  icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 22),
+                  constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+                  padding: EdgeInsets.zero,
+                ),
+                const SizedBox(width: 2),
+                _RingPlayButton(audio: audio),
+                const SizedBox(width: 2),
+                IconButton(
+                  onPressed: audio.skipToNext,
+                  icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 22),
+                  constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+                  padding: EdgeInsets.zero,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RingPlayButton extends StatelessWidget {
+  final NoxAudioHandler audio;
+  const _RingPlayButton({required this.audio});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Duration>(
+      valueListenable: audio.position,
+      builder: (_, pos, __) {
+        return ValueListenableBuilder<Duration>(
+          valueListenable: audio.duration,
+          builder: (_, dur, __) {
+            final progress = dur.inMilliseconds > 0
+                ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0)
+                : 0.0;
+            return ValueListenableBuilder<bool>(
+              valueListenable: audio.isBuffering,
+              builder: (_, buffering, __) {
+                return ValueListenableBuilder<bool>(
+                  valueListenable: audio.isPlaying,
+                  builder: (_, playing, __) {
+                    return GestureDetector(
+                      onTap: audio.togglePlayPause,
+                      child: SizedBox(
+                        width: 38,
+                        height: 38,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            SizedBox(
+                              width: 38,
+                              height: 38,
+                              child: CircularProgressIndicator(
+                                value: buffering ? null : progress,
+                                strokeWidth: 2.4,
+                                backgroundColor: Colors.white.withValues(alpha: 0.16),
+                                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFF6BE63)),
+                              ),
+                            ),
+                            Icon(
+                              playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+}
