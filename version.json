@@ -1,8 +1,8 @@
 {
-  "version": "7.3.0",
-  "build": 730,
+  "version": "7.3.1",
+  "build": 731,
   "minNative": 530,
-  "notes": "Кнопки ⏮/⏭ и кольцевой прогресс в мини-плеере, живой монохромный фон на паузе, центрированный сайдбар на ПК, колёсико громкости с % HUD, авто-громкость (компрессор), ручной 5-полосный EQ с ползунками, плавающий мини-островок (PiP) и умный офлайн-баннер",
+  "notes": "Исправлено воспроизведение треков на Android: приоритет CloudPub вместо HTML-заглушки Tuna Free для HTML5 audio, корректный CORS/crossOrigin и проксирование MP3-потоков через сервер",
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/index.html",
-  "sha256": "b7f566451c45196c4f5250b615bb77cdc305d8f594c183a8ff20717e09958fea"
+  "sha256": "6d84e9f2b4735b1ce8040a8ba166ffc479bf63b225c5bf703f4ffae533617539"
 }

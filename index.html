@@ -1008,6 +1008,9 @@ function postNative(payload){
 function haptic(style='light'){postNative({type:'haptic',style})}
 // === Нативный Swift AVPlayer адаптер для iOS Nox.ipa (100% нативный экран блокировки ⏮/⏯/⏭, обложка, фон, HLS и оффлайн) ===
 const USE_NAT_AV=()=>!!(IS_NATIVE&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.noxNative);
+const IS_ANDROID_APP=()=>!!(IS_NATIVE&&!USE_NAT_AV());
+const NOX_CLOUDPUB_URL='https://jointly-endorsing-grison.cloudpub.ru';
+const _isTunaHost=u=>/\.tuna\.(?:free|am)|\.2na\.am/i.test(String(u||''));
 const _nat={paused:true,ended:false,buffering:false,t:0,tTs:0,d:0};
 function pCurTime(){
  if(USE_NAT_AV()){
@@ -1135,6 +1138,14 @@ function pLoad(src,tr,autoplay){
   return;
  }
  try{audio.defaultPlaybackRate=spd;audio.playbackRate=spd;audio.preservesPitch=(pm!=='varispeed')}catch(e){}
+ if(src&&_isTunaHost(src)&&src.includes('/api/stream')){
+  try{const pu=new URL(src);src=NOX_CLOUDPUB_URL+pu.pathname+pu.search}catch(e){}
+ }
+ if(!_eqReady){
+  const isCorsSafe=!src||src.startsWith('blob:')||src.startsWith(NOX_CLOUDPUB_URL)||(isAllowedNoxUrl(NOX_API)&&src.startsWith(NOX_API));
+  if(isCorsSafe)audio.crossOrigin='anonymous';
+  else audio.removeAttribute('crossorigin');
+ }
  audio.muted=false;audio.src=src;audio.load();upd();
  if(autoplay){
   audio.play().catch(e=>{
@@ -3269,7 +3280,7 @@ async function verifyTunnelSignature(d){
  }catch(e){return false}
 }
 const NOX_LAST_API_STORE='nox-last-api-v1';
-let NOX_API=(()=>{try{const s=localStorage.getItem(NOX_LAST_API_STORE);if(s&&isAllowedNoxUrl(s))return s}catch(e){}return 'https://silent-lynx-9669.a.tuna.free'})();
+let NOX_API=(()=>{try{const s=localStorage.getItem(NOX_LAST_API_STORE);if(s&&isAllowedNoxUrl(s)&&(USE_NAT_AV()||!_isTunaHost(s)))return s}catch(e){}return NOX_CLOUDPUB_URL})();
 let _noxDeadUntil=0,_invDeadUntil=0,_noxAlive=false,_noxTunnelLoaded=false,_noxTunnelProm=null;
 const NOX_INSTALL_STORE='nox-install-id-v1',NOX_SESS_STORE='nox-session-v1';
 let _noxSess=safeJsonParse(localStorage.getItem(NOX_SESS_STORE)||'null',null,v=>v&&typeof v.token==='string'&&typeof v.expires_at==='number');
@@ -3314,8 +3325,8 @@ const NOX_TUNNEL_CONFIGS=[
  'https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/tunnel.json',
  './tunnel.json'
 ];
-const NOX_PERMANENT_URL='https://silent-lynx-9669.a.tuna.free';
-const NOX_RACE_URLS=['https://jointly-endorsing-grison.cloudpub.ru','https://silent-lynx-9669.a.tuna.free'];
+const NOX_PERMANENT_URL=NOX_CLOUDPUB_URL;
+const NOX_RACE_URLS=[NOX_CLOUDPUB_URL,'https://silent-lynx-9669.a.tuna.free'];
 async function _raceNoxUrls(urls){
  const cands=[...new Set((urls||[]).filter(isAllowedNoxUrl))];
  if(!cands.length)return '';
@@ -3323,13 +3334,26 @@ async function _raceNoxUrls(urls){
   if(r&&r.ok)return u;
   throw new Error('bad');
  });
- if(typeof Promise.any==='function'){
-  try{return await Promise.any(cands.map(probeOne))}catch(e){return ''}
+ const raceList=async(list)=>{
+  if(!list.length)return '';
+  if(typeof Promise.any==='function'){
+   try{return await Promise.any(list.map(probeOne))}catch(e){return ''}
+  }
+  return await new Promise(res=>{
+   let left=list.length,done=false;
+   list.forEach(u=>probeOne(u).then(ok=>{if(!done){done=true;res(ok)}}).catch(()=>{if(--left===0&&!done)res('')}));
+  });
+ };
+ // На Android WebView и в браузере HTML5 <audio> не может слать заголовок tuna-skip-browser-warning,
+ // поэтому всегда сначала берём CloudPub (без HTML-заглушки), а Tuna — только как последний резерв.
+ if(!USE_NAT_AV()){
+  const nonTuna=cands.filter(u=>!_isTunaHost(u));
+  if(nonTuna.length){
+   const win=await raceList(nonTuna);
+   if(win)return win;
+  }
  }
- return await new Promise(res=>{
-  let left=cands.length,done=false;
-  cands.forEach(u=>probeOne(u).then(ok=>{if(!done){done=true;res(ok)}}).catch(()=>{if(--left===0&&!done)res('')}));
- });
+ return await raceList(cands);
 }
 async function checkNoxHealth(){
  if(!isAllowedNoxUrl(NOX_API)){_noxAlive=false;return false}
@@ -3399,17 +3423,18 @@ const INVIDIOUS_BASE='https://yt.chocolatemoo53.com';
 function fixNoxUrl(u){
  if(!u)return u;
  try{
-  if(u.startsWith('/api/stream')&&isAllowedNoxUrl(NOX_API)){
-   const parsed=new URL(NOX_API+u);
+  const streamBase=(!USE_NAT_AV()&&_isTunaHost(NOX_API))?NOX_CLOUDPUB_URL:NOX_API;
+  if(u.startsWith('/api/stream')&&isAllowedNoxUrl(streamBase)){
+   const parsed=new URL(streamBase+u);
    if(_noxSess&&_noxSess.token&&!parsed.searchParams.get('tok'))parsed.searchParams.set('tok',_noxSess.token);
-   return NOX_API+parsed.pathname+parsed.search;
+   return streamBase+parsed.pathname+parsed.search;
   }
   const isNoxStream=/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am|\.tuna\.free)\/api\/stream/i.test(u);
-  if(isNoxStream&&isAllowedNoxUrl(NOX_API)){
+  if(isNoxStream&&isAllowedNoxUrl(streamBase)){
    const parsed=new URL(u.startsWith('http://')?'https://'+u.slice(7):u);
    if(!isAllowedNoxUrl(parsed.origin))return u;
    if(_noxSess&&_noxSess.token&&!parsed.searchParams.get('tok'))parsed.searchParams.set('tok',_noxSess.token);
-   return NOX_API+parsed.pathname+parsed.search;
+   return streamBase+parsed.pathname+parsed.search;
   }
   if(u.startsWith('http://')&&/(?:trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am|\.tuna\.free)/i.test(u)){
    const cand='https://'+u.slice(7);
@@ -3837,6 +3862,8 @@ async function mp3DirectSearch(q,limit=25){
 }
 async function mp3DirectResolve(tr){
  if(!IS_NATIVE||!tr)return null;
+ // На Android WebView HTML5 <audio> не передаёт Referer для hitmotop, поэтому при живом сервере проксируем MP3 через CloudPub.
+ if(IS_ANDROID_APP()&&_noxAlive&&isAllowedNoxUrl(NOX_API))return null;
  const raw=tr.mp3_url||(tr.url&&tr.url.startsWith('mp3-direct:')?tr.url.slice(11):'');
  if(!raw||!raw.startsWith('https://'))return null;
  const cached=_MP3_DIRECT_CACHE[raw];
@@ -3983,7 +4010,7 @@ async function fetchNoxBackendOnly(q,signal,timeoutMs=7500,srcMode='all'){
  _lastSearchMeta={corrected:'',lyrics:''};
  const params=new URLSearchParams({q});
  if(srcMode&&srcMode!=='all')params.set('src',srcMode);
- if(_isScDirectBlocked())params.set('sc_proxy','1');
+ if(_isScDirectBlocked()||IS_ANDROID_APP())params.set('sc_proxy','1');
  if(_noxSess&&_noxSess.token)params.set('tok',_noxSess.token);
  const reqUrl=NOX_API+'/api/search?'+params.toString();
  const _mapList=list=>Array.isArray(list)?list.filter(t=>t&&t.url&&t.n).map(t=>({...t,url:fixNoxUrl(t.url),file:t.id||('nox:'+t.n),c:pickColor((t.a||'')+t.n),m:'Все',full:true})):[];
@@ -8035,7 +8062,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.3.0',APP_BUILD=730,NATIVE_BUILD=550;
+const APP_VERSION='7.3.1',APP_BUILD=731,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
