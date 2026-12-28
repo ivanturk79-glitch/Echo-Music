@@ -153,6 +153,21 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
         case 'avSync':
           widget.audio.sendSync();
           break;
+        case 'otaApply':
+          final html = (map['html'] ?? '').toString();
+          if (html.length > 10000) {
+            unawaited(() async {
+              final ok = await widget.server.saveOtaHtml(html);
+              if (ok && mounted) {
+                await _ctrl.loadRequest(
+                  Uri.parse('${widget.server.indexUrl}?ota=${DateTime.now().millisecondsSinceEpoch}'),
+                );
+              }
+            }());
+          }
+          break;
+        case 'otaConfirmBoot':
+          break;
         default:
           break;
       }

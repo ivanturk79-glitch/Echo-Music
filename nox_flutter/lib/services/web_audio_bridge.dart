@@ -143,11 +143,14 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     if (url.contains('tuna.free') || url.contains('tuna.am')) {
       headers['X-Tuna-Skip-Browser-Warning'] = 'true';
     }
+    if (url.contains('hitmotop') || url.contains('deliciouspeaches') || url.contains('hitmcdn')) {
+      headers['Referer'] = 'https://rus.hitmotop.com/';
+    }
 
     Future<bool> tryUrl(String target) async {
       try {
         final src = AudioSource.uri(Uri.parse(target), headers: headers);
-        await _player.setAudioSource(src).timeout(const Duration(seconds: 12));
+        await _player.setAudioSource(src).timeout(const Duration(seconds: 18));
         if (seq != _loadSeq) return true;
         if ((rate - 1.0).abs() > 0.01) {
           await _player.setSpeed(rate.clamp(0.5, 2.0));
@@ -162,10 +165,10 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     }
 
     var ok = await tryUrl(url);
-    if (!ok && seq == _loadSeq && url.contains('/api/stream') && url.contains('src=sc') && !url.contains('.m3u8')) {
-      // SoundCloud HLS fallback для ExoPlayer/AVPlayer
-      final hls = url.replaceFirst('/api/stream', '/api/stream.m3u8');
-      ok = await tryUrl(hls);
+    if (!ok && seq == _loadSeq && url.contains('/api/stream?') && !url.contains('.m3u8')) {
+      // Фоллбэк с явным расширением (.m3u8 для SoundCloud, .mp3 для iOS AVPlayer)
+      final ext = url.contains('src=sc') ? '/api/stream.m3u8?' : '/api/stream.mp3?';
+      ok = await tryUrl(url.replaceFirst('/api/stream?', ext));
     }
     if (!ok && seq == _loadSeq && url.contains('/api/stream') && url.contains('src=yt')) {
       // Однократный быстрый повтор на случай холодного старта YouTube
