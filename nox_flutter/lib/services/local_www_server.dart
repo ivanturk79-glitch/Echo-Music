@@ -16,6 +16,7 @@ class LocalWwwServer {
   static const String cloudPubBase = 'https://jointly-endorsing-grison.cloudpub.ru';
   static const String localTermuxBase = 'http://127.0.0.1:8080';
   static const int _maxApiBodyBytes = 5 * 1024 * 1024;
+  static const int _maxOtaBodyBytes = 3 * 1024 * 1024;
   static const String _ua =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 
@@ -25,6 +26,7 @@ class LocalWwwServer {
   File? _otaFile;
   File? _otaPendingFile;
   bool useLocalTermux = false;
+  void Function()? onOtaPendingSaved;
 
   late final HttpClient _http = HttpClient()
     ..connectionTimeout = const Duration(seconds: 8)
@@ -164,6 +166,11 @@ class LocalWwwServer {
       return;
     }
 
+    if (path == '/_nox_ota' && req.method == 'POST') {
+      await _handleOtaUpload(req);
+      return;
+    }
+
     if (path.startsWith('/api/')) {
       await _proxyApi(req);
       return;
@@ -175,6 +182,48 @@ class LocalWwwServer {
     }
 
     await _serveStaticAsset(req);
+  }
+
+  Future<void> _handleOtaUpload(HttpRequest req) async {
+    _setCors(req.response);
+    req.response.headers.set('Content-Type', 'application/json; charset=utf-8');
+    final origin = (req.headers.value('origin') ?? '').trim();
+    if (origin.isNotEmpty && origin != originUrl) {
+      req.response.statusCode = HttpStatus.forbidden;
+      req.response.write('{"ok":false,"error":"forbidden_origin"}');
+      await req.response.close();
+      return;
+    }
+    try {
+      final builder = BytesBuilder(copy: false);
+      var total = 0;
+      await for (final chunk in req) {
+        total += chunk.length;
+        if (total > _maxOtaBodyBytes) {
+          req.response.statusCode = HttpStatus.requestEntityTooLarge;
+          req.response.write('{"ok":false,"error":"ota_too_large"}');
+          await req.response.close();
+          return;
+        }
+        builder.add(chunk);
+      }
+      final html = utf8.decode(builder.takeBytes(), allowMalformed: false);
+      final ok = await savePendingOtaHtml(html);
+      if (!ok) {
+        req.response.statusCode = HttpStatus.badRequest;
+        req.response.write('{"ok":false,"error":"invalid_ota_html"}');
+        await req.response.close();
+        return;
+      }
+      onOtaPendingSaved?.call();
+      req.response.statusCode = HttpStatus.ok;
+      req.response.write('{"ok":true}');
+      await req.response.close();
+    } catch (_) {
+      req.response.statusCode = HttpStatus.internalServerError;
+      req.response.write('{"ok":false,"error":"ota_save_failed"}');
+      await req.response.close();
+    }
   }
 
   void _setCors(HttpResponse res) {
@@ -222,13 +271,15 @@ class LocalWwwServer {
             );
         upReq.followRedirects = true;
         upReq.headers.set('User-Agent', _ua);
+        // Явно задаём accept-encoding, чтобы Dart HttpClient не подставлял gzip скрытно без согласия WebView.
+        final clientAe = (req.headers.value('accept-encoding') ?? '').toLowerCase();
+        upReq.headers.set('accept-encoding', clientAe.contains('gzip') ? 'gzip' : 'identity');
         for (final h in const [
           'content-type',
           'x-nox-session',
           'x-tg-init-data',
           'range',
           'accept',
-          'accept-encoding',
           'if-none-match',
         ]) {
           final val = req.headers.value(h);
@@ -264,7 +315,6 @@ class LocalWwwServer {
       for (final h in const [
         'content-type',
         'content-encoding',
-        'content-length',
         'content-range',
         'accept-ranges',
         'cache-control',
@@ -276,6 +326,11 @@ class LocalWwwServer {
         if (v != null && v.isNotEmpty) {
           req.response.headers.set(h, v);
         }
+      }
+      final apiCl = int.tryParse(upResp.headers.value('content-length') ?? '');
+      if (apiCl != null && apiCl >= 0) {
+        req.response.contentLength = apiCl;
+        req.response.headers.chunkedTransferEncoding = false;
       }
       if (req.method == 'HEAD') {
         await upResp.drain<void>();
@@ -309,6 +364,7 @@ class LocalWwwServer {
       final upReq = await _http.openUrl(req.method, Uri.parse(target)).timeout(const Duration(seconds: 14));
       upReq.followRedirects = true;
       upReq.headers.set('User-Agent', _ua);
+      upReq.headers.set('accept-encoding', 'identity');
       final range = req.headers.value('range');
       if (range != null && range.isNotEmpty) {
         upReq.headers.set('Range', range);
@@ -341,11 +397,18 @@ class LocalWwwServer {
         (upCt.isNotEmpty && !upCt.contains('octet-stream')) ? upCt : fallbackCt,
       );
 
-      for (final h in const ['content-length', 'content-range', 'accept-ranges']) {
+      for (final h in const ['content-range', 'accept-ranges']) {
         final v = upResp.headers.value(h);
         if (v != null && v.isNotEmpty) {
           req.response.headers.set(h, v);
         }
+      }
+      // Критично для iOS AVPlayer (206 Partial Content / Range: bytes=0-1):
+      // задаём точный contentLength и отключаем Transfer-Encoding: chunked!
+      final streamCl = int.tryParse(upResp.headers.value('content-length') ?? '');
+      if (streamCl != null && streamCl >= 0) {
+        req.response.contentLength = streamCl;
+        req.response.headers.chunkedTransferEncoding = false;
       }
       if (req.method == 'HEAD') {
         await upResp.drain<void>();

@@ -1,0 +1,227 @@
+name: Build Nox Flutter APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'nox_flutter/**'
+      - '.github/workflows/build-flutter.yml'
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: 'stable'
+          cache: true
+
+      - name: Scaffold Android platform, Nox icon & patch Manifest for AudioService + 127.0.0.1
+        working-directory: nox_flutter
+        run: |
+          flutter create --platforms=android --org com.nox.flutter --project-name nox_music .
+          rm -f test/widget_test.dart
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          import os, re
+          from PIL import Image
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          m = open(manifest_path, "r", encoding="utf-8").read()
+
+          perms = """
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-permission android:name="android.permission.WAKE_LOCK"/>
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+          """
+          if "FOREGROUND_SERVICE_MEDIA_PLAYBACK" not in m:
+              m = m.replace("<application", perms + "\n    <application", 1)
+
+          if 'usesCleartextTraffic' not in m:
+              m = m.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+
+          m = re.sub(r'android:label="[^"]*"', 'android:label="Nox"', m, count=1)
+          m = m.replace('android:name=".MainActivity"', 'android:name="com.ryanheise.audioservice.AudioServiceActivity"')
+
+          service_block = """
+                  <service
+                      android:name="com.ryanheise.audioservice.AudioService"
+                      android:foregroundServiceType="mediaPlayback"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.media.browse.MediaBrowserService" />
+                      </intent-filter>
+                  </service>
+                  <receiver
+                      android:name="com.ryanheise.audioservice.MediaButtonReceiver"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MEDIA_BUTTON" />
+                      </intent-filter>
+                  </receiver>
+          """
+          if 'android:name="com.ryanheise.audioservice.AudioService"' not in m:
+              m = m.replace("</application>", service_block + "\n    </application>", 1)
+
+          assert 'android:name="com.ryanheise.audioservice.AudioService"' in m, "AudioService missing in manifest!"
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(m)
+
+          for sg in ("android/settings.gradle", "android/settings.gradle.kts"):
+              if os.path.exists(sg):
+                  s = open(sg, "r", encoding="utf-8").read()
+                  s = s.replace('"8.1.0"', '"8.2.2"').replace("'8.1.0'", "'8.2.2'")
+                  with open(sg, "w", encoding="utf-8") as f:
+                      f.write(s)
+
+          gp = "android/gradle.properties"
+          if os.path.exists(gp):
+              g = open(gp, "r", encoding="utf-8").read()
+              g = re.sub(r"android\.enableJetifier\s*=\s*true", "android.enableJetifier=false", g)
+              if "android.enableJetifier" not in g:
+                  g += "\nandroid.enableJetifier=false\n"
+              with open(gp, "w", encoding="utf-8") as f:
+                  f.write(g)
+
+          for bg in ("android/app/build.gradle", "android/app/build.gradle.kts"):
+              if os.path.exists(bg):
+                  s = open(bg, "r", encoding="utf-8").read()
+                  s = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 24", s)
+                  s = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 24", s)
+                  s = re.sub(r"minSdk\s+flutter\.minSdkVersion", "minSdk 24", s)
+                  with open(bg, "w", encoding="utf-8") as f:
+                      f.write(s)
+
+          # Apply real Nox 1024x1024 icon to all Android mipmap buckets
+          icon_src = "assets/nox_icon.png"
+          assert os.path.exists(icon_src), "assets/nox_icon.png missing!"
+          img = Image.open(icon_src).convert("RGBA")
+          res_root = "android/app/src/main/res"
+          buckets = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, sz in buckets.items():
+              out_dir = os.path.join(res_root, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              resized = img.resize((sz, sz), Image.LANCZOS)
+              resized.save(os.path.join(out_dir, "ic_launcher.png"))
+              resized.save(os.path.join(out_dir, "ic_launcher_round.png"))
+
+          # Pure black Android launch screen (zero white flash)
+          black_launch = """<?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@android:color/black" />
+          </layer-list>
+          """
+          for dname in ("drawable", "drawable-v21"):
+              lp = os.path.join(res_root, dname, "launch_background.xml")
+              if os.path.exists(lp):
+                  with open(lp, "w", encoding="utf-8") as f:
+                      f.write(black_launch)
+          print("PATCHED MANIFEST, GRADLE, NOX ICON AND BLACK LAUNCH OK")
+          PY
+
+      - name: Get dependencies & analyze
+        working-directory: nox_flutter
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+
+      - name: Build release ARM64 APK
+        working-directory: nox_flutter
+        run: flutter build apk --release --target-platform android-arm64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nox-Flutter-Android
+          path: nox_flutter/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+  ios:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: 'stable'
+          cache: true
+
+      - name: Scaffold iOS, Nox AppIcon & configure background audio
+        working-directory: nox_flutter
+        run: |
+          flutter create --platforms=ios --org com.nox.flutter --project-name nox_music .
+          rm -f test/widget_test.dart
+          python3 - <<'PY'
+          import json, os, plistlib, subprocess
+
+          p = "ios/Runner/Info.plist"
+          with open(p, "rb") as f:
+              pl = plistlib.load(f)
+          pl["CFBundleDisplayName"] = "Nox"
+          pl["CFBundleName"] = "Nox"
+          pl["UIBackgroundModes"] = ["audio"]
+          pl["NSAppTransportSecurity"] = {"NSAllowsArbitraryLoads": True}
+          with open(p, "wb") as f:
+              plistlib.dump(pl, f)
+
+          # Replace all iOS AppIcon sizes from assets/nox_icon.png using macOS sips
+          icon_src = "assets/nox_icon.png"
+          assert os.path.exists(icon_src), "assets/nox_icon.png missing!"
+          icon_dir = "ios/Runner/Assets.xcassets/AppIcon.appiconset"
+          contents = json.load(open(os.path.join(icon_dir, "Contents.json"), "r", encoding="utf-8"))
+          count = 0
+          for entry in contents.get("images", []):
+              fn = entry.get("filename")
+              sz_str = entry.get("size", "")
+              sc_str = entry.get("scale", "1x")
+              if not fn or "x" not in sz_str:
+                  continue
+              base_px = float(sz_str.split("x")[0])
+              scale = float(sc_str.replace("x", ""))
+              px = int(round(base_px * scale))
+              out_path = os.path.join(icon_dir, fn)
+              subprocess.check_call(["sips", "-z", str(px), str(px), icon_src, "--out", out_path], stdout=subprocess.DEVNULL)
+              count += 1
+
+          # Make iOS LaunchScreen background pure black
+          sb = "ios/Runner/Base.lproj/LaunchScreen.storyboard"
+          if os.path.exists(sb):
+              s = open(sb, "r", encoding="utf-8").read()
+              s = s.replace('red="1" green="1" blue="1"', 'red="0" green="0" blue="0"')
+              with open(sb, "w", encoding="utf-8") as f:
+                  f.write(s)
+
+          print(f"PATCHED iOS Info.plist + {count} Nox AppIcon PNGs OK")
+          PY
+
+      - name: Build unsigned iOS IPA
+        working-directory: nox_flutter
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa
+          zip -r ../Nox-Flutter-iOS-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nox-Flutter-iOS
+          path: nox_flutter/build/Nox-Flutter-iOS-unsigned.ipa
+          retention-days: 14

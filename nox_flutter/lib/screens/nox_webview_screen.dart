@@ -38,6 +38,7 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
 
     widget.audio.onJsEvent = _sendAudioEvent;
     widget.audio.onJsCommand = _runJs;
+    widget.server.onOtaPendingSaved = _startOtaBootWatchdog;
 
     _ctrl = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -46,6 +47,7 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageStarted: (_) {
+            _pageReady = false;
             if (_loadFailed && mounted) {
               setState(() => _loadFailed = false);
             }
@@ -112,6 +114,7 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
   void dispose() {
     _otaBootWatchdog?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    widget.server.onOtaPendingSaved = null;
     widget.audio.onJsEvent = null;
     widget.audio.onJsCommand = null;
     widget.vpnProbe.dispose();

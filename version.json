@@ -1,8 +1,8 @@
 {
-  "version": "7.8.1",
-  "build": 781,
+  "version": "7.8.2",
+  "build": 782,
   "minNative": 550,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "f5396b292194519d0fdb960aa6ac5078fbc7622c57c8df4e2dce32397746fcb3",
-  "notes": "Фикс запуска треков по кнопке Play (порт 8080 в isAllowedNoxUrl, переписывание старых портов из кэша, синхронизация _natActive)"
+  "sha256": "a365001fd42cf788b8a71d7a9b6f245874ce72e35f86df5ca661536564b54dbb",
+  "notes": "Мгновенное OTA через POST /_nox_ota (без зависания на Применяю...), фикс gzip и Content-Length для iPhone AVPlayer"
 }

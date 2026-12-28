@@ -87,7 +87,8 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     }));
 
     _subs.add(_player.processingStateStream.listen((state) {
-      if (state == ProcessingState.completed && !_endedFiredForSeq) {
+      final dur = _player.duration ?? Duration.zero;
+      if (state == ProcessingState.completed && !_endedFiredForSeq && dur > const Duration(seconds: 2)) {
         _endedFiredForSeq = true;
         onJsEvent?.call({'event': 'ended'});
       }

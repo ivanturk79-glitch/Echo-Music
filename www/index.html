@@ -8184,7 +8184,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.8.1',APP_BUILD=781,NATIVE_BUILD=550;
+const APP_VERSION='7.8.2',APP_BUILD=782,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -8273,10 +8273,30 @@ async function applyOtaUpdate(){
   }
   if(btn)btn.textContent='Применяю...';
   toast('Обновление загружено! Перезапускаю Nox...');
+  if(_IS_LOCAL_PROXY){
+   try{
+    const ur=await fetchWithTimeout('/_nox_ota',8000,undefined,{
+     method:'POST',
+     headers:{'Content-Type':'text/html; charset=utf-8'},
+     body:html
+    });
+    if(ur&&ur.ok){
+     location.replace('/index.html?ota='+Date.now());
+     return;
+    }
+   }catch(e){}
+  }
   setTimeout(()=>{
    if(isIosOta)postNative({type:'otaApply',html});
    else if(isAndOta)window.NoxAndroidOTA.otaApply(html);
   },350);
+  // Страховка от вечного зависания кнопки «Применяю...» на старых нативных сборках
+  setTimeout(()=>{
+   if(btn&&btn.textContent==='Применяю...'){
+    btn.textContent='Обновить';
+    toast('Не удалось применить OTA — установите свежий .ipa / .apk');
+   }
+  },6000);
  }catch(e){
   toast('Ошибка обновления: '+(e.message||'попробуйте позже'));
   if(btn)btn.textContent='Обновить';
