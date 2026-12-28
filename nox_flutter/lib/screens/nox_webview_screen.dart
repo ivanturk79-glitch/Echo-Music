@@ -132,6 +132,8 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
   Future<void> _refreshNetEnv() async {
     final env = await widget.vpnProbe.probe();
     widget.server.useLocalTermux = env.localServer;
+    widget.server.vpnOn = env.vpnOn;
+    widget.server.bestTunnelBase = env.bestTunnelBase;
     _lastEnv = env;
     if (_pageReady) {
       _pushNetEnv(env);

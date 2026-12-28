@@ -4,36 +4,55 @@ import 'package:http/http.dart' as http;
 class NoxNetEnv {
   final bool localServer;
   final bool vpnOn;
+  final String bestTunnelBase;
 
   const NoxNetEnv({
     required this.localServer,
     required this.vpnOn,
+    required this.bestTunnelBase,
   });
 
   Map<String, dynamic> toJson() => {
         'localServer': localServer,
         'vpnOn': vpnOn,
+        'bestTunnelBase': bestTunnelBase,
       };
 }
 
-/// Умная авто-проверка сети (<1.2с):
+/// Умная авто-проверка сети (<1.8с):
 /// 1. Локальный Termux сервер на 127.0.0.1:8080 (5мс на Android).
 /// 2. Наличие активного VPN (прямой доступ к YouTube 204 / SoundCloud без таймаута).
+/// 3. Параллельная гонка RU-туннелей (Tuna Free vs CloudPub) — выбирает самый быстрый живой!
 class VpnProbeService {
+  static const String tunaBase = 'https://silent-lynx-9669.a.tuna.free';
+  static const String cloudPubBase = 'https://jointly-endorsing-grison.cloudpub.ru';
+
   final http.Client _client = http.Client();
   bool _disposed = false;
 
   Future<NoxNetEnv> probe() async {
     if (_disposed) {
-      return const NoxNetEnv(localServer: false, vpnOn: false);
+      return const NoxNetEnv(localServer: false, vpnOn: false, bestTunnelBase: tunaBase);
     }
-    final results = await Future.wait<bool>([
-      _probeLocalTermux(),
-      _probeVpnDirect(),
-    ]);
+    final localFut = _probeLocalTermux();
+    final vpnFut = _probeVpnDirect();
+    final tunaMsFut = _probeTunnelMs(tunaBase);
+    final cpMsFut = _probeTunnelMs(cloudPubBase);
+
+    final localOk = await localFut;
+    final vpnOn = await vpnFut;
+    final tunaMs = await tunaMsFut;
+    final cpMs = await cpMsFut;
+
+    String best = tunaBase;
+    if (cpMs >= 0 && (tunaMs < 0 || cpMs < tunaMs)) {
+      best = cloudPubBase;
+    }
+
     return NoxNetEnv(
-      localServer: results[0],
-      vpnOn: results[1],
+      localServer: localOk,
+      vpnOn: vpnOn,
+      bestTunnelBase: best,
     );
   }
 
@@ -48,9 +67,26 @@ class VpnProbeService {
     }
   }
 
+  Future<int> _probeTunnelMs(String base) async {
+    final sw = Stopwatch()..start();
+    try {
+      final hdrs = <String, String>{'User-Agent': 'NoxProbe/3.4'};
+      if (base.contains('tuna.free') || base.contains('tuna.am')) {
+        hdrs['X-Tuna-Skip-Browser-Warning'] = 'true';
+      }
+      final r = await _client
+          .get(Uri.parse('$base/api/health'), headers: hdrs)
+          .timeout(const Duration(milliseconds: 1800));
+      sw.stop();
+      final ct = (r.headers['content-type'] ?? '').toLowerCase();
+      if (r.statusCode == 200 && ct.contains('application/json')) {
+        return sw.elapsedMilliseconds;
+      }
+    } catch (_) {}
+    return -1;
+  }
+
   Future<bool> _probeVpnDirect() async {
-    // Проверяем напрямую YouTube 204 — в РФ без VPN он либо висит, либо режется DPI.
-    // С VPN отвечает 204 за 120-500мс!
     try {
       final r = await _client
           .get(
@@ -61,7 +97,6 @@ class VpnProbeService {
       if (r.statusCode == 204 || r.statusCode == 200) return true;
     } catch (_) {}
 
-    // Запасная проверка SoundCloud
     try {
       final r = await _client
           .head(

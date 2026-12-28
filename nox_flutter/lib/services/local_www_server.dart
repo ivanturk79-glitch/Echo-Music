@@ -6,13 +6,21 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+class _YtDirectEntry {
+  final String url;
+  final String userAgent;
+  final DateTime expiresAt;
+
+  const _YtDirectEntry(this.url, this.userAgent, this.expiresAt);
+}
+
 /// Локальный HTTP-сервер на 127.0.0.1:random:
-/// 1. Раздаёт оригинальный index.html (с безопасным двухфазным OTA и откатом) и шрифты Onest/Unbounded.
-/// 2. Проксирует same-origin /api/* на локальный Termux (127.0.0.1:8080, 5мс) или CloudPub
-///    через пул keep-alive соединений с пробросом gzip (0 CORS, 0 OPTIONS preflight!).
-/// 3. Отдаёт потоковое аудио /nox-stream.(m4a|mp3|m3u8)?u=...&t=<nonce> с пробросом Range / 206,
-///    защитой от локального SSRF и отсечкой HTML-ошибок туннеля.
+/// 1. Раздаёт оригинальный index.html (с быстрым HTTP POST /_nox_ota + двухфазным откатом) и шрифты.
+/// 2. Проксирует same-origin /api/* с авто-гонкой и 3.5с failover (127.0.0.1:8080 ↔ Tuna Free ↔ CloudPub).
+/// 3. Отдаёт потоковое аудио /nox-stream.(m4a|mp3)?u=...&t=<nonce> с чистым Content-Length для iOS AVPlayer,
+///    мгновенным failover между туннелями и прямым VPN Fast-Path для YouTube (без двойного прыжка через РФ!).
 class LocalWwwServer {
+  static const String tunaBase = 'https://silent-lynx-9669.a.tuna.free';
   static const String cloudPubBase = 'https://jointly-endorsing-grison.cloudpub.ru';
   static const String localTermuxBase = 'http://127.0.0.1:8080';
   static const int _maxApiBodyBytes = 5 * 1024 * 1024;
@@ -20,16 +28,26 @@ class LocalWwwServer {
   static const String _ua =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 
+  static final RegExp _anyLoopbackApiRe = RegExp(r'^http://127\.0\.0\.1:\d+(/api/.*)$', caseSensitive: false);
+  static final RegExp _tunnelStreamRe = RegExp(
+    r'^https?://(?:127\.0\.0\.1:\d+|[^/]+\.(?:cloudpub\.ru|tuna\.free|tuna\.am|trycloudflare\.com|lhr\.life))(/api/stream.*)$',
+    caseSensitive: false,
+  );
+
   final String _streamToken = _genNonce();
+  final Map<String, _YtDirectEntry> _ytDirectCache = <String, _YtDirectEntry>{};
+
   HttpServer? _server;
   int _port = 0;
   File? _otaFile;
   File? _otaPendingFile;
   bool useLocalTermux = false;
+  bool vpnOn = false;
+  String bestTunnelBase = tunaBase;
   void Function()? onOtaPendingSaved;
 
   late final HttpClient _http = HttpClient()
-    ..connectionTimeout = const Duration(seconds: 8)
+    ..connectionTimeout = const Duration(seconds: 6)
     ..idleTimeout = const Duration(seconds: 45)
     ..maxConnectionsPerHost = 12
     ..autoUncompress = false;
@@ -42,7 +60,16 @@ class LocalWwwServer {
 
   String get originUrl => 'http://127.0.0.1:$_port';
   String get indexUrl => '$originUrl/index.html';
-  String get activeUpstreamBase => useLocalTermux ? localTermuxBase : cloudPubBase;
+  String get activeUpstreamBase => useLocalTermux ? localTermuxBase : bestTunnelBase;
+
+  List<String> _orderedUpstreams() {
+    final backup = bestTunnelBase == tunaBase ? cloudPubBase : tunaBase;
+    return <String>[
+      if (useLocalTermux) localTermuxBase,
+      bestTunnelBase,
+      backup,
+    ];
+  }
 
   Future<void> start() async {
     if (_server != null) return;
@@ -55,8 +82,6 @@ class LocalWwwServer {
     _port = _server!.port;
     _server!.listen(_handleRequest, onError: (_) {});
   }
-
-  static final RegExp _anyLoopbackApiRe = RegExp(r'^http://127\.0\.0\.1:\d+(/api/.*)$', caseSensitive: false);
 
   /// Превращает локальный или относительный URL в реальный upstream URL (без петель на самого себя).
   /// Также переписывает устаревшие случайные порты 127.0.0.1:<OLD_PORT>/api/... из кэша localStorage.
@@ -91,14 +116,118 @@ class LocalWwwServer {
     return '$originUrl/nox-stream.$ext?u=${Uri.encodeQueryComponent(upstream)}&t=$_streamToken';
   }
 
-  /// Фоновый прогрев первых 64 КБ следующего трека (прогревает TLS + кэш на сервере).
+  /// Прямой VPN Fast-Path для YouTube: когда на телефоне включён VPN, получаем прямой googlevideo.com
+  /// через Innertube ANDROID_VR/IOS прямо с телефона (~250мс), без двойного прыжка через РФ-туннель!
+  Future<_YtDirectEntry?> _resolveYtDirectVpn(String vid) async {
+    if (!vpnOn || useLocalTermux || vid.length != 11) return null;
+    final cached = _ytDirectCache[vid];
+    if (cached != null && DateTime.now().isBefore(cached.expiresAt)) {
+      return cached;
+    }
+
+    const clients = <List<dynamic>>[
+      [
+        'ANDROID_VR',
+        '1.60.19',
+        'com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
+        {'deviceMake': 'Oculus', 'deviceModel': 'Quest 3', 'osName': 'Android', 'osVersion': '12L'},
+      ],
+      [
+        'IOS',
+        '19.45.4',
+        'com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X;)',
+        {'deviceMake': 'Apple', 'deviceModel': 'iPhone16,2', 'osName': 'iPhone', 'osVersion': '18.1.0'},
+      ],
+    ];
+
+    for (final c in clients) {
+      try {
+        final req = await _http
+            .postUrl(Uri.parse('https://www.youtube.com/youtubei/v1/player?prettyPrint=false'))
+            .timeout(const Duration(milliseconds: 2200));
+        req.headers.set('User-Agent', c[2] as String);
+        req.headers.set('Content-Type', 'application/json');
+        req.headers.set('Origin', 'https://www.youtube.com');
+        req.headers.set('accept-encoding', 'identity');
+        final payload = jsonEncode({
+          'videoId': vid,
+          'contentCheckOk': true,
+          'racyCheckOk': true,
+          'context': {
+            'client': {
+              'clientName': c[0],
+              'clientVersion': c[1],
+              'hl': 'en',
+              'gl': 'US',
+              ...(c[3] as Map<String, dynamic>),
+            },
+          },
+        });
+        req.add(utf8.encode(payload));
+        final resp = await req.close().timeout(const Duration(milliseconds: 2400));
+        if (resp.statusCode != 200) {
+          await resp.drain<void>();
+          continue;
+        }
+        final txt = await utf8.decodeStream(resp).timeout(const Duration(milliseconds: 2400));
+        final data = jsonDecode(txt);
+        if (data is! Map<String, dynamic>) continue;
+        final ps = data['playabilityStatus'];
+        if (ps is! Map || ps['status'] != 'OK') continue;
+        final sd = data['streamingData'];
+        if (sd is! Map) continue;
+        final af = sd['adaptiveFormats'];
+        if (af is! List) continue;
+
+        String? bestUrl;
+        for (final f in af) {
+          if (f is Map && f['itag'] == 140 && f['url'] is String && (f['url'] as String).isNotEmpty) {
+            bestUrl = f['url'] as String;
+            break;
+          }
+        }
+        bestUrl ??= af
+            .whereType<Map>()
+            .where((f) =>
+                (f['mimeType']?.toString().toLowerCase().contains('audio/mp4') ?? false) &&
+                f['url'] is String &&
+                (f['url'] as String).isNotEmpty)
+            .map((f) => f['url'] as String)
+            .firstOrNull;
+
+        if (bestUrl != null && bestUrl.startsWith('https://')) {
+          final entry = _YtDirectEntry(
+            bestUrl,
+            c[2] as String,
+            DateTime.now().add(const Duration(minutes: 20)),
+          );
+          if (_ytDirectCache.length > 60) {
+            _ytDirectCache.remove(_ytDirectCache.keys.first);
+          }
+          _ytDirectCache[vid] = entry;
+          return entry;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Фоновый прогрев первых 64 КБ следующего трека (прогревает TLS + кэш на сервере или VPN Innertube).
   Future<void> warmStream(String rawUrl) async {
     final upstream = resolveUpstreamUrl(rawUrl);
     if (upstream.isEmpty || !upstream.startsWith('http')) return;
     try {
-      final uri = Uri.parse(upstream);
-      final req = await _http.getUrl(uri).timeout(const Duration(seconds: 6));
+      final parsed = Uri.parse(upstream);
+      if (vpnOn && !useLocalTermux && parsed.path.startsWith('/api/stream') && parsed.queryParameters['src'] == 'yt') {
+        final vid = parsed.queryParameters['id'] ?? '';
+        if (vid.length == 11) {
+          await _resolveYtDirectVpn(vid);
+          return;
+        }
+      }
+      final req = await _http.getUrl(parsed).timeout(const Duration(seconds: 5));
       req.headers.set('User-Agent', _ua);
+      req.headers.set('accept-encoding', 'identity');
       req.headers.set('Range', 'bytes=0-65535');
       if (upstream.contains('tuna.free') || upstream.contains('tuna.am')) {
         req.headers.set('X-Tuna-Skip-Browser-Warning', 'true');
@@ -106,7 +235,7 @@ class LocalWwwServer {
       if (upstream.contains('hitmotop') || upstream.contains('deliciouspeaches') || upstream.contains('hitmcdn')) {
         req.headers.set('Referer', 'https://rus.hitmotop.com/');
       }
-      final resp = await req.close().timeout(const Duration(seconds: 6));
+      final resp = await req.close().timeout(const Duration(seconds: 5));
       await resp.drain<void>().timeout(const Duration(seconds: 4));
     } catch (_) {}
   }
@@ -122,7 +251,6 @@ class LocalWwwServer {
     return true;
   }
 
-  /// Подтверждает успешную загрузку pending OTA и делает его постоянным.
   Future<void> confirmOtaBoot() async {
     final pf = _otaPendingFile;
     final of = _otaFile;
@@ -134,7 +262,6 @@ class LocalWwwServer {
     } catch (_) {}
   }
 
-  /// Откатывает нестартовавший pending OTA (или полностью сбрасывает битый OTA).
   Future<void> rollbackOta({bool clearConfirmed = false}) async {
     try {
       if (_otaPendingFile != null && await _otaPendingFile!.exists()) {
@@ -257,21 +384,20 @@ class LocalWwwServer {
       bodyBytes = builder.takeBytes();
     }
 
-    final candidates = <String>[
-      if (useLocalTermux) localTermuxBase,
-      cloudPubBase,
-    ];
-
+    final candidates = _orderedUpstreams();
     HttpClientResponse? upResp;
-    for (final base in candidates) {
+    for (var i = 0; i < candidates.length; i++) {
+      final base = candidates[i];
+      final isLast = i == candidates.length - 1;
       try {
         final targetUri = Uri.parse('$base$pathAndQuery');
-        final upReq = await _http.openUrl(req.method, targetUri).timeout(
-              Duration(milliseconds: base == localTermuxBase ? 900 : 12000),
-            );
+        final connMs = base == localTermuxBase ? 900 : (isLast ? 10000 : 3500);
+        final upReq = await _http.openUrl(req.method, targetUri).timeout(Duration(milliseconds: connMs));
         upReq.followRedirects = true;
         upReq.headers.set('User-Agent', _ua);
-        // Явно задаём accept-encoding, чтобы Dart HttpClient не подставлял gzip скрытно без согласия WebView.
+        if (base.contains('tuna.free') || base.contains('tuna.am')) {
+          upReq.headers.set('X-Tuna-Skip-Browser-Warning', 'true');
+        }
         final clientAe = (req.headers.value('accept-encoding') ?? '').toLowerCase();
         upReq.headers.set('accept-encoding', clientAe.contains('gzip') ? 'gzip' : 'identity');
         for (final h in const [
@@ -291,7 +417,17 @@ class LocalWwwServer {
           upReq.contentLength = bodyBytes.length;
           upReq.add(bodyBytes);
         }
-        upResp = await upReq.close().timeout(const Duration(seconds: 15));
+        final respTimeout = base == localTermuxBase ? 12000 : (isLast ? 15000 : 6500);
+        final resp = await upReq.close().timeout(Duration(milliseconds: respTimeout));
+        final ct = (resp.headers.value('content-type') ?? '').toLowerCase();
+        if (!isLast && (resp.statusCode >= 502 || ct.contains('text/html'))) {
+          await resp.drain<void>();
+          continue;
+        }
+        if (base == tunaBase || base == cloudPubBase) {
+          bestTunnelBase = base;
+        }
+        upResp = resp;
         break;
       } catch (_) {
         if (base == localTermuxBase) {
@@ -360,34 +496,92 @@ class LocalWwwServer {
       return;
     }
 
-    try {
-      final upReq = await _http.openUrl(req.method, Uri.parse(target)).timeout(const Duration(seconds: 14));
-      upReq.followRedirects = true;
-      upReq.headers.set('User-Agent', _ua);
-      upReq.headers.set('accept-encoding', 'identity');
-      final range = req.headers.value('range');
-      if (range != null && range.isNotEmpty) {
-        upReq.headers.set('Range', range);
+    // Формируем список кандидатов потока:
+    // 1) При включённом VPN для YouTube — прямой googlevideo.com (0 прыжков через РФ!)
+    // 2) Если это наш серверный /api/stream — failover между самым быстрым туннелем и резервным!
+    final attempts = <Map<String, String>>[];
+    final parsedTarget = Uri.tryParse(target);
+    if (vpnOn &&
+        !useLocalTermux &&
+        parsedTarget != null &&
+        parsedTarget.path.startsWith('/api/stream') &&
+        parsedTarget.queryParameters['src'] == 'yt') {
+      final vid = parsedTarget.queryParameters['id'] ?? '';
+      if (vid.length == 11) {
+        final direct = await _resolveYtDirectVpn(vid);
+        if (direct != null) {
+          attempts.add({'url': direct.url, 'ua': direct.userAgent, 'vid': vid, 'direct': '1'});
+        }
       }
-      if (target.contains('tuna.free') || target.contains('tuna.am')) {
-        upReq.headers.set('X-Tuna-Skip-Browser-Warning', 'true');
-      }
-      if (target.contains('hitmotop') || target.contains('deliciouspeaches') || target.contains('hitmcdn')) {
-        upReq.headers.set('Referer', 'https://rus.hitmotop.com/');
-      }
+    }
 
-      final upResp = await upReq.close().timeout(const Duration(seconds: 16));
-      final upCt = (upResp.headers.value('content-type') ?? '').toLowerCase();
+    final tm = _tunnelStreamRe.firstMatch(target);
+    if (tm != null) {
+      final tail = tm.group(1)!;
+      for (final base in _orderedUpstreams()) {
+        attempts.add({'url': '$base$tail', 'ua': _ua, 'base': base});
+      }
+    } else {
+      attempts.add({'url': target, 'ua': _ua});
+    }
 
-      // Если туннель или CDN вернул HTML-заглушку вместо аудио — отдаём 502, а не кормим мусором плеер!
-      if (upCt.contains('text/html')) {
-        await upResp.drain<void>();
-        _setCors(req.response);
+    HttpClientResponse? upResp;
+    for (var i = 0; i < attempts.length; i++) {
+      final att = attempts[i];
+      final attUrl = att['url']!;
+      final isLast = i == attempts.length - 1;
+      try {
+        final timeoutSec = isLast ? 14 : 4;
+        final upReq = await _http.openUrl(req.method, Uri.parse(attUrl)).timeout(Duration(seconds: timeoutSec));
+        upReq.followRedirects = true;
+        upReq.headers.set('User-Agent', att['ua'] ?? _ua);
+        upReq.headers.set('accept-encoding', 'identity');
+        final range = req.headers.value('range');
+        if (range != null && range.isNotEmpty) {
+          upReq.headers.set('Range', range);
+        }
+        if (attUrl.contains('tuna.free') || attUrl.contains('tuna.am')) {
+          upReq.headers.set('X-Tuna-Skip-Browser-Warning', 'true');
+        }
+        if (attUrl.contains('hitmotop') || attUrl.contains('deliciouspeaches') || attUrl.contains('hitmcdn')) {
+          upReq.headers.set('Referer', 'https://rus.hitmotop.com/');
+        }
+        final resp = await upReq.close().timeout(Duration(seconds: isLast ? 16 : 6));
+        final upCt = (resp.headers.value('content-type') ?? '').toLowerCase();
+        if (upCt.contains('text/html') || resp.statusCode >= 500 || (att['direct'] == '1' && resp.statusCode == 403)) {
+          if (att['direct'] == '1' && att['vid'] != null) {
+            _ytDirectCache.remove(att['vid']);
+          }
+          await resp.drain<void>();
+          if (!isLast) continue;
+          _setCors(req.response);
+          req.response.statusCode = HttpStatus.badGateway;
+          await req.response.close();
+          return;
+        }
+        final b = att['base'];
+        if (b == tunaBase || b == cloudPubBase) {
+          bestTunnelBase = b!;
+        }
+        upResp = resp;
+        break;
+      } catch (_) {
+        if (att['base'] == localTermuxBase) {
+          useLocalTermux = false;
+        }
+      }
+    }
+
+    if (upResp == null) {
+      try {
         req.response.statusCode = HttpStatus.badGateway;
         await req.response.close();
-        return;
-      }
+      } catch (_) {}
+      return;
+    }
 
+    try {
+      final upCt = (upResp.headers.value('content-type') ?? '').toLowerCase();
       _setCors(req.response);
       req.response.statusCode = upResp.statusCode;
 
@@ -418,7 +612,6 @@ class LocalWwwServer {
       }
     } catch (_) {
       try {
-        req.response.statusCode = HttpStatus.badGateway;
         await req.response.close();
       } catch (_) {}
     }

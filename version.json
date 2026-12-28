@@ -1,8 +1,8 @@
 {
-  "version": "7.8.2",
-  "build": 782,
+  "version": "7.9.0",
+  "build": 790,
   "minNative": 550,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "a365001fd42cf788b8a71d7a9b6f245874ce72e35f86df5ca661536564b54dbb",
-  "notes": "Мгновенное OTA через POST /_nox_ota (без зависания на Применяю...), фикс gzip и Content-Length для iPhone AVPlayer"
+  "sha256": "d998884f5f90f04b4aa0d16c55b2d70e9a87cf8b60ac3c2bf9a5308e8708dd65",
+  "notes": "Молниеносный старт треков: авто-гонка туннелей (Tuna Free/CloudPub), прямой VPN Fast-Path для YouTube/SoundCloud и починенный поиск SoundCloud"
 }
