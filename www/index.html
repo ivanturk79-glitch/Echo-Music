@@ -1352,7 +1352,8 @@ function _coverLoadUrl(u,small=false){
  const url=_thumbUrl(u,small);
  if(!url)return '';
  const imgBase=(!USE_NAT_AV()&&_isTunaHost(NOX_API))?NOX_CLOUDPUB_URL:NOX_API;
- const needProxy=_failedImgOrigs.has(u)||_failedImgOrigs.has(url)||(!window._NOX_VPN_ON&&/(?:sndcdn\.com|googleusercontent\.com|ggpht\.com)/i.test(url));
+ // Проксируем заранее только заблокированный sndcdn.com (без VPN) или уже упавшие URL; YouTube-обложки грузим напрямую (~150мс)!
+ const needProxy=_failedImgOrigs.has(u)||_failedImgOrigs.has(url)||(!window._NOX_VPN_ON&&/sndcdn\.com/i.test(url));
  if(needProxy&&isAllowedNoxUrl(imgBase)&&!url.includes('/api/img')){
   return imgBase+'/api/img?u='+encodeURIComponent(url);
  }
@@ -1369,6 +1370,23 @@ const cover=(t,id,cls='',idx=-1)=>{
 const COVER_STORE='echo-track-covers-v4';let coverCache={};
 const _coverMisses=new Set();let _covSaveTimer=null,_covRunning=false,_covAgain=false;
 function _saveCoverCacheDebounced(){clearTimeout(_covSaveTimer);_covSaveTimer=setTimeout(()=>{try{const ks=Object.keys(coverCache);if(ks.length>350)ks.slice(0,ks.length-350).forEach(k=>delete coverCache[k]);localStorage.setItem(COVER_STORE,JSON.stringify(coverCache))}catch(e){}},400)}
+const _preloadedCovers=new Map();
+function _preloadCover(t){
+ if(!t||_noCovers)return;
+ const raw=_getBestCoverRaw(t);
+ if(!raw)return;
+ const url=_coverLoadUrl(raw,false);
+ if(!url||_preloadedCovers.has(url))return;
+ const im=new Image();
+ im.decoding='async';
+ im.referrerPolicy='no-referrer';
+ im.src=url;
+ _preloadedCovers.set(url,im);
+ if(_preloadedCovers.size>80){
+  const first=_preloadedCovers.keys().next().value;
+  if(first)_preloadedCovers.delete(first);
+ }
+}
 function applyCover(el,t){
  if(!el||!t)return;
  const init=(t.n||'?')[0];
@@ -1380,14 +1398,27 @@ function applyCover(el,t){
  let img=el.querySelector('img.cov-img');
  if(url){
   if(img&&img.dataset.orig===raw&&el.classList.contains('has-cover'))return;
+  const cached=_preloadedCovers.get(url);
+  const ready=!!(cached&&cached.complete&&cached.naturalWidth>0);
+  // При смене трека убираем старый <img> сразу, чтобы прошлая обложка не зависала на экране до загрузки новой!
+  if(img&&img.dataset.orig&&img.dataset.orig!==raw&&!ready){
+   img.remove();
+   img=null;
+  }
   if(!img){
-   img=document.createElement('img');img.className='cov-img';img.decoding='async';img.referrerPolicy='no-referrer';img.alt='';
+   img=document.createElement('img');img.className='cov-img';img.decoding=ready?'sync':'async';img.referrerPolicy='no-referrer';img.alt='';
    if(isHero){try{img.fetchPriority='high'}catch(e){}}else img.loading='lazy';
+   if(!ready){
+    img.style.opacity='0';
+    img.style.transition='opacity .16s ease-out';
+    img.onload=()=>{img.style.opacity='1'};
+   }
    el.textContent=init;el.appendChild(img);
   }
   img.dataset.orig=raw;
   if(url.includes('/api/img'))img.dataset.proxied='1';else delete img.dataset.proxied;
   img.src=url;
+  if(img.complete&&img.naturalWidth>0)img.style.opacity='1';
   el.classList.add('has-cover');
  }else{
   if(img)img.remove();
@@ -2083,6 +2114,7 @@ function prefetchNext(curIdx){
    const ni=nextIndices[k];
    const nt=T[ni];
    if(!nt)continue;
+   _preloadCover(nt);
    if(!nt.cover&&!coverCache[nt.file])findCover(nt).catch(()=>{});
    if(IS_NATIVE&&!serverReady&&(nt.sc_trans_url||(nt.url&&nt.url.startsWith('sc-direct:')))){
     await scDirectResolve(nt).catch(()=>{});
@@ -2154,7 +2186,7 @@ async function go(i,autoplay=true,resOpts={}){
    T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=sc&url='+encodeURIComponent(T[i].sc_url)+'&proxy='+scPx);
    T[i].full=true;
   }else if(_srvOk&&T[i].mp3_url&&(T[i].src==='MP3'||!T[i].url||T[i].url.startsWith('mp3-direct:')||_VOLATILE_CDN_RE.test(T[i].url))){
-   T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=mp3&url='+encodeURIComponent(T[i].mp3_url));
+   T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=mp3&url='+encodeURIComponent(T[i].mp3_url)+'&proxy=1');
    T[i].full=true;
   }else if(IS_NATIVE&&((T[i].src==='SoundCloud'&&T[i].sc_trans_url)||(T[i].url&&T[i].url.startsWith('sc-direct:')))){
    const scRes=await scDirectResolve(T[i]).catch(()=>null);
@@ -4931,6 +4963,7 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
   if(!picked.length&&!append){renderEmpty();_flowLoading=false;return}
   // Не блокируем отрисовку экрана ожиданием резолва — резолвим первые 3 реальных трека в T[] в фоне!
   const idxs=picked.map(upsertTrack);
+  idxs.slice(0,5).forEach(id=>{if(T[id])_preloadCover(T[id])});
   idxs.slice(0,3).forEach((id,k)=>{
    const tr=T[id];
    if(!tr)return;
@@ -8185,7 +8218,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.9.0',APP_BUILD=790,NATIVE_BUILD=550;
+const APP_VERSION='7.10.0',APP_BUILD=791,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
