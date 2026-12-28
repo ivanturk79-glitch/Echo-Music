@@ -77,6 +77,13 @@ jobs:
           with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(m)
 
+          for sg in ("android/settings.gradle", "android/settings.gradle.kts"):
+              if os.path.exists(sg):
+                  s = open(sg, "r", encoding="utf-8").read()
+                  s = s.replace('"8.1.0"', '"8.2.2"').replace("'8.1.0'", "'8.2.2'")
+                  with open(sg, "w", encoding="utf-8") as f:
+                      f.write(s)
+
           for bg in ("android/app/build.gradle", "android/app/build.gradle.kts"):
               if os.path.exists(bg):
                   s = open(bg, "r", encoding="utf-8").read()
