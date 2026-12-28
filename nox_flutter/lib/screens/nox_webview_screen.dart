@@ -68,7 +68,6 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      // Перепроверяем VPN / локальный сервер при возврате в приложение
       unawaited(_refreshNetEnv());
       widget.audio.sendSync();
     }
@@ -76,6 +75,7 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
 
   Future<void> _refreshNetEnv() async {
     final env = await widget.vpnProbe.probe();
+    widget.server.useLocalTermux = env.localServer;
     _lastEnv = env;
     if (_pageReady) {
       _pushNetEnv(env);
@@ -83,7 +83,11 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
   }
 
   void _pushNetEnv(NoxNetEnv env) {
-    final jsonEnv = jsonEncode(env.toJson());
+    final map = {
+      ...env.toJson(),
+      'proxyOrigin': widget.server.originUrl,
+    };
+    final jsonEnv = jsonEncode(map);
     _runJs('if(window._setNoxNetEnv)window._setNoxNetEnv($jsonEnv);');
   }
 
@@ -127,6 +131,14 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
             rate: (map['rate'] is num) ? (map['rate'] as num).toDouble() : 1.0,
             autoplay: map['autoplay'] != false,
           ));
+          break;
+        case 'avPreload':
+          final url = (map['url'] ?? '').toString();
+          if (url.isNotEmpty) widget.audio.avPreload(url);
+          break;
+        case 'avUpdateArtwork':
+          final art = (map['artwork'] ?? '').toString();
+          if (art.isNotEmpty) widget.audio.updateArtwork(art);
           break;
         case 'avPause':
           unawaited(widget.audio.pause());
@@ -180,7 +192,6 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        // Закрываем открытую шторку / полноэкранный плеер вместо выхода из приложения
         _runJs(
           '(()=>{const o=document.querySelector(".sheet.on");'
           'if(o){const b=o.querySelector("[data-act=closepl],[data-act=closelist],[data-act=close]");'

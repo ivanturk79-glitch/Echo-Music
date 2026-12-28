@@ -24,7 +24,7 @@ Future<void> main() async {
   WebAudioBridgeHandler audioHandler;
   try {
     audioHandler = await AudioService.init<WebAudioBridgeHandler>(
-      builder: () => WebAudioBridgeHandler(),
+      builder: () => WebAudioBridgeHandler(wwwServer: wwwServer),
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'com.nox.flutter.channel.audio',
         androidNotificationChannelName: 'Nox',
@@ -33,7 +33,7 @@ Future<void> main() async {
       ),
     );
   } catch (_) {
-    audioHandler = WebAudioBridgeHandler();
+    audioHandler = WebAudioBridgeHandler(wwwServer: wwwServer);
   }
 
   runApp(NoxHybridApp(

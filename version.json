@@ -1,8 +1,8 @@
 {
-  "version": "7.6.0",
-  "build": 760,
+  "version": "7.7.0",
+  "build": 770,
   "minNative": 550,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "30e65a0805afa7e5c062d4c1c9fdc9f809db334524b0fb1737079b092d443775",
-  "notes": "Фикс воспроизведения (Tuna Free), Smart VPN Turbo и встроенное OTA"
+  "sha256": "e08de70786f56ab0145a55e37f761c2ac4de1b128ac1f4df8be00ca4bb0d442b",
+  "notes": "Nox v3.1 / v7.7.0: мгновенный старт треков, локальный прокси без CORS и фикс iOS AVPlayer"
 }

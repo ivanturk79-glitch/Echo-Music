@@ -2,20 +2,23 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
+import 'local_www_server.dart';
 
 typedef JsEventSink = void Function(Map<String, dynamic> event);
 typedef JsCommandSink = void Function(String jsCode);
 
-/// Нативный ExoPlayer (Android) / AVPlayer (iOS) движок с 450мс fast-start буфером,
-/// экраном блокировки (audio_service) и 100% совместимостью с протоколом index.html (noxNative).
+/// Нативный ExoPlayer (Android) / AVPlayer (iOS) движок с 300мс fast-start буфером,
+/// экраном блокировки (audio_service) и потоковым прокси без ошибок iOS -11828.
 class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
+  final LocalWwwServer wwwServer;
+
   final AudioPlayer _player = AudioPlayer(
     audioLoadConfiguration: const AudioLoadConfiguration(
       androidLoadControl: AndroidLoadControl(
         minBufferDuration: Duration(seconds: 10),
         maxBufferDuration: Duration(seconds: 32),
-        bufferForPlaybackDuration: Duration(milliseconds: 450),
-        bufferForPlaybackAfterRebufferDuration: Duration(milliseconds: 900),
+        bufferForPlaybackDuration: Duration(milliseconds: 300),
+        bufferForPlaybackAfterRebufferDuration: Duration(milliseconds: 700),
       ),
     ),
   );
@@ -29,8 +32,9 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   double _maxDuration = 0;
   DateTime _lastTimeSent = DateTime.fromMillisecondsSinceEpoch(0);
   bool _endedFiredForSeq = false;
+  String _lastPreloadedUrl = '';
 
-  WebAudioBridgeHandler() {
+  WebAudioBridgeHandler({required this.wwwServer}) {
     _initSession();
     _bindStreams();
   }
@@ -60,7 +64,7 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
 
     _player.positionStream.listen((pos) {
       final now = DateTime.now();
-      if (now.difference(_lastTimeSent).inMilliseconds < 240) return;
+      if (now.difference(_lastTimeSent).inMilliseconds < 220) return;
       _lastTimeSent = now;
       final tSec = pos.inMilliseconds / 1000.0;
       final dSec = (_player.duration?.inMilliseconds ?? 0) / 1000.0;
@@ -113,6 +117,26 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     ));
   }
 
+  Uri? _resolveArtUri(String artwork) {
+    if (artwork.isEmpty) return null;
+    final up = wwwServer.resolveUpstreamUrl(artwork);
+    return up.isNotEmpty ? Uri.tryParse(up) : null;
+  }
+
+  void updateArtwork(String artwork) {
+    final cur = mediaItem.value;
+    final artUri = _resolveArtUri(artwork);
+    if (cur != null && artUri != null) {
+      mediaItem.add(cur.copyWith(artUri: artUri));
+    }
+  }
+
+  void avPreload(String url) {
+    if (url.isEmpty || url == _lastPreloadedUrl) return;
+    _lastPreloadedUrl = url;
+    unawaited(wwwServer.warmStream(url));
+  }
+
   Future<void> avLoad({
     required String url,
     required String title,
@@ -129,27 +153,23 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     _artist = artist;
     _maxDuration = maxDuration;
 
+    final upstreamUrl = wwwServer.resolveUpstreamUrl(url);
+    final playUrl = wwwServer.buildNativeStreamUrl(url);
+
     mediaItem.add(MediaItem(
-      id: url,
+      id: upstreamUrl.isNotEmpty ? upstreamUrl : url,
       title: _title,
       artist: _artist,
       duration: duration > 0 ? Duration(milliseconds: (duration * 1000).round()) : null,
-      artUri: artwork.isNotEmpty ? Uri.tryParse(artwork) : null,
+      artUri: _resolveArtUri(artwork),
     ));
 
-    final headers = <String, String>{
-      'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36',
-    };
-    if (url.contains('tuna.free') || url.contains('tuna.am')) {
-      headers['X-Tuna-Skip-Browser-Warning'] = 'true';
-    }
-    if (url.contains('hitmotop') || url.contains('deliciouspeaches') || url.contains('hitmcdn')) {
-      headers['Referer'] = 'https://rus.hitmotop.com/';
-    }
-
+    // ВАЖНО: не передаём headers в AudioSource.uri, чтобы just_audio на iOS не поднимал
+    // внутренний прокси без расширения (причина -11828). Все заголовки ставит LocalWwwServer!
     Future<bool> tryUrl(String target) async {
+      if (target.isEmpty) return false;
       try {
-        final src = AudioSource.uri(Uri.parse(target), headers: headers);
+        final src = AudioSource.uri(Uri.parse(target));
         await _player.setAudioSource(src).timeout(const Duration(seconds: 18));
         if (seq != _loadSeq) return true;
         if ((rate - 1.0).abs() > 0.01) {
@@ -164,15 +184,15 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
       }
     }
 
-    var ok = await tryUrl(url);
-    if (!ok && seq == _loadSeq && url.contains('/api/stream?') && !url.contains('.m3u8')) {
-      // Фоллбэк с явным расширением (.m3u8 для SoundCloud, .mp3 для iOS AVPlayer)
-      final ext = url.contains('src=sc') ? '/api/stream.m3u8?' : '/api/stream.mp3?';
-      ok = await tryUrl(url.replaceFirst('/api/stream?', ext));
+    var ok = await tryUrl(playUrl);
+    if (!ok && seq == _loadSeq && upstreamUrl.contains('/api/stream') && upstreamUrl.contains('src=sc') && !upstreamUrl.contains('.m3u8')) {
+      // SoundCloud HLS fallback (.m3u8) напрямую
+      final hls = upstreamUrl.replaceFirst('/api/stream', '/api/stream.m3u8');
+      ok = await tryUrl(hls);
     }
-    if (!ok && seq == _loadSeq && url.contains('/api/stream') && url.contains('src=yt')) {
+    if (!ok && seq == _loadSeq && upstreamUrl.contains('/api/stream') && upstreamUrl.contains('src=yt')) {
       // Однократный быстрый повтор на случай холодного старта YouTube
-      ok = await tryUrl(url);
+      ok = await tryUrl(playUrl);
     }
     if (!ok && seq == _loadSeq) {
       onJsEvent?.call({'event': 'error'});

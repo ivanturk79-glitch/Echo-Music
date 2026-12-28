@@ -1010,17 +1010,34 @@ function _stopWebFade(){
  try{audioB.pause();audioB.volume=1}catch(e){}
  try{audio.volume=1}catch(e){}
 }
+const _IS_LOCAL_PROXY=(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&!!location.port&&location.port!=='8000');
+window._NOX_PROXY_ORIGIN=_IS_LOCAL_PROXY?location.origin:'';
 window._NOX_VPN_ON=false;
 window._NOX_LOCAL_OK=false;
 window._setNoxNetEnv=function(env){
  if(!env||typeof env!=='object')return;
  window._NOX_VPN_ON=!!env.vpnOn;
  window._NOX_LOCAL_OK=!!env.localServer;
- if(window._NOX_LOCAL_OK){
+ if(env.proxyOrigin){
+  window._NOX_PROXY_ORIGIN=String(env.proxyOrigin);
+  NOX_API=window._NOX_PROXY_ORIGIN;
+  _noxAlive=true;_noxDeadUntil=0;
+ }else if(window._NOX_LOCAL_OK){
   NOX_API='http://127.0.0.1:8000';
   _noxAlive=true;_noxDeadUntil=0;
  }
 };
+if(!_IS_LOCAL_PROXY){
+ const _probeVpnWeb=()=>{
+  const ac=new AbortController();
+  const tm=setTimeout(()=>ac.abort(),1100);
+  fetch('https://www.youtube.com/generate_204?t='+Date.now(),{mode:'no-cors',cache:'no-store',signal:ac.signal})
+   .then(()=>{clearTimeout(tm);window._NOX_VPN_ON=true})
+   .catch(()=>{clearTimeout(tm);window._NOX_VPN_ON=false});
+ };
+ setTimeout(_probeVpnWeb,150);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)_probeVpnWeb()});
+}
 function postNative(payload){
  try{
   if(window.NoxBridge&&typeof window.NoxBridge.postMessage==='function'){
@@ -2200,8 +2217,15 @@ async function go(i,autoplay=true,resOpts={}){
   prefetchNext(i);
   return;
  }
- if(!isBg&&covProm&&_isWeakCover(_getBestCoverRaw(T[i])))await Promise.race([covProm,new Promise(r=>setTimeout(r,650))]);
- if(seq!==_playSeq)return;
+ if(covProm){
+  covProm.then(()=>{
+   if(seq===_playSeq&&S.cur===i){
+    const art=_artworkUrlForSystem(T[i]);
+    if(art)postNative({type:'avUpdateArtwork',artwork:art});
+    upd();
+   }
+  }).catch(()=>{});
+ }
  pLoad(src,T[i],autoplay);
  ensureStudioDuration(T[i]);
  prefetchNext(i);
@@ -3307,7 +3331,7 @@ const STRICT_TUNNEL_SIG=false;  // Переключите в true после в�
 function isAllowedNoxUrl(raw){
  try{
   const u=new URL(String(raw||'').trim());
-  if(u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.port==='8000')return true;
+  if(u.protocol==='http:'&&u.hostname==='127.0.0.1'&&(u.port==='8000'||(_IS_LOCAL_PROXY&&u.origin===location.origin)))return true;
   if(u.protocol!=='https:')return false;
   if(u.username||u.password)return false;
   if(u.port&&u.port!=='443')return false;
@@ -3336,8 +3360,8 @@ async function verifyTunnelSignature(d){
  }catch(e){return false}
 }
 const NOX_LAST_API_STORE='nox-last-api-v1';
-let NOX_API=(()=>{try{const s=localStorage.getItem(NOX_LAST_API_STORE);if(s&&isAllowedNoxUrl(s)&&(USE_NAT_AV()||!_isTunaHost(s)))return s}catch(e){}return NOX_CLOUDPUB_URL})();
-let _noxDeadUntil=0,_invDeadUntil=0,_noxAlive=false,_noxTunnelLoaded=false,_noxTunnelProm=null;
+let NOX_API=(()=>{if(_IS_LOCAL_PROXY)return location.origin;try{const s=localStorage.getItem(NOX_LAST_API_STORE);if(s&&isAllowedNoxUrl(s)&&(USE_NAT_AV()||!_isTunaHost(s)))return s}catch(e){}return NOX_CLOUDPUB_URL})();
+let _noxDeadUntil=0,_invDeadUntil=0,_noxAlive=_IS_LOCAL_PROXY,_noxTunnelLoaded=_IS_LOCAL_PROXY,_noxTunnelProm=null;
 const NOX_INSTALL_STORE='nox-install-id-v1',NOX_SESS_STORE='nox-session-v1';
 let _noxSess=safeJsonParse(localStorage.getItem(NOX_SESS_STORE)||'null',null,v=>v&&typeof v.token==='string'&&typeof v.expires_at==='number');
 function _getInstallId(){
@@ -3436,6 +3460,11 @@ async function _fetchTunnelJsonFromGhApi(){
  }catch(e){return null}
 }
 async function refreshNoxApiUrl(){
+ if(_IS_LOCAL_PROXY){
+  NOX_API=location.origin;_noxAlive=true;_noxDeadUntil=0;_noxTunnelLoaded=true;
+  ensureNoxSession().catch(()=>{});
+  return NOX_API;
+ }
  if(_noxTunnelProm)return _noxTunnelProm;
  _noxTunnelProm=(async()=>{
   const tryApply=async(d)=>{
@@ -3484,9 +3513,9 @@ function fixNoxUrl(u){
    if(_noxSess&&_noxSess.token&&!parsed.searchParams.get('tok'))parsed.searchParams.set('tok',_noxSess.token);
    return streamBase+parsed.pathname+parsed.search;
   }
-  const isNoxStream=/(?:127\.0\.0\.1:8000|trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am|\.tuna\.free)\/api\/stream/i.test(u);
+  const isNoxStream=/(?:127\.0\.0\.1:\d+|trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am|\.tuna\.free)\/api\/stream/i.test(u);
   if(isNoxStream&&isAllowedNoxUrl(streamBase)){
-   const parsed=new URL(u.startsWith('http://')?'https://'+u.slice(7):u);
+   const parsed=new URL((u.startsWith('http://')&&!/^http:\/\/127\.0\.0\.1:/i.test(u))?'https://'+u.slice(7):u);
    if(!isAllowedNoxUrl(parsed.origin))return u;
    if(_noxSess&&_noxSess.token&&!parsed.searchParams.get('tok'))parsed.searchParams.set('tok',_noxSess.token);
    return streamBase+parsed.pathname+parsed.search;
@@ -4886,7 +4915,14 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
   if(!picked.length&&!append){renderEmpty();_flowLoading=false;return}
   // Не блокируем отрисовку экрана ожиданием резолва — резолвим первые 3 реальных трека в T[] в фоне!
   const idxs=picked.map(upsertTrack);
-  idxs.slice(0,3).forEach(id=>{const tr=T[id];if(tr)resolveFullStream(tr).then(()=>preresolveNoxTrack(tr)).catch(()=>{})});
+  idxs.slice(0,3).forEach((id,k)=>{
+   const tr=T[id];
+   if(!tr)return;
+   resolveFullStream(tr).then(()=>{
+    preresolveNoxTrack(tr);
+    if(k===0&&tr.url)postNative({type:'avPreload',url:fixNoxUrl(tr.url)});
+   }).catch(()=>{});
+  });
   if(append){
    const curSet=new Set(S.queue);
    idxs.forEach(id=>{if(!curSet.has(id))S.queue.push(id)});
@@ -8133,7 +8169,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.6.0',APP_BUILD=760,NATIVE_BUILD=550;
+const APP_VERSION='7.7.0',APP_BUILD=770,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
