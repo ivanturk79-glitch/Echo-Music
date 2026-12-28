@@ -1,7 +1,7 @@
 name: nox_music
-description: Nox Music — 120 FPS native Flutter audio player (Impeller + ExoPlayer/AVPlayer).
+description: Nox Music — 100% original Nox UI + native ExoPlayer/AVPlayer audio engine + Smart VPN Turbo.
 publish_to: 'none'
-version: 2.3.0+230
+version: 3.0.0+300
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -16,6 +16,7 @@ dependencies:
   cached_network_image: ^3.4.1
   shared_preferences: ^2.3.3
   path_provider: ^2.1.5
+  webview_flutter: ^4.10.0
 
 dev_dependencies:
   flutter_test:
@@ -23,3 +24,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/www/
+    - assets/www/fonts/
