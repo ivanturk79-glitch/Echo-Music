@@ -405,6 +405,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     required IconData icon,
     required Color tint,
     required List<Color> iconGrad,
+    required bool isEmpty,
     required VoidCallback onTap,
     required VoidCallback onPlay,
   }) {
@@ -424,7 +425,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               colors: [tint.withValues(alpha: 0.18), const Color(0xFF0D0D10)],
               stops: const [0.0, 0.72],
             ),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -452,15 +453,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       HapticFeedback.lightImpact();
                       onPlay();
                     },
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.28),
-                        shape: BoxShape.circle,
+                    child: Opacity(
+                      opacity: isEmpty ? 0.32 : 1.0,
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.play_arrow_rounded, color: Colors.black, size: 20),
                       ),
-                      alignment: Alignment.center,
-                      child: const Icon(Icons.play_arrow_rounded, color: Colors.black, size: 20),
                     ),
                   ),
                 ],
@@ -573,6 +577,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       icon: Icons.favorite_rounded,
                       tint: const Color(0xFFFF6B8B),
                       iconGrad: const [Color(0xFFFF6B8B), Color(0xFF3A1230)],
+                      isEmpty: likedAll.isEmpty,
                       onTap: () => _openTrackListSheet('Мне нравится', likedAll),
                       onPlay: () {
                         if (likedAll.isNotEmpty) {
@@ -589,6 +594,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       icon: Icons.download_rounded,
                       tint: const Color(0xFF5EA8FF),
                       iconGrad: const [Color(0xFF5EA8FF), Color(0xFF132A4A)],
+                      isEmpty: downloads.isEmpty,
                       onTap: () => _openTrackListSheet(
                         'Скачанные',
                         downloads.map((e) => e.track).toList(),
@@ -697,40 +703,49 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // Чипы разделов (цвета обложки!)
-                SizedBox(
-                  height: 36,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      _accentChip(
-                        label: 'Всё',
-                        selected: _section == 'all',
-                        accent: accent,
-                        onTap: () => setState(() => _section = 'all'),
-                      ),
-                      const SizedBox(width: 8),
-                      _accentChip(
-                        label: 'Избранное',
-                        selected: _section == 'liked',
-                        accent: accent,
-                        onTap: () => setState(() => _section = 'liked'),
-                      ),
-                      const SizedBox(width: 8),
-                      _accentChip(
-                        label: 'Плейлисты',
-                        selected: _section == 'pls',
-                        accent: accent,
-                        onTap: () => setState(() => _section = 'pls'),
-                      ),
-                      const SizedBox(width: 8),
-                      _accentChip(
-                        label: 'Артисты',
-                        selected: _section == 'ars',
-                        accent: accent,
-                        onTap: () => setState(() => _section = 'ars'),
-                      ),
-                    ],
+                // Чипы разделов (цвета обложки + фейд правого края!)
+                ShaderMask(
+                  shaderCallback: (bounds) => const LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [Colors.white, Colors.white, Colors.transparent],
+                    stops: [0.0, 0.90, 1.0],
+                  ).createShader(bounds),
+                  blendMode: BlendMode.dstIn,
+                  child: SizedBox(
+                    height: 36,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        _accentChip(
+                          label: 'Всё',
+                          selected: _section == 'all',
+                          accent: accent,
+                          onTap: () => setState(() => _section = 'all'),
+                        ),
+                        const SizedBox(width: 8),
+                        _accentChip(
+                          label: 'Избранное',
+                          selected: _section == 'liked',
+                          accent: accent,
+                          onTap: () => setState(() => _section = 'liked'),
+                        ),
+                        const SizedBox(width: 8),
+                        _accentChip(
+                          label: 'Плейлисты',
+                          selected: _section == 'pls',
+                          accent: accent,
+                          onTap: () => setState(() => _section = 'pls'),
+                        ),
+                        const SizedBox(width: 8),
+                        _accentChip(
+                          label: 'Артисты',
+                          selected: _section == 'ars',
+                          accent: accent,
+                          onTap: () => setState(() => _section = 'ars'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
 

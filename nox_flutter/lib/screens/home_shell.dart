@@ -80,42 +80,50 @@ class _HomeShellState extends State<HomeShell> {
                 if (widget.storage.oledMode) {
                   return const ColoredBox(color: Color(0xFF000000));
                 }
-                return ValueListenableBuilder<Color>(
-                  valueListenable: widget.audio.accentColor,
-                  builder: (_, accent, __) => Stack(
-                    children: [
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 650),
-                        curve: Curves.easeOutCubic,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF000000),
-                          gradient: RadialGradient(
-                            center: const Alignment(0.0, -0.42),
-                            radius: 0.92,
-                            colors: [
-                              accent.withValues(alpha: _tab == 0 ? 0.36 : 0.24),
-                              accent.withValues(alpha: _tab == 0 ? 0.12 : 0.06),
-                              const Color(0xFF000000),
-                            ],
-                            stops: const [0.0, 0.44, 0.85],
+                return ValueListenableBuilder<bool>(
+                  valueListenable: widget.audio.isPlaying,
+                  builder: (_, playing, __) => ValueListenableBuilder<Color>(
+                    valueListenable: widget.audio.accentColor,
+                    builder: (_, accent, __) => AnimatedOpacity(
+                      opacity: playing ? 1.0 : 0.36,
+                      duration: const Duration(milliseconds: 480),
+                      curve: Curves.easeOutCubic,
+                      child: Stack(
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 650),
+                            curve: Curves.easeOutCubic,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF000000),
+                              gradient: RadialGradient(
+                                center: const Alignment(0.0, -0.42),
+                                radius: 0.92,
+                                colors: [
+                                  accent.withValues(alpha: _tab == 0 ? 0.38 : 0.24),
+                                  accent.withValues(alpha: _tab == 0 ? 0.13 : 0.06),
+                                  const Color(0xFF000000),
+                                ],
+                                stops: const [0.0, 0.44, 0.85],
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 700),
-                        curve: Curves.easeOutCubic,
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            center: const Alignment(0.75, 0.55),
-                            radius: 0.85,
-                            colors: [
-                              accent.withValues(alpha: _tab == 0 ? 0.16 : 0.09),
-                              Colors.transparent,
-                            ],
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 700),
+                            curve: Curves.easeOutCubic,
+                            decoration: BoxDecoration(
+                              gradient: RadialGradient(
+                                center: const Alignment(0.75, 0.55),
+                                radius: 0.85,
+                                colors: [
+                                  accent.withValues(alpha: _tab == 0 ? 0.17 : 0.09),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 );
               },

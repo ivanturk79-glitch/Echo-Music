@@ -32,6 +32,8 @@ class _LyricsSheetState extends State<LyricsSheet> {
   bool _translating = false;
   List<String> _translated = const [];
   int _lastActiveIdx = -1;
+  String _fontSizeMode = 'm'; // s | m | l
+  bool _centerAlign = false;
 
   @override
   void initState() {
@@ -182,6 +184,74 @@ class _LyricsSheetState extends State<LyricsSheet> {
                       ],
                     ),
                   ),
+                  // Панель Aa (.lyr-aa-bar): размер текста S / M / L + выравнивание
+                  if (_result != null && !_result!.isEmpty)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(18, 0, 18, 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              for (final (k, lbl) in [('s', 'Aa S'), ('m', 'Aa M'), ('l', 'Aa L')])
+                                GestureDetector(
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    setState(() => _fontSizeMode = k);
+                                  },
+                                  child: Container(
+                                    margin: const EdgeInsets.only(right: 6),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: _fontSizeMode == k
+                                          ? accent.withValues(alpha: 0.28)
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(99),
+                                      border: Border.all(
+                                        color: _fontSizeMode == k
+                                            ? accent.withValues(alpha: 0.56)
+                                            : Colors.white.withValues(alpha: 0.12),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      lbl,
+                                      style: TextStyle(
+                                        color: _fontSizeMode == k ? Colors.white : Colors.white60,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => _centerAlign = !_centerAlign);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.06),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Icon(
+                                _centerAlign ? Icons.format_align_center_rounded : Icons.format_align_left_rounded,
+                                color: Colors.white70,
+                                size: 17,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   Expanded(
                     child: _loading
                         ? const Center(child: CircularProgressIndicator(color: Colors.white))
@@ -358,14 +428,16 @@ class _LyricsSheetState extends State<LyricsSheet> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 11),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: _centerAlign ? CrossAxisAlignment.center : CrossAxisAlignment.start,
                   children: [
                     AnimatedDefaultTextStyle(
                       duration: const Duration(milliseconds: 260),
                       curve: Curves.easeOutCubic,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: alpha),
-                        fontSize: isAct ? 25 : 22,
+                        fontSize: _fontSizeMode == 's'
+                            ? (isAct ? 20 : 17)
+                            : (_fontSizeMode == 'l' ? (isAct ? 29 : 25) : (isAct ? 25 : 22)),
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.5,
                         height: 1.26,
@@ -379,12 +451,16 @@ class _LyricsSheetState extends State<LyricsSheet> {
                               ]
                             : null,
                       ),
-                      child: Text(line.text),
+                      child: Text(
+                        line.text,
+                        textAlign: _centerAlign ? TextAlign.center : TextAlign.left,
+                      ),
                     ),
                     if (trText.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
                         trText,
+                        textAlign: _centerAlign ? TextAlign.center : TextAlign.left,
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: isAct ? 0.68 : 0.28),
                           fontSize: 14,

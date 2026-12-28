@@ -515,7 +515,7 @@ class _WaveScreenState extends State<WaveScreen> with TickerProviderStateMixin {
                                                   Text(
                                                     _fmt(cur != null ? pos : Duration.zero),
                                                     style: TextStyle(
-                                                      color: Colors.white.withValues(alpha: 0.36),
+                                                      color: Colors.white.withValues(alpha: 0.54),
                                                       fontSize: 11,
                                                       fontFeatures: const [FontFeature.tabularFigures()],
                                                     ),
@@ -523,7 +523,7 @@ class _WaveScreenState extends State<WaveScreen> with TickerProviderStateMixin {
                                                   Text(
                                                     _fmt(cur != null ? dur : Duration(seconds: shown?.duration ?? 0)),
                                                     style: TextStyle(
-                                                      color: Colors.white.withValues(alpha: 0.36),
+                                                      color: Colors.white.withValues(alpha: 0.54),
                                                       fontSize: 11,
                                                       fontFeatures: const [FontFeature.tabularFigures()],
                                                     ),
@@ -645,7 +645,7 @@ class _WaveScreenState extends State<WaveScreen> with TickerProviderStateMixin {
                                         overflow: TextOverflow.ellipsis,
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
-                                          color: Colors.white.withValues(alpha: 0.40),
+                                          color: Colors.white.withValues(alpha: 0.56),
                                           fontSize: 12,
                                         ),
                                       ),
@@ -659,66 +659,75 @@ class _WaveScreenState extends State<WaveScreen> with TickerProviderStateMixin {
                                 padding: const EdgeInsets.only(top: 16, bottom: 6),
                                 child: Column(
                                   children: [
-                                    SizedBox(
-                                      height: 36,
-                                      child: ListView.separated(
-                                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                                        scrollDirection: Axis.horizontal,
-                                        itemCount: _moods.length,
-                                        separatorBuilder: (_, __) => const SizedBox(width: 6),
-                                        itemBuilder: (_, i) {
-                                          final m = _moods[i];
-                                          final sel = m == _selectedMood;
-                                          return GestureDetector(
-                                            onTap: () {
-                                              if (_selectedMood == m) return;
-                                              HapticFeedback.selectionClick();
-                                              setState(() => _selectedMood = m);
-                                              _loadWave(autoplay: widget.audio.isPlaying.value);
-                                            },
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 14),
-                                              decoration: BoxDecoration(
-                                                color: sel
-                                                    ? accent.withValues(alpha: 0.24)
-                                                    : Colors.white.withValues(alpha: 0.04),
-                                                borderRadius: BorderRadius.circular(99),
-                                                border: Border.all(
+                                    ShaderMask(
+                                      shaderCallback: (bounds) => const LinearGradient(
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                        colors: [Colors.white, Colors.white, Colors.transparent],
+                                        stops: [0.0, 0.90, 1.0],
+                                      ).createShader(bounds),
+                                      blendMode: BlendMode.dstIn,
+                                      child: SizedBox(
+                                        height: 36,
+                                        child: ListView.separated(
+                                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                                          scrollDirection: Axis.horizontal,
+                                          itemCount: _moods.length,
+                                          separatorBuilder: (_, __) => const SizedBox(width: 6),
+                                          itemBuilder: (_, i) {
+                                            final m = _moods[i];
+                                            final sel = m == _selectedMood;
+                                            return GestureDetector(
+                                              onTap: () {
+                                                if (_selectedMood == m) return;
+                                                HapticFeedback.selectionClick();
+                                                setState(() => _selectedMood = m);
+                                                _loadWave(autoplay: widget.audio.isPlaying.value);
+                                              },
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                                decoration: BoxDecoration(
                                                   color: sel
-                                                      ? accent.withValues(alpha: 0.54)
-                                                      : Colors.white.withValues(alpha: 0.10),
+                                                      ? accent.withValues(alpha: 0.24)
+                                                      : Colors.white.withValues(alpha: 0.04),
+                                                  borderRadius: BorderRadius.circular(99),
+                                                  border: Border.all(
+                                                    color: sel
+                                                        ? accent.withValues(alpha: 0.54)
+                                                        : Colors.white.withValues(alpha: 0.10),
+                                                  ),
+                                                  boxShadow: sel
+                                                      ? [
+                                                          BoxShadow(
+                                                            color: accent.withValues(alpha: 0.22),
+                                                            blurRadius: 14,
+                                                            offset: const Offset(0, 4),
+                                                          ),
+                                                        ]
+                                                      : null,
                                                 ),
-                                                boxShadow: sel
-                                                    ? [
-                                                        BoxShadow(
-                                                          color: accent.withValues(alpha: 0.22),
-                                                          blurRadius: 14,
-                                                          offset: const Offset(0, 4),
-                                                        ),
-                                                      ]
-                                                    : null,
-                                              ),
-                                              alignment: Alignment.center,
-                                              child: Text(
-                                                m,
-                                                style: TextStyle(
-                                                  color: sel
-                                                      ? Colors.white
-                                                      : Colors.white.withValues(alpha: 0.58),
-                                                  fontSize: 12.5,
-                                                  fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
+                                                alignment: Alignment.center,
+                                                child: Text(
+                                                  m,
+                                                  style: TextStyle(
+                                                    color: sel
+                                                        ? Colors.white
+                                                        : Colors.white.withValues(alpha: 0.58),
+                                                    fontSize: 12.5,
+                                                    fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                          );
-                                        },
+                                            );
+                                          },
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(height: 10),
                                     Text(
                                       'Новые релизы и миксы ↓',
                                       style: TextStyle(
-                                        color: Colors.white.withValues(alpha: 0.32),
+                                        color: Colors.white.withValues(alpha: 0.46),
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w500,
                                       ),

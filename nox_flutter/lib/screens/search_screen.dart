@@ -159,56 +159,65 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               ),
             ),
-            SizedBox(
-              height: 52,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                scrollDirection: Axis.horizontal,
-                itemCount: _sources.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, i) {
-                  final (key, label) = _sources[i];
-                  final sel = key == _src;
-                  return GestureDetector(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      setState(() => _src = key);
-                      if (_ctrl.text.trim().isNotEmpty) _submit();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: sel
-                            ? accent.withValues(alpha: 0.24)
-                            : Colors.white.withValues(alpha: 0.04),
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(
+            ShaderMask(
+              shaderCallback: (bounds) => const LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [Colors.white, Colors.white, Colors.transparent],
+                stops: [0.0, 0.90, 1.0],
+              ).createShader(bounds),
+              blendMode: BlendMode.dstIn,
+              child: SizedBox(
+                height: 52,
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _sources.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) {
+                    final (key, label) = _sources[i];
+                    final sel = key == _src;
+                    return GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _src = key);
+                        if (_ctrl.text.trim().isNotEmpty) _submit();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
                           color: sel
-                              ? accent.withValues(alpha: 0.54)
-                              : Colors.white.withValues(alpha: 0.10),
+                              ? accent.withValues(alpha: 0.24)
+                              : Colors.white.withValues(alpha: 0.04),
+                          borderRadius: BorderRadius.circular(99),
+                          border: Border.all(
+                            color: sel
+                                ? accent.withValues(alpha: 0.54)
+                                : Colors.white.withValues(alpha: 0.10),
+                          ),
+                          boxShadow: sel
+                              ? [
+                                  BoxShadow(
+                                    color: accent.withValues(alpha: 0.22),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ]
+                              : null,
                         ),
-                        boxShadow: sel
-                            ? [
-                                BoxShadow(
-                                  color: accent.withValues(alpha: 0.22),
-                                  blurRadius: 14,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          color: sel ? Colors.white : Colors.white.withValues(alpha: 0.58),
-                          fontSize: 13,
-                          fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
+                        alignment: Alignment.center,
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            color: sel ? Colors.white : Colors.white.withValues(alpha: 0.58),
+                            fontSize: 13,
+                            fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
             if (_suggestions.isNotEmpty)
@@ -255,6 +264,103 @@ class _SearchScreenState extends State<SearchScreen> {
                                   itemCount: _results.length,
                                   itemBuilder: (_, i) {
                                     final t = _results[i];
+                                    if (i == 0) {
+                                      return GestureDetector(
+                                        onTap: () {
+                                          HapticFeedback.lightImpact();
+                                          widget.audio.playQueue(_results, 0);
+                                        },
+                                        child: Container(
+                                          margin: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+                                          padding: const EdgeInsets.all(14),
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(20),
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                              colors: [
+                                                accent.withValues(alpha: 0.18),
+                                                Colors.white.withValues(alpha: 0.045),
+                                              ],
+                                            ),
+                                            border: Border.all(
+                                              color: Colors.white.withValues(alpha: 0.11),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              NoxCover(
+                                                rawUrl: t.cover,
+                                                fallbackLetter: t.title,
+                                                size: 64,
+                                                radius: 14,
+                                                api: widget.api,
+                                              ),
+                                              const SizedBox(width: 14),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      'ЛУЧШИЙ РЕЗУЛЬТАТ',
+                                                      style: TextStyle(
+                                                        color: Colors.white.withValues(alpha: 0.55),
+                                                        fontSize: 10.5,
+                                                        fontWeight: FontWeight.w700,
+                                                        letterSpacing: 0.8,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 3),
+                                                    Text(
+                                                      t.title,
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 16,
+                                                        fontWeight: FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 2),
+                                                    Text(
+                                                      t.artist,
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        color: Colors.white.withValues(alpha: 0.62),
+                                                        fontSize: 13,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Container(
+                                                width: 42,
+                                                height: 42,
+                                                decoration: const BoxDecoration(
+                                                  color: Colors.white,
+                                                  shape: BoxShape.circle,
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: Color(0x66000000),
+                                                      blurRadius: 18,
+                                                      offset: Offset(0, 6),
+                                                    ),
+                                                  ],
+                                                ),
+                                                alignment: Alignment.center,
+                                                child: const Icon(
+                                                  Icons.play_arrow_rounded,
+                                                  color: Colors.black,
+                                                  size: 24,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    }
                                     return TrackTile(
                                       track: t,
                                       api: widget.api,

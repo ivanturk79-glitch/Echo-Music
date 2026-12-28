@@ -392,17 +392,29 @@ class FullPlayerSheet extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
                 child: Column(
                   children: [
-                    // Шапка: ⌄ | Nox + badge | •••
+                    // Шапка: стеклянная капсула ⌄ | Nox + badge | стеклянная капсула •••
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        IconButton(
-                          onPressed: () => Navigator.pop(context),
-                          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                          icon: Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: Colors.white.withValues(alpha: 0.78),
-                            size: 28,
+                        GestureDetector(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            Navigator.pop(context);
+                          },
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.06),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: Colors.white.withValues(alpha: 0.84),
+                              size: 26,
+                            ),
                           ),
                         ),
                         Column(
@@ -410,7 +422,7 @@ class FullPlayerSheet extends StatelessWidget {
                             Text(
                               'Nox',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.54),
+                                color: Colors.white.withValues(alpha: 0.72),
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -418,19 +430,31 @@ class FullPlayerSheet extends StatelessWidget {
                             Text(
                               offline.isDownloaded(track) ? 'Оффлайн' : track.src.toUpperCase(),
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.36),
-                                fontSize: 10.5,
+                                color: Colors.white.withValues(alpha: 0.54),
+                                fontSize: 11,
                               ),
                             ),
                           ],
                         ),
-                        IconButton(
-                          onPressed: () => _openMoreSheet(context, track),
-                          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                          icon: Icon(
-                            Icons.more_horiz_rounded,
-                            color: Colors.white.withValues(alpha: 0.78),
-                            size: 24,
+                        GestureDetector(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            _openMoreSheet(context, track);
+                          },
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.06),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              Icons.more_horiz_rounded,
+                              color: Colors.white.withValues(alpha: 0.84),
+                              size: 22,
+                            ),
                           ),
                         ),
                       ],
@@ -463,7 +487,7 @@ class FullPlayerSheet extends StatelessWidget {
                           child: Container(
                             key: ValueKey(track.stableKey),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(22),
                               border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
                               boxShadow: [
                                 BoxShadow(
@@ -482,7 +506,7 @@ class FullPlayerSheet extends StatelessWidget {
                               rawUrl: track.cover,
                               fallbackLetter: track.title,
                               size: covSize,
-                              radius: 18,
+                              radius: 22,
                               api: api,
                             ),
                           ),
@@ -589,8 +613,8 @@ class FullPlayerSheet extends StatelessWidget {
                               SliderTheme(
                                 data: SliderTheme.of(context).copyWith(
                                   trackHeight: 2.5,
-                                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4.5),
-                                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5.5),
+                                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 15),
                                   activeTrackColor: Colors.white,
                                   inactiveTrackColor: Colors.white.withValues(alpha: 0.16),
                                   thumbColor: Colors.white,
@@ -668,25 +692,40 @@ class FullPlayerSheet extends StatelessWidget {
                                 HapticFeedback.lightImpact();
                                 audio.togglePlayPause();
                               },
-                              child: SizedBox(
-                                width: 64,
-                                height: 64,
-                                child: Center(
-                                  child: buf
-                                      ? const SizedBox(
-                                          width: 28,
-                                          height: 28,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.6,
-                                            color: Colors.white,
-                                          ),
-                                        )
-                                      : Icon(
-                                          playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                                          color: Colors.white,
-                                          size: 46,
-                                        ),
+                              child: Container(
+                                width: 66,
+                                height: 66,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: accent.withValues(alpha: 0.34),
+                                      blurRadius: 28,
+                                      offset: const Offset(0, 10),
+                                    ),
+                                    const BoxShadow(
+                                      color: Color(0x80000000),
+                                      blurRadius: 20,
+                                      offset: Offset(0, 8),
+                                    ),
+                                  ],
                                 ),
+                                alignment: Alignment.center,
+                                child: buf
+                                    ? const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Colors.black,
+                                        ),
+                                      )
+                                    : Icon(
+                                        playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                        color: Colors.black,
+                                        size: 36,
+                                      ),
                               ),
                             ),
                           ),

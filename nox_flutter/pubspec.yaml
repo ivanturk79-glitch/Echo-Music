@@ -1,7 +1,7 @@
 name: nox_music
 description: Nox Music — 120 FPS native Flutter audio player (Impeller + ExoPlayer/AVPlayer).
 publish_to: 'none'
-version: 2.2.0+220
+version: 2.3.0+230
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

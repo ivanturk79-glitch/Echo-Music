@@ -33,7 +33,7 @@ Future<void> main() async {
       builder: () => NoxAudioHandler(api: api, storage: storage, offline: offline),
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'com.nox.flutter.channel.audio',
-        androidNotificationChannelName: 'Nox Music',
+        androidNotificationChannelName: 'Nox',
         androidNotificationOngoing: true,
         androidStopForegroundOnPause: true,
       ),
@@ -79,13 +79,102 @@ class NoxFlutterApp extends StatelessWidget {
           surface: Color(0xFF09090C),
         ),
       ),
-      home: HomeShell(
-        api: api,
-        audio: audio,
-        storage: storage,
-        offline: offline,
-        lyrics: lyrics,
+      home: _NoxSplashGate(
+        child: HomeShell(
+          api: api,
+          audio: audio,
+          storage: storage,
+          offline: offline,
+          lyrics: lyrics,
+        ),
       ),
     );
   }
+}
+
+/// Фирменный сплэш-экран #noxSplash (3 белые вертикальные полоски + NOX на чистом #000000)
+class _NoxSplashGate extends StatefulWidget {
+  final Widget child;
+  const _NoxSplashGate({required this.child});
+
+  @override
+  State<_NoxSplashGate> createState() => _NoxSplashGateState();
+}
+
+class _NoxSplashGateState extends State<_NoxSplashGate> {
+  bool _fading = false;
+  bool _gone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 420), () {
+      if (!mounted) return;
+      setState(() => _fading = true);
+      Future.delayed(const Duration(milliseconds: 340), () {
+        if (mounted) setState(() => _gone = true);
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        widget.child,
+        if (!_gone)
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: _fading,
+              child: AnimatedOpacity(
+                opacity: _fading ? 0.0 : 1.0,
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutCubic,
+                child: ColoredBox(
+                  color: const Color(0xFF000000),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            _bar(26),
+                            const SizedBox(width: 9),
+                            _bar(46),
+                            const SizedBox(width: 9),
+                            _bar(34),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'NOX',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 7.0,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _bar(double h) => Container(
+        width: 9,
+        height: h,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(99),
+        ),
+      );
 }
