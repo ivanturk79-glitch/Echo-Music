@@ -54,7 +54,10 @@ class LocalWwwServer {
     _server!.listen(_handleRequest, onError: (_) {});
   }
 
+  static final RegExp _anyLoopbackApiRe = RegExp(r'^http://127\.0\.0\.1:\d+(/api/.*)$', caseSensitive: false);
+
   /// Превращает локальный или относительный URL в реальный upstream URL (без петель на самого себя).
+  /// Также переписывает устаревшие случайные порты 127.0.0.1:<OLD_PORT>/api/... из кэша localStorage.
   String resolveUpstreamUrl(String rawUrl) {
     final u = rawUrl.trim();
     if (u.isEmpty) return '';
@@ -64,6 +67,10 @@ class LocalWwwServer {
     if (_port > 0 && u.startsWith(originUrl)) {
       final tail = u.substring(originUrl.length);
       return '$activeUpstreamBase${tail.startsWith('/') ? tail : '/$tail'}';
+    }
+    final m = _anyLoopbackApiRe.firstMatch(u);
+    if (m != null) {
+      return '$activeUpstreamBase${m.group(1)}';
     }
     return u;
   }

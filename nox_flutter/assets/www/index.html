@@ -1246,6 +1246,7 @@ window._onNativeAudio=function(ev){
   if(rawD>0){_nat.d=_effDur(tr,rawD);_consumeResumePos(tr,_nat.d)}
   bars();
  }else if(ev.event==='play'){
+  _natActive=true;
   _nat.paused=false;_nat.ended=false;_nat.tTs=performance.now();
   if(_endedGuard!==S.cur)_endedGuard=-1;
   S.play=true;upd();
@@ -1259,6 +1260,7 @@ window._onNativeAudio=function(ev){
   _nat.t=Number(ev.t||0);_nat.tTs=performance.now();
   const rawD=Number(ev.d||0);
   if(rawD>0)_nat.d=rawD;
+  if(ev.playing||rawD>0)_natActive=true;
   _nat.paused=!ev.playing;_nat.ended=false;_nat.buffering=false;
   S.play=!!ev.playing;S.loading=false;
   // Если WKWebView перезагрузился после iOS Jetsam, пока AVPlayer играл — подхватываем активный трек без прерывания звука!
@@ -2275,9 +2277,13 @@ function togglePlay(){
   upd();
   return;
  }
- if(USE_NAT_AV()){
+ if(_isNatPlaying()){
   if(!_nat.d&&!_nat.t&&_nat.paused){go(S.cur,true);return}
   if(_nat.paused)pResume();else pPause();
+  return;
+ }
+ if(USE_NAT_AV()&&(!audio.src||!audio.src.startsWith('blob:'))){
+  go(S.cur,true);
   return;
  }
  // Дополнительная страховка на случай, если WebView сбросил источник audio.
@@ -3339,7 +3345,7 @@ const STRICT_TUNNEL_SIG=false;  // Переключите в true после в�
 function isAllowedNoxUrl(raw){
  try{
   const u=new URL(String(raw||'').trim());
-  if(u.protocol==='http:'&&u.hostname==='127.0.0.1'&&(u.port==='8000'||(_IS_LOCAL_PROXY&&u.origin===location.origin)))return true;
+  if(u.protocol==='http:'&&u.hostname==='127.0.0.1'&&(u.port==='8080'||u.port==='8000'||(_IS_LOCAL_PROXY&&u.origin===location.origin)))return true;
   if(u.protocol!=='https:')return false;
   if(u.username||u.password)return false;
   if(u.port&&u.port!=='443')return false;
@@ -3523,8 +3529,9 @@ function fixNoxUrl(u){
   }
   const isNoxStream=/(?:127\.0\.0\.1:\d+|trycloudflare\.com|\.lhr\.life|\.serveo\.net|\.serveousercontent\.com|\.cloudpub\.ru|\.tuna\.am|\.2na\.am|\.tuna\.free)\/api\/stream/i.test(u);
   if(isNoxStream&&isAllowedNoxUrl(streamBase)){
-   const parsed=new URL((u.startsWith('http://')&&!/^http:\/\/127\.0\.0\.1:/i.test(u))?'https://'+u.slice(7):u);
-   if(!isAllowedNoxUrl(parsed.origin))return u;
+   const isLoopback=/^http:\/\/127\.0\.0\.1:\d+\//i.test(u);
+   const parsed=new URL((u.startsWith('http://')&&!isLoopback)?'https://'+u.slice(7):u);
+   if(!isLoopback&&!isAllowedNoxUrl(parsed.origin))return u;
    if(_noxSess&&_noxSess.token&&!parsed.searchParams.get('tok'))parsed.searchParams.set('tok',_noxSess.token);
    return streamBase+parsed.pathname+parsed.search;
   }
@@ -8177,7 +8184,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.8.0',APP_BUILD=780,NATIVE_BUILD=550;
+const APP_VERSION='7.8.1',APP_BUILD=781,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');

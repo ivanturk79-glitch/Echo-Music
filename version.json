@@ -1,8 +1,8 @@
 {
-  "version": "7.8.0",
-  "build": 780,
+  "version": "7.8.1",
+  "build": 781,
   "minNative": 550,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "3b4a8678fcec642a50482426dcc0192219c61cba01eb85e3c5cb8617055cce71",
-  "notes": "Полный аудит: фикс порта Termux (8080), нативного кроссфейда, оффлайн-треков (blob:), предзагрузки следующего трека и безопасного OTA"
+  "sha256": "f5396b292194519d0fdb960aa6ac5078fbc7622c57c8df4e2dce32397746fcb3",
+  "notes": "Фикс запуска треков по кнопке Play (порт 8080 в isAllowedNoxUrl, переписывание старых портов из кэша, синхронизация _natActive)"
 }
