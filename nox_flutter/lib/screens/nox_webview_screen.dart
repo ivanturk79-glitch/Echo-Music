@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -26,7 +27,9 @@ class NoxWebViewScreen extends StatefulWidget {
 class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBindingObserver {
   late final WebViewController _ctrl;
   bool _pageReady = false;
+  bool _loadFailed = false;
   NoxNetEnv? _lastEnv;
+  Timer? _otaBootWatchdog;
 
   @override
   void initState() {
@@ -42,26 +45,76 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
       ..addJavaScriptChannel('NoxBridge', onMessageReceived: _onJsMessage)
       ..setNavigationDelegate(
         NavigationDelegate(
+          onPageStarted: (_) {
+            if (_loadFailed && mounted) {
+              setState(() => _loadFailed = false);
+            }
+          },
           onPageFinished: (_) {
             _pageReady = true;
+            if (_loadFailed && mounted) {
+              setState(() => _loadFailed = false);
+            }
             if (_lastEnv != null) {
               _pushNetEnv(_lastEnv!);
             }
             unawaited(_refreshNetEnv());
             widget.audio.sendSync();
           },
+          onWebResourceError: (err) {
+            if (err.isForMainFrame == true) {
+              unawaited(_handleMainFrameError());
+            }
+          },
         ),
       )
       ..loadRequest(Uri.parse(widget.server.indexUrl));
 
+    unawaited(_armOtaWatchdogIfPending());
     unawaited(_refreshNetEnv());
+  }
+
+  Future<void> _armOtaWatchdogIfPending() async {
+    if (await widget.server.hasPendingOta()) {
+      _startOtaBootWatchdog();
+    }
+  }
+
+  void _startOtaBootWatchdog() {
+    _otaBootWatchdog?.cancel();
+    _otaBootWatchdog = Timer(const Duration(seconds: 8), () async {
+      await widget.server.rollbackOta();
+      if (mounted) {
+        await _ctrl.loadRequest(
+          Uri.parse('${widget.server.indexUrl}?rollback=${DateTime.now().millisecondsSinceEpoch}'),
+        );
+      }
+    });
+  }
+
+  Future<void> _handleMainFrameError() async {
+    if (await widget.server.hasPendingOta()) {
+      _otaBootWatchdog?.cancel();
+      await widget.server.rollbackOta();
+      if (mounted) {
+        await _ctrl.loadRequest(
+          Uri.parse('${widget.server.indexUrl}?rollback=${DateTime.now().millisecondsSinceEpoch}'),
+        );
+      }
+      return;
+    }
+    if (mounted) {
+      setState(() => _loadFailed = true);
+    }
   }
 
   @override
   void dispose() {
+    _otaBootWatchdog?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     widget.audio.onJsEvent = null;
     widget.audio.onJsCommand = null;
+    widget.vpnProbe.dispose();
     super.dispose();
   }
 
@@ -132,6 +185,20 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
             autoplay: map['autoplay'] != false,
           ));
           break;
+        case 'avCrossfade':
+          final url = (map['url'] ?? '').toString();
+          if (url.isEmpty) return;
+          unawaited(widget.audio.avCrossfade(
+            url: url,
+            title: (map['title'] ?? 'Nox').toString(),
+            artist: (map['artist'] ?? '').toString(),
+            artwork: (map['artwork'] ?? '').toString(),
+            duration: (map['duration'] is num) ? (map['duration'] as num).toDouble() : 0.0,
+            maxDuration: (map['maxDuration'] is num) ? (map['maxDuration'] as num).toDouble() : 0.0,
+            rate: (map['rate'] is num) ? (map['rate'] as num).toDouble() : 1.0,
+            fadeSec: (map['fadeSec'] is num) ? (map['fadeSec'] as num).toDouble() : 2.0,
+          ));
+          break;
         case 'avPreload':
           final url = (map['url'] ?? '').toString();
           if (url.isNotEmpty) widget.audio.avPreload(url);
@@ -165,12 +232,28 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
         case 'avSync':
           widget.audio.sendSync();
           break;
+        case 'castPicker':
+          final hint = Platform.isIOS
+              ? 'Откройте Пункт управления → AirPlay для выбора ТВ или колонки'
+              : 'Используйте системную «Трансляцию экрана» или подключите Bluetooth-колонку';
+          _runJs('if(typeof toast==="function")toast(${jsonEncode(hint)});');
+          break;
+        case 'airplay':
+          final hint = Platform.isIOS
+              ? 'Смахните сверху справа (Пункт управления) и выберите значок AirPlay'
+              : 'На Android вывод звука настраивается в шторке уведомлений → «Вывод медиа»';
+          _runJs('if(typeof toast==="function")toast(${jsonEncode(hint)});');
+          break;
+        case 'popExit':
+          SystemNavigator.pop();
+          break;
         case 'otaApply':
           final html = (map['html'] ?? '').toString();
           if (html.length > 10000) {
             unawaited(() async {
-              final ok = await widget.server.saveOtaHtml(html);
+              final ok = await widget.server.savePendingOtaHtml(html);
               if (ok && mounted) {
+                _startOtaBootWatchdog();
                 await _ctrl.loadRequest(
                   Uri.parse('${widget.server.indexUrl}?ota=${DateTime.now().millisecondsSinceEpoch}'),
                 );
@@ -179,6 +262,8 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
           }
           break;
         case 'otaConfirmBoot':
+          _otaBootWatchdog?.cancel();
+          unawaited(widget.server.confirmOtaBoot());
           break;
         default:
           break;
@@ -192,18 +277,62 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
+        if (!_pageReady || _loadFailed) {
+          SystemNavigator.pop();
+          return;
+        }
         _runJs(
           '(()=>{const o=document.querySelector(".sheet.on");'
           'if(o){const b=o.querySelector("[data-act=closepl],[data-act=closelist],[data-act=close]");'
           'if(b)b.click();else o.classList.remove("on");return;}'
-          'const fl=document.querySelector("#nav button[data-tab=flow]");if(fl)fl.click();})();',
+          'if(document.body.dataset.s&&document.body.dataset.s!=="flow"){'
+          'const fl=document.querySelector("#nav button[data-tab=flow]");if(fl){fl.click();return;}}'
+          'if(window.NoxBridge)window.NoxBridge.postMessage(JSON.stringify({type:"popExit"}));})();',
         );
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF000000),
         body: SafeArea(
           bottom: false,
-          child: WebViewWidget(controller: _ctrl),
+          child: Stack(
+            children: [
+              WebViewWidget(controller: _ctrl),
+              if (_loadFailed)
+                Container(
+                  color: const Color(0xFF000000),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Не удалось загрузить Nox',
+                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () {
+                          setState(() => _loadFailed = false);
+                          _ctrl.loadRequest(Uri.parse(widget.server.indexUrl));
+                        },
+                        child: const Text('Повторить'),
+                      ),
+                      const SizedBox(height: 10),
+                      TextButton(
+                        onPressed: () async {
+                          await widget.server.rollbackOta(clearConfirmed: true);
+                          if (mounted) {
+                            setState(() => _loadFailed = false);
+                            await _ctrl.loadRequest(Uri.parse(widget.server.indexUrl));
+                          }
+                        },
+                        child: const Text('Сбросить OTA-обновление', style: TextStyle(color: Colors.white70)),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

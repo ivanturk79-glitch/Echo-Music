@@ -1,25 +1,29 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Локальный HTTP-сервер на 127.0.0.1:random:
-/// 1. Раздаёт оригинальный index.html (с поддержкой OTA) и шрифты Onest/Unbounded.
-/// 2. Проксирует same-origin /api/* на локальный Termux (127.0.0.1:8000, 5мс) или CloudPub
-///    через пул постоянных keep-alive соединений (0 CORS, 0 OPTIONS preflight!).
-/// 3. Отдаёт потоковое аудио /nox-stream.(m4a|mp3|m3u8)?u=... с пробросом Range / 206,
-///    гарантируя правильное расширение файла для iOS AVPlayer (-11828 fix) и Android ExoPlayer.
+/// 1. Раздаёт оригинальный index.html (с безопасным двухфазным OTA и откатом) и шрифты Onest/Unbounded.
+/// 2. Проксирует same-origin /api/* на локальный Termux (127.0.0.1:8080, 5мс) или CloudPub
+///    через пул keep-alive соединений с пробросом gzip (0 CORS, 0 OPTIONS preflight!).
+/// 3. Отдаёт потоковое аудио /nox-stream.(m4a|mp3|m3u8)?u=...&t=<nonce> с пробросом Range / 206,
+///    защитой от локального SSRF и отсечкой HTML-ошибок туннеля.
 class LocalWwwServer {
   static const String cloudPubBase = 'https://jointly-endorsing-grison.cloudpub.ru';
-  static const String localTermuxBase = 'http://127.0.0.1:8000';
+  static const String localTermuxBase = 'http://127.0.0.1:8080';
+  static const int _maxApiBodyBytes = 5 * 1024 * 1024;
   static const String _ua =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 
+  final String _streamToken = _genNonce();
   HttpServer? _server;
   int _port = 0;
   File? _otaFile;
+  File? _otaPendingFile;
   bool useLocalTermux = false;
 
   late final HttpClient _http = HttpClient()
@@ -27,6 +31,12 @@ class LocalWwwServer {
     ..idleTimeout = const Duration(seconds: 45)
     ..maxConnectionsPerHost = 12
     ..autoUncompress = false;
+
+  static String _genNonce() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+    return base64UrlEncode(bytes).replaceAll('=', '');
+  }
 
   String get originUrl => 'http://127.0.0.1:$_port';
   String get indexUrl => '$originUrl/index.html';
@@ -37,6 +47,7 @@ class LocalWwwServer {
     try {
       final dir = await getApplicationDocumentsDirectory();
       _otaFile = File('${dir.path}/nox_ota_index.html');
+      _otaPendingFile = File('${dir.path}/nox_ota_pending.html');
     } catch (_) {}
     _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     _port = _server!.port;
@@ -58,18 +69,17 @@ class LocalWwwServer {
   }
 
   /// Оборачивает аудио-ссылку в локальный потоковый URL с явным расширением (.m4a / .mp3)
-  /// для мгновенного нативного воспроизведения в iOS AVPlayer и Android ExoPlayer.
+  /// и одноразовым per-launch токеном для защиты от сторонних приложений на loopback.
   String buildNativeStreamUrl(String rawUrl) {
     final upstream = resolveUpstreamUrl(rawUrl);
     if (upstream.isEmpty) return '';
     final lower = upstream.toLowerCase();
-    // HLS плейлисты (.m3u8) уже имеют расширение и относительные сегменты — отдаём напрямую!
     if (lower.contains('.m3u8')) {
       return upstream;
     }
     final isM4a = lower.contains('src=yt') || lower.contains('.m4a') || lower.contains('mime=audio%2Fmp4');
     final ext = isM4a ? 'm4a' : 'mp3';
-    return '$originUrl/nox-stream.$ext?u=${Uri.encodeQueryComponent(upstream)}';
+    return '$originUrl/nox-stream.$ext?u=${Uri.encodeQueryComponent(upstream)}&t=$_streamToken';
   }
 
   /// Фоновый прогрев первых 64 КБ следующего трека (прогревает TLS + кэш на сервере).
@@ -92,14 +102,49 @@ class LocalWwwServer {
     } catch (_) {}
   }
 
-  Future<bool> saveOtaHtml(String html) async {
+  /// Сохраняет OTA во временный pending-файл. Промоут в основной произойдёт только после otaConfirmBoot!
+  Future<bool> savePendingOtaHtml(String html) async {
     if (html.length < 10000 || !html.contains('<html')) return false;
-    final f = _otaFile;
-    if (f == null) return false;
-    final tmp = File('${f.path}.tmp');
+    final pf = _otaPendingFile;
+    if (pf == null) return false;
+    final tmp = File('${pf.path}.tmp');
     await tmp.writeAsBytes(utf8.encode(html), flush: true);
-    await tmp.rename(f.path);
+    await tmp.rename(pf.path);
     return true;
+  }
+
+  /// Подтверждает успешную загрузку pending OTA и делает его постоянным.
+  Future<void> confirmOtaBoot() async {
+    final pf = _otaPendingFile;
+    final of = _otaFile;
+    if (pf == null || of == null) return;
+    try {
+      if (await pf.exists()) {
+        await pf.rename(of.path);
+      }
+    } catch (_) {}
+  }
+
+  /// Откатывает нестартовавший pending OTA (или полностью сбрасывает битый OTA).
+  Future<void> rollbackOta({bool clearConfirmed = false}) async {
+    try {
+      if (_otaPendingFile != null && await _otaPendingFile!.exists()) {
+        await _otaPendingFile!.delete();
+      }
+      if (clearConfirmed && _otaFile != null && await _otaFile!.exists()) {
+        await _otaFile!.delete();
+      }
+    } catch (_) {}
+  }
+
+  Future<bool> hasPendingOta() async {
+    final pf = _otaPendingFile;
+    if (pf == null) return false;
+    try {
+      return await pf.exists();
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _handleRequest(HttpRequest req) async {
@@ -126,9 +171,10 @@ class LocalWwwServer {
   }
 
   void _setCors(HttpResponse res) {
-    res.headers.set('Access-Control-Allow-Origin', '*');
+    res.headers.set('Access-Control-Allow-Origin', originUrl);
+    res.headers.set('Vary', 'Origin');
     res.headers.set('Access-Control-Allow-Methods', 'GET, POST, HEAD, OPTIONS');
-    res.headers.set('Access-Control-Allow-Headers', 'Content-Type, X-Nox-Session, Range');
+    res.headers.set('Access-Control-Allow-Headers', 'Content-Type, X-Nox-Session, X-Tg-Init-Data, Range');
     res.headers.set(
       'Access-Control-Expose-Headers',
       'Content-Range, Content-Length, Accept-Ranges, X-Nox-Corrected-Query, X-Nox-Lyrics-Match',
@@ -140,7 +186,16 @@ class LocalWwwServer {
     List<int>? bodyBytes;
     if (req.method != 'GET' && req.method != 'HEAD') {
       final builder = BytesBuilder(copy: false);
+      var total = 0;
       await for (final chunk in req) {
+        total += chunk.length;
+        if (total > _maxApiBodyBytes) {
+          _setCors(req.response);
+          req.response.statusCode = HttpStatus.requestEntityTooLarge;
+          req.response.write('{"ok":false,"error":"payload_too_large"}');
+          await req.response.close();
+          return;
+        }
         builder.add(chunk);
       }
       bodyBytes = builder.takeBytes();
@@ -160,7 +215,15 @@ class LocalWwwServer {
             );
         upReq.followRedirects = true;
         upReq.headers.set('User-Agent', _ua);
-        for (final h in const ['content-type', 'x-nox-session', 'range', 'accept']) {
+        for (final h in const [
+          'content-type',
+          'x-nox-session',
+          'x-tg-init-data',
+          'range',
+          'accept',
+          'accept-encoding',
+          'if-none-match',
+        ]) {
           final val = req.headers.value(h);
           if (val != null && val.isNotEmpty) {
             upReq.headers.set(h, val);
@@ -193,10 +256,12 @@ class LocalWwwServer {
       req.response.statusCode = upResp.statusCode;
       for (final h in const [
         'content-type',
+        'content-encoding',
         'content-length',
         'content-range',
         'accept-ranges',
         'cache-control',
+        'etag',
         'x-nox-corrected-query',
         'x-nox-lyrics-match',
       ]) {
@@ -205,7 +270,12 @@ class LocalWwwServer {
           req.response.headers.set(h, v);
         }
       }
-      await upResp.pipe(req.response);
+      if (req.method == 'HEAD') {
+        await upResp.drain<void>();
+        await req.response.close();
+      } else {
+        await upResp.pipe(req.response);
+      }
     } catch (_) {
       try {
         await req.response.close();
@@ -214,6 +284,12 @@ class LocalWwwServer {
   }
 
   Future<void> _proxyAudioStream(HttpRequest req) async {
+    final token = req.uri.queryParameters['t'] ?? '';
+    if (token != _streamToken) {
+      req.response.statusCode = HttpStatus.forbidden;
+      await req.response.close();
+      return;
+    }
     final rawTarget = req.uri.queryParameters['u'] ?? '';
     final target = resolveUpstreamUrl(rawTarget);
     if (target.isEmpty || !target.startsWith('http')) {
@@ -238,14 +314,24 @@ class LocalWwwServer {
       }
 
       final upResp = await upReq.close().timeout(const Duration(seconds: 16));
+      final upCt = (upResp.headers.value('content-type') ?? '').toLowerCase();
+
+      // Если туннель или CDN вернул HTML-заглушку вместо аудио — отдаём 502, а не кормим мусором плеер!
+      if (upCt.contains('text/html')) {
+        await upResp.drain<void>();
+        _setCors(req.response);
+        req.response.statusCode = HttpStatus.badGateway;
+        await req.response.close();
+        return;
+      }
+
       _setCors(req.response);
       req.response.statusCode = upResp.statusCode;
 
       final fallbackCt = req.uri.path.endsWith('.m4a') ? 'audio/mp4' : 'audio/mpeg';
-      final upCt = upResp.headers.value('content-type') ?? '';
       req.response.headers.set(
         'Content-Type',
-        (upCt.isNotEmpty && !upCt.contains('text/html') && !upCt.contains('octet-stream')) ? upCt : fallbackCt,
+        (upCt.isNotEmpty && !upCt.contains('octet-stream')) ? upCt : fallbackCt,
       );
 
       for (final h in const ['content-length', 'content-range', 'accept-ranges']) {
@@ -254,7 +340,12 @@ class LocalWwwServer {
           req.response.headers.set(h, v);
         }
       }
-      await upResp.pipe(req.response);
+      if (req.method == 'HEAD') {
+        await upResp.drain<void>();
+        await req.response.close();
+      } else {
+        await upResp.pipe(req.response);
+      }
     } catch (_) {
       try {
         req.response.statusCode = HttpStatus.badGateway;
@@ -274,15 +365,19 @@ class LocalWwwServer {
         return;
       }
 
-      if (rel == '/index.html' && _otaFile != null && await _otaFile!.exists()) {
-        final otaBytes = await _otaFile!.readAsBytes();
-        if (otaBytes.length > 10000) {
-          req.response.statusCode = HttpStatus.ok;
-          req.response.headers.set('Content-Type', 'text/html; charset=utf-8');
-          req.response.headers.set('Cache-Control', 'no-cache, no-store');
-          req.response.add(otaBytes);
-          await req.response.close();
-          return;
+      if (rel == '/index.html') {
+        for (final candidate in <File?>[_otaPendingFile, _otaFile]) {
+          if (candidate != null && await candidate.exists()) {
+            final otaBytes = await candidate.readAsBytes();
+            if (otaBytes.length > 10000) {
+              req.response.statusCode = HttpStatus.ok;
+              req.response.headers.set('Content-Type', 'text/html; charset=utf-8');
+              req.response.headers.set('Cache-Control', 'no-cache, no-store');
+              req.response.add(otaBytes);
+              await req.response.close();
+              return;
+            }
+          }
         }
       }
 

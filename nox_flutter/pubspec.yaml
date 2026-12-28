@@ -1,7 +1,7 @@
 name: nox_music
 description: Nox Music — 100% original Nox UI + native ExoPlayer/AVPlayer audio engine + Smart VPN Turbo.
 publish_to: 'none'
-version: 3.1.0+310
+version: 3.2.0+320
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -13,8 +13,6 @@ dependencies:
   just_audio: ^0.9.42
   audio_service: ^0.18.15
   audio_session: ^0.1.21
-  cached_network_image: ^3.4.1
-  shared_preferences: ^2.3.3
   path_provider: ^2.1.5
   webview_flutter: ^4.10.0
 

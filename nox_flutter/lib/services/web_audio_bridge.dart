@@ -8,7 +8,7 @@ typedef JsEventSink = void Function(Map<String, dynamic> event);
 typedef JsCommandSink = void Function(String jsCode);
 
 /// Нативный ExoPlayer (Android) / AVPlayer (iOS) движок с 300мс fast-start буфером,
-/// экраном блокировки (audio_service) и потоковым прокси без ошибок iOS -11828.
+/// поддержкой кроссфейда, экраном блокировки (audio_service) и потоковым прокси.
 class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   final LocalWwwServer wwwServer;
 
@@ -23,6 +23,8 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     ),
   );
 
+  final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
+
   JsEventSink? onJsEvent;
   JsCommandSink? onJsCommand;
 
@@ -30,6 +32,7 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   String _title = 'Nox';
   String _artist = '';
   double _maxDuration = 0;
+  double _targetVolume = 1.0;
   DateTime _lastTimeSent = DateTime.fromMillisecondsSinceEpoch(0);
   bool _endedFiredForSeq = false;
   String _lastPreloadedUrl = '';
@@ -40,18 +43,20 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   }
 
   Future<void> _initSession() async {
-    final session = await AudioSession.instance;
-    await session.configure(const AudioSessionConfiguration.music());
+    try {
+      final session = await AudioSession.instance;
+      await session.configure(const AudioSessionConfiguration.music());
+    } catch (_) {}
   }
 
   void _bindStreams() {
-    _player.playbackEventStream.listen(_broadcastState);
+    _subs.add(_player.playbackEventStream.listen(_broadcastState));
 
-    _player.playingStream.listen((playing) {
+    _subs.add(_player.playingStream.listen((playing) {
       onJsEvent?.call({'event': playing ? 'play' : 'pause'});
-    });
+    }));
 
-    _player.durationStream.listen((dur) {
+    _subs.add(_player.durationStream.listen((dur) {
       if (dur != null && dur > Duration.zero) {
         final dSec = dur.inMilliseconds / 1000.0;
         final curItem = mediaItem.value;
@@ -60,9 +65,9 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
         }
         onJsEvent?.call({'event': 'meta', 'd': dSec});
       }
-    });
+    }));
 
-    _player.positionStream.listen((pos) {
+    _subs.add(_player.positionStream.listen((pos) {
       final now = DateTime.now();
       if (now.difference(_lastTimeSent).inMilliseconds < 220) return;
       _lastTimeSent = now;
@@ -79,14 +84,14 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
         'd': dSec,
         'playing': _player.playing,
       });
-    });
+    }));
 
-    _player.processingStateStream.listen((state) {
+    _subs.add(_player.processingStateStream.listen((state) {
       if (state == ProcessingState.completed && !_endedFiredForSeq) {
         _endedFiredForSeq = true;
         onJsEvent?.call({'event': 'ended'});
       }
-    });
+    }));
   }
 
   void _broadcastState(PlaybackEvent event) {
@@ -137,6 +142,52 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     unawaited(wwwServer.warmStream(url));
   }
 
+  /// Плавный кроссфейд-переход: короткий fade-out текущего трека -> avLoad -> плавный fade-in.
+  Future<void> avCrossfade({
+    required String url,
+    required String title,
+    required String artist,
+    String artwork = '',
+    double duration = 0,
+    double maxDuration = 0,
+    double rate = 1.0,
+    double fadeSec = 2.0,
+  }) async {
+    final startSeq = _loadSeq;
+    final baseVol = _targetVolume.clamp(0.05, 1.0);
+    if (_player.playing) {
+      for (final step in const [0.75, 0.50, 0.28, 0.12]) {
+        if (_loadSeq != startSeq) return;
+        try {
+          await _player.setVolume((baseVol * step).clamp(0.0, 1.0));
+        } catch (_) {}
+        await Future<void>.delayed(const Duration(milliseconds: 90));
+      }
+    }
+    if (_loadSeq != startSeq) return;
+    await avLoad(
+      url: url,
+      title: title,
+      artist: artist,
+      artwork: artwork,
+      duration: duration,
+      maxDuration: maxDuration,
+      rate: rate,
+      autoplay: true,
+      initialVolume: (baseVol * 0.25).clamp(0.05, 1.0),
+    );
+    final afterSeq = _loadSeq;
+    final fadeSteps = fadeSec > 1.0 ? 5 : 3;
+    for (var i = 1; i <= fadeSteps; i++) {
+      if (_loadSeq != afterSeq) return;
+      await Future<void>.delayed(const Duration(milliseconds: 110));
+      final v = baseVol * (0.25 + 0.75 * (i / fadeSteps));
+      try {
+        await _player.setVolume(v.clamp(0.0, 1.0));
+      } catch (_) {}
+    }
+  }
+
   Future<void> avLoad({
     required String url,
     required String title,
@@ -146,6 +197,7 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     double maxDuration = 0,
     double rate = 1.0,
     bool autoplay = true,
+    double? initialVolume,
   }) async {
     final seq = ++_loadSeq;
     _endedFiredForSeq = false;
@@ -172,6 +224,7 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
         final src = AudioSource.uri(Uri.parse(target));
         await _player.setAudioSource(src).timeout(const Duration(seconds: 18));
         if (seq != _loadSeq) return true;
+        await _player.setVolume((initialVolume ?? _targetVolume).clamp(0.0, 1.0));
         if ((rate - 1.0).abs() > 0.01) {
           await _player.setSpeed(rate.clamp(0.5, 2.0));
         }
@@ -186,12 +239,10 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
 
     var ok = await tryUrl(playUrl);
     if (!ok && seq == _loadSeq && upstreamUrl.contains('/api/stream') && upstreamUrl.contains('src=sc') && !upstreamUrl.contains('.m3u8')) {
-      // SoundCloud HLS fallback (.m3u8) напрямую
       final hls = upstreamUrl.replaceFirst('/api/stream', '/api/stream.m3u8');
       ok = await tryUrl(hls);
     }
     if (!ok && seq == _loadSeq && upstreamUrl.contains('/api/stream') && upstreamUrl.contains('src=yt')) {
-      // Однократный быстрый повтор на случай холодного старта YouTube
       ok = await tryUrl(playUrl);
     }
     if (!ok && seq == _loadSeq) {
@@ -215,11 +266,16 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   }
 
   Future<void> setVolume(double vol) async {
-    await _player.setVolume(vol.clamp(0.0, 1.0));
+    _targetVolume = vol.clamp(0.0, 1.0);
+    try {
+      await _player.setVolume(_targetVolume);
+    } catch (_) {}
   }
 
   Future<void> setRate(double rate) async {
-    await _player.setSpeed(rate.clamp(0.5, 2.0));
+    try {
+      await _player.setSpeed(rate.clamp(0.5, 2.0));
+    } catch (_) {}
   }
 
   @override
@@ -229,12 +285,16 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> pause() async {
-    await _player.pause();
+    try {
+      await _player.pause();
+    } catch (_) {}
   }
 
   @override
   Future<void> seek(Duration position) async {
-    await _player.seek(position);
+    try {
+      await _player.seek(position);
+    } catch (_) {}
   }
 
   @override
@@ -249,7 +309,17 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> stop() async {
-    await _player.stop();
+    try {
+      await _player.stop();
+    } catch (_) {}
     await super.stop();
+  }
+
+  Future<void> dispose() async {
+    for (final s in _subs) {
+      await s.cancel();
+    }
+    _subs.clear();
+    await _player.dispose();
   }
 }

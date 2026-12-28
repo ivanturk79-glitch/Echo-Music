@@ -17,12 +17,16 @@ class NoxNetEnv {
 }
 
 /// Умная авто-проверка сети (<1.2с):
-/// 1. Локальный Termux сервер на 127.0.0.1:8000 (5мс на Android).
+/// 1. Локальный Termux сервер на 127.0.0.1:8080 (5мс на Android).
 /// 2. Наличие активного VPN (прямой доступ к YouTube 204 / SoundCloud без таймаута).
 class VpnProbeService {
   final http.Client _client = http.Client();
+  bool _disposed = false;
 
   Future<NoxNetEnv> probe() async {
+    if (_disposed) {
+      return const NoxNetEnv(localServer: false, vpnOn: false);
+    }
     final results = await Future.wait<bool>([
       _probeLocalTermux(),
       _probeVpnDirect(),
@@ -36,7 +40,7 @@ class VpnProbeService {
   Future<bool> _probeLocalTermux() async {
     try {
       final r = await _client
-          .get(Uri.parse('http://127.0.0.1:8000/api/health'))
+          .get(Uri.parse('http://127.0.0.1:8080/api/health'))
           .timeout(const Duration(milliseconds: 450));
       return r.statusCode == 200;
     } catch (_) {
@@ -69,5 +73,11 @@ class VpnProbeService {
     } catch (_) {
       return false;
     }
+  }
+
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _client.close();
   }
 }
