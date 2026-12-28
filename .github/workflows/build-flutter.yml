@@ -84,6 +84,15 @@ jobs:
                   with open(sg, "w", encoding="utf-8") as f:
                       f.write(s)
 
+          gp = "android/gradle.properties"
+          if os.path.exists(gp):
+              g = open(gp, "r", encoding="utf-8").read()
+              g = re.sub(r"android\.enableJetifier\s*=\s*true", "android.enableJetifier=false", g)
+              if "android.enableJetifier" not in g:
+                  g += "\nandroid.enableJetifier=false\n"
+              with open(gp, "w", encoding="utf-8") as f:
+                  f.write(g)
+
           for bg in ("android/app/build.gradle", "android/app/build.gradle.kts"):
               if os.path.exists(bg):
                   s = open(bg, "r", encoding="utf-8").read()
