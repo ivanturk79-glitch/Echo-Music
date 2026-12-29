@@ -1,19 +1,21 @@
 export const config = { runtime: 'edge' };
 
 const NOX_ORIGIN = 'https://silent-lynx-9669.a.tuna.free';
+const RELAY_ORIGIN = 'https://nox-tg-relay.vercel.app';
 const ALLOWED_FILE_PREFIXES = [
   NOX_ORIGIN + '/api/tg_file/',
   'https://jointly-endorsing-grison.cloudpub.ru/api/tg_file/',
 ];
 const NOX_HEADERS = {
-  'User-Agent': 'NoxRelay/1.3',
+  'User-Agent': 'NoxRelay/1.4',
   'tuna-skip-browser-warning': '1',
 };
 const SC_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const CORS_HDRS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Range',
+  'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges',
 };
 
 let _scClientId = '';
@@ -42,6 +44,45 @@ async function getScClientId(force = false) {
     } catch (_) {}
   }
   return '';
+}
+
+function isAllowedScMediaHost(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || ''));
+    if (u.protocol !== 'https:') return false;
+    const h = u.hostname.toLowerCase();
+    return h === 'sndcdn.com' || h.endsWith('.sndcdn.com') || h === 'soundcloud.cloud' || h.endsWith('.soundcloud.cloud');
+  } catch (_) {
+    return false;
+  }
+}
+
+async function resolveScStreamUrl(raw, cid) {
+  let transUrl = raw.startsWith('https://api-v2.soundcloud.com/') ? raw : '';
+  if (!transUrl) {
+    const resR = await fetch(
+      'https://api-v2.soundcloud.com/resolve?' + new URLSearchParams({ url: raw, client_id: cid }),
+      { headers: { 'User-Agent': SC_UA } }
+    );
+    if (!resR.ok) return { status: resR.status, url: '', isHls: false };
+    const trk = await resR.json();
+    const trans = (trk && trk.media && trk.media.transcodings) || [];
+    // Предпочитаем HLS (audio/mpeg или aac/mp4) для мгновенного старта в iOS AVPlayer/ExoPlayer, или progressive
+    const valid = trans.filter((t) => t && t.url && !t.snipped && !String(t.url).includes('/preview/') && t.format);
+    let chosen =
+      valid.find((t) => t.format.protocol === 'hls' && /mpeg|mp4|aac/i.test(String(t.format.mime_type || ''))) ||
+      valid.find((t) => t.format.protocol === 'progressive') ||
+      valid.find((t) => t.format.protocol === 'hls');
+    transUrl = chosen ? String(chosen.url) : '';
+  }
+  if (!transUrl) return { status: 404, url: '', isHls: false };
+  const sep = transUrl.includes('?') ? '&' : '?';
+  const mr = await fetch(`${transUrl}${sep}client_id=${encodeURIComponent(cid)}`, { headers: { 'User-Agent': SC_UA } });
+  if (!mr.ok) return { status: mr.status, url: '', isHls: false };
+  const md = await mr.json();
+  const finalUrl = String((md && md.url) || '');
+  const isHls = finalUrl.includes('.m3u8') || transUrl.includes('/hls');
+  return { status: 200, url: finalUrl, isHls };
 }
 
 function isAllowedFileUrl(u) {
@@ -88,7 +129,7 @@ export default async function handler(req) {
     return new Response('ok', { status: 200, headers: CORS_HDRS });
   }
 
-  // SoundCloud Search Edge Proxy (работает в РФ без VPN за ~300мс!)
+  // SoundCloud Search Edge Proxy
   if (path === '/sc-search') {
     const q = (url.searchParams.get('q') || '').trim();
     const limit = Math.min(40, Math.max(5, Number(url.searchParams.get('limit') || 25)));
@@ -136,7 +177,7 @@ export default async function handler(req) {
     }
   }
 
-  // SoundCloud Resolve Edge Proxy (быстрый резолв transcoding/track URL -> прямая CDN-ссылка!)
+  // SoundCloud Resolve Edge Proxy
   if (path === '/sc-resolve') {
     const raw = (url.searchParams.get('url') || '').trim();
     if (!raw || (!raw.startsWith('https://soundcloud.com/') && !raw.startsWith('https://api-v2.soundcloud.com/'))) {
@@ -153,43 +194,13 @@ export default async function handler(req) {
           headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
         });
       }
-      let transUrl = raw.startsWith('https://api-v2.soundcloud.com/') ? raw : '';
-      if (!transUrl) {
-        const resR = await fetch(
-          'https://api-v2.soundcloud.com/resolve?' + new URLSearchParams({ url: raw, client_id: cid }),
-          { headers: { 'User-Agent': SC_UA } }
-        );
-        if (!resR.ok) {
-          return new Response(JSON.stringify({ ok: false, status: resR.status }), {
-            status: 502,
-            headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
-          });
-        }
-        const trk = await resR.json();
-        const trans = (trk && trk.media && trk.media.transcodings) || [];
-        let chosen = trans.find((t) => t && !t.snipped && !String(t.url || '').includes('/preview/') && t.format && t.format.protocol === 'progressive');
-        if (!chosen) {
-          chosen = trans.find((t) => t && !t.snipped && !String(t.url || '').includes('/preview/') && t.format && t.format.protocol === 'hls');
-        }
-        transUrl = chosen ? String(chosen.url || '') : '';
+      let res = await resolveScStreamUrl(raw, cid);
+      if (res.status === 401 || res.status === 403) {
+        cid = await getScClientId(true);
+        if (cid) res = await resolveScStreamUrl(raw, cid);
       }
-      if (!transUrl) {
-        return new Response(JSON.stringify({ ok: false, error: 'no_transcoding' }), {
-          status: 404,
-          headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
-        });
-      }
-      const sep = transUrl.includes('?') ? '&' : '?';
-      const mr = await fetch(`${transUrl}${sep}client_id=${encodeURIComponent(cid)}`, { headers: { 'User-Agent': SC_UA } });
-      if (!mr.ok) {
-        return new Response(JSON.stringify({ ok: false, status: mr.status }), {
-          status: 502,
-          headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
-        });
-      }
-      const md = await mr.json();
-      return new Response(JSON.stringify({ ok: Boolean(md && md.url), url: (md && md.url) || '' }), {
-        status: 200,
+      return new Response(JSON.stringify({ ok: Boolean(res.url), url: res.url || '', isHls: res.isHls }), {
+        status: res.url ? 200 : 502,
         headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
       });
     } catch (e) {
@@ -197,6 +208,94 @@ export default async function handler(req) {
         status: 502,
         headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
       });
+    }
+  }
+
+  // SoundCloud HLS Playlist / Stream Edge Proxy (~500мс в РФ без VPN и без Termux!)
+  if (path === '/sc-m3u8') {
+    const raw = (url.searchParams.get('url') || '').trim();
+    if (!raw || (!raw.startsWith('https://soundcloud.com/') && !raw.startsWith('https://api-v2.soundcloud.com/'))) {
+      return new Response('Bad Request', { status: 400, headers: CORS_HDRS });
+    }
+    try {
+      let cid = await getScClientId(false);
+      if (!cid) return new Response('No client_id', { status: 502, headers: CORS_HDRS });
+      let res = await resolveScStreamUrl(raw, cid);
+      if (res.status === 401 || res.status === 403) {
+        cid = await getScClientId(true);
+        if (cid) res = await resolveScStreamUrl(raw, cid);
+      }
+      if (!res.url || !isAllowedScMediaHost(res.url)) {
+        return new Response('Stream unavailable', { status: 502, headers: CORS_HDRS });
+      }
+      const upHdrs = { 'User-Agent': SC_UA };
+      const rng = req.headers.get('range');
+      if (rng && !res.isHls) upHdrs['Range'] = rng;
+      const up = await fetch(res.url, { headers: upHdrs });
+      if (!up.ok && up.status !== 206) {
+        return new Response('Upstream error', { status: 502, headers: CORS_HDRS });
+      }
+      const ct = (up.headers.get('content-type') || '').toLowerCase();
+      if (res.isHls || ct.includes('mpegurl') || res.url.includes('.m3u8')) {
+        const m3u8Text = await up.text();
+        const baseForRel = new URL(res.url);
+        const rewritten = m3u8Text
+          .split('\n')
+          .map((ln) => {
+            const s = ln.trim();
+            if (!s) return ln;
+            if (s.startsWith('#')) {
+              return ln.replace(/URI="([^"]+)"/g, (_, uRel) => {
+                const abs = new URL(uRel, baseForRel).toString();
+                return `URI="${RELAY_ORIGIN}/api/relay?p=sc-seg&u=${encodeURIComponent(abs)}"`;
+              });
+            }
+            const abs = new URL(s, baseForRel).toString();
+            return `${RELAY_ORIGIN}/api/relay?p=sc-seg&u=${encodeURIComponent(abs)}`;
+          })
+          .join('\n');
+        return new Response(req.method === 'HEAD' ? null : rewritten, {
+          status: 200,
+          headers: {
+            ...CORS_HDRS,
+            'Content-Type': 'application/vnd.apple.mpegurl',
+            'Cache-Control': 'no-cache',
+          },
+        });
+      }
+      const outHdrs = new Headers(CORS_HDRS);
+      outHdrs.set('Content-Type', ct || 'audio/mpeg');
+      for (const hk of ['content-length', 'content-range', 'accept-ranges']) {
+        const hv = up.headers.get(hk);
+        if (hv) outHdrs.set(hk, hv);
+      }
+      return new Response(req.method === 'HEAD' ? null : up.body, { status: up.status, headers: outHdrs });
+    } catch (e) {
+      return new Response('Edge error: ' + String(e), { status: 502, headers: CORS_HDRS });
+    }
+  }
+
+  // SoundCloud Audio Segment Edge Proxy (SSRF-безопасный: только sndcdn.com / soundcloud.cloud!)
+  if (path === '/sc-seg') {
+    const segUrl = (url.searchParams.get('u') || '').trim();
+    if (!isAllowedScMediaHost(segUrl)) {
+      return new Response('Forbidden', { status: 403, headers: CORS_HDRS });
+    }
+    try {
+      const upHdrs = { 'User-Agent': SC_UA };
+      const rng = req.headers.get('range');
+      if (rng) upHdrs['Range'] = rng;
+      const up = await fetch(segUrl, { headers: upHdrs });
+      const outHdrs = new Headers(CORS_HDRS);
+      outHdrs.set('Content-Type', up.headers.get('content-type') || 'audio/mpeg');
+      outHdrs.set('Cache-Control', 'public, max-age=3600');
+      for (const hk of ['content-length', 'content-range', 'accept-ranges']) {
+        const hv = up.headers.get(hk);
+        if (hv) outHdrs.set(hk, hv);
+      }
+      return new Response(req.method === 'HEAD' ? null : up.body, { status: up.status, headers: outHdrs });
+    } catch (_) {
+      return new Response('Segment error', { status: 502, headers: CORS_HDRS });
     }
   }
 
@@ -214,7 +313,6 @@ export default async function handler(req) {
     }
   }
 
-  // Telegram Reverse-Webhook: Telegram -> Vercel -> Android Nox Server -> Vercel -> Telegram!
   if (path === '/webhook' && req.method === 'POST') {
     const secret = req.headers.get('x-telegram-bot-api-secret-token') || '';
     if (!secret) return new Response('Forbidden', { status: 403 });
