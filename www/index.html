@@ -2134,7 +2134,7 @@ function prefetchNext(curIdx){
     preresolveNoxTrack(nt);
     if(ni===nextIndices[0]){
      if(USE_NAT_AV()&&/^https?:\/\//i.test(nt.url)){
-      postNative({type:'avPreload',url:nt.url});
+      postNative({type:'avPreload',url:nt.url,title:nt.n||'Nox',artist:nt.a||'',artwork:_artworkUrlForSystem(nt),duration:nt.d||0});
      }else if(!USE_NAT_AV()&&/^https?:\/\//i.test(nt.url)&&(nt.url.includes('src=mp3')||!nt.url.startsWith(NOX_API+'/api/stream'))){
       _preAudio.src=nt.url;_preAudio.load();
       if(!IS_NATIVE)cacheAudioUrl(nt.url);
@@ -7081,16 +7081,18 @@ function _concatBytes(parts){
  for(const p of parts){out.set(p,off);off+=p.byteLength}
  return out;
 }
-async function _fetchTextAny(url){
+async function _fetchTextAny(url,signal){
+ if(signal&&signal.aborted)throw new DOMException('Aborted','AbortError');
  if(IS_NATIVE&&CAP_HTTP){
   const r=await nativeHttpGet(url);
   if(r&&r.status>=200&&r.status<300&&typeof r.data==='string')return r.data;
   return '';
  }
- const r=await fetch(url);
+ const r=await fetch(url,signal?{signal}:undefined);
  return r.ok?await r.text():'';
 }
-async function _fetchBytesAny(url){
+async function _fetchBytesAny(url,signal){
+ if(signal&&signal.aborted)throw new DOMException('Aborted','AbortError');
  if(IS_NATIVE&&CAP_HTTP){
   const isNox=isAllowedNoxUrl(url);
   const hr=await CAP_HTTP.get({
@@ -7105,12 +7107,12 @@ async function _fetchBytesAny(url){
   }
   throw new Error('HTTP '+(hr?hr.status:'net'));
  }
- const r=await fetch(url);
+ const r=await fetch(url,signal?{signal}:undefined);
  if(!r.ok)throw new Error('HTTP '+r.status);
  return new Uint8Array(await r.arrayBuffer());
 }
-async function _downloadHlsAudio(m3u8Url,onProg){
- let text=await _fetchTextAny(m3u8Url);
+async function _downloadHlsAudio(m3u8Url,onProg,signal){
+ let text=await _fetchTextAny(m3u8Url,signal);
  let baseUrl=m3u8Url;
  if(!text||!text.includes('#EXTM3U'))throw new Error('Некорректный HLS-поток');
  // Если это master-плейлист — берём первый вариант потока
@@ -7119,7 +7121,7 @@ async function _downloadHlsAudio(m3u8Url,onProg){
   const firstVar=lines.find(l=>!l.startsWith('#'));
   if(!firstVar)throw new Error('Пустой HLS-плейлист');
   baseUrl=new URL(firstVar,m3u8Url).href;
-  text=await _fetchTextAny(baseUrl);
+  text=await _fetchTextAny(baseUrl,signal);
   if(!text||!text.includes('#EXTM3U'))throw new Error('Не удалось прочитать HLS-поток');
  }
  const segs=[];
@@ -7140,11 +7142,12 @@ async function _downloadHlsAudio(m3u8Url,onProg){
  if(!segs.length)throw new Error('Нет аудиосегментов');
  const parts=new Array(segs.length);
  let done=0;
- const BATCH=6;
+ const BATCH=8;
  for(let i=0;i<segs.length;i+=BATCH){
+  if(signal&&signal.aborted)throw new DOMException('Aborted','AbortError');
   const slice=segs.slice(i,i+BATCH);
   await Promise.all(slice.map(async(su,j)=>{
-   parts[i+j]=await _fetchBytesAny(su);
+   parts[i+j]=await _fetchBytesAny(su,signal);
    done++;
    if(onProg)onProg(done,segs.length);
   }));
@@ -7208,33 +7211,66 @@ function renderOfflineCard(){
  }
  const ohc=$('offHubCard');if(ohc)ohc.classList.toggle('is-empty',n===0);
 }
+let _dlAbortCtrl=null;
+function stopAllOfflineDownloads(validIds){
+ _batchDlStop=true;
+ _batchDlActive=false;
+ _dlBusy=false;
+ _dlCurKey='';
+ _dlQueue.length=0;
+ if(_dlAbortCtrl){try{_dlAbortCtrl.abort()}catch(e){}_dlAbortCtrl=null}
+ const b=$('plDlAllBtn');
+ if(b&&Array.isArray(validIds)){
+  const doneNow=validIds.filter(i=>T[i]&&isTrackOffline(T[i])).length;
+  const allDone=doneNow===validIds.length&&validIds.length>0;
+  b.classList.toggle('on',allDone);
+  b.textContent=allDone?`✓ Все треки скачаны (${validIds.length})`:`↓ Скачать все треки (${doneNow}/${validIds.length})`;
+ }
+ toast('Загрузка остановлена');
+}
 async function downloadPlaylistOffline(ids){
  const valid=(ids||[]).filter(i=>T[i]);
  if(!valid.length){toast('Плейлист пуст');return}
  if(_batchDlActive){
-  _batchDlStop=true;
-  toast('Останавливаю загрузку плейлиста...');
+  stopAllOfflineDownloads(valid);
   return;
  }
  const todo=valid.filter(i=>!isTrackOffline(T[i]));
  if(!todo.length){toast('Все треки плейлиста уже скачаны оффлайн!');return}
  _batchDlActive=true;_batchDlStop=false;
- const btn=$('plDlAllBtn');
- let okCnt=0,failCnt=0;
- try{
-  for(let k=0;k<todo.length;k++){
-   if(_batchDlStop)break;
+ _dlAbortCtrl=new AbortController();
+ const sig=_dlAbortCtrl.signal;
+ const updateBtn=()=>{
+  const b=$('plDlAllBtn');
+  if(!b||!_batchDlActive)return;
+  const already=valid.filter(i=>isTrackOffline(T[i])).length;
+  b.textContent=`Остановить · скачиваю ${Math.min(already+1,valid.length)}/${valid.length}...`;
+ };
+ updateBtn();
+ let okCnt=0,failCnt=0,cursor=0;
+ const CONCURRENCY=3;
+ const worker=async()=>{
+  while(!_batchDlStop&&!sig.aborted){
+   const k=cursor++;
+   if(k>=todo.length)break;
    const idx=todo[k];
-   const already=valid.filter(i=>isTrackOffline(T[i])).length;
-   if(btn)btn.textContent=`Остановить · скачиваю ${already+1}/${valid.length}...`;
-   // Ждём, если сейчас качается одиночный трек
-   while(_dlBusy&&!_batchDlStop)await new Promise(r=>setTimeout(r,200));
-   if(_batchDlStop)break;
-   await toggleOfflineDownload(idx,true);
-   if(isTrackOffline(T[idx]))okCnt++;else failCnt++;
+   updateBtn();
+   try{
+    await _downloadSingleTrackCore(idx,true,sig);
+    if(isTrackOffline(T[idx]))okCnt++;else if(!_batchDlStop)failCnt++;
+   }catch(e){
+    if(e&&e.name==='AbortError')break;
+    failCnt++;
+   }
+   updateBtn();
   }
+ };
+ try{
+  await Promise.all(Array.from({length:Math.min(CONCURRENCY,todo.length)},()=>worker()));
  }finally{
+  const wasStopped=_batchDlStop||sig.aborted;
   _batchDlActive=false;
+  if(_dlAbortCtrl&&_dlAbortCtrl.signal===sig)_dlAbortCtrl=null;
   const doneNow=valid.filter(i=>isTrackOffline(T[i])).length;
   const b=$('plDlAllBtn');
   if(b){
@@ -7242,7 +7278,9 @@ async function downloadPlaylistOffline(ids){
    b.classList.toggle('on',allDone);
    b.textContent=allDone?`✓ Все треки скачаны (${valid.length})`:`↓ Скачать все треки (${doneNow}/${valid.length})`;
   }
-  toast(_batchDlStop?`Загрузка остановлена (скачано ${okCnt})`:(failCnt?`Скачано ${okCnt} трек. (не удалось: ${failCnt})`:`Плейлист полностью скачан оффлайн (${okCnt} трек.)!`));
+  if(!wasStopped){
+   toast(failCnt?`Скачано ${okCnt} трек. (не удалось: ${failCnt})`:`Плейлист полностью скачан оффлайн (${okCnt} трек.)!`);
+  }
  }
 }
 const _dlQueue=[];
@@ -7269,6 +7307,139 @@ function _detectAudioExt(bytes,fallbackUrl){
  const isMp4=/\.m4a|mp4|src=yt/i.test(fallbackUrl||'');
  return {ext:isMp4?'m4a':'mp3',mime:isMp4?'audio/mp4':'audio/mpeg'};
 }
+async function _downloadSingleTrackCore(idx,silent=false,signal=null){
+ if(idx<0||!T[idx])return;
+ const tr=T[idx],k=_offKey(tr);
+ if(offlineIndex[k])return;
+ if(signal&&signal.aborted)throw new DOMException('Aborted','AbortError');
+ if(!_noxTunnelLoaded)await refreshNoxApiUrl().catch(()=>{});
+ if(IS_NATIVE&&(tr.sc_prog_url||tr.sc_trans_url||(tr.url&&tr.url.startsWith('sc-direct:')))){
+  await scDirectResolve(tr,true).catch(()=>{});
+ }else if(IS_NATIVE&&(tr.mp3_url||(tr.url&&tr.url.startsWith('mp3-direct:')))){
+  await mp3DirectResolve(tr).catch(()=>{});
+ }
+ if(!tr.full||!tr.url||(tr.url&&(tr.url.startsWith('sc-direct:')||tr.url.startsWith('mp3-direct:')))){
+  await resolveFullStream(tr).catch(()=>{});
+ }
+ if(signal&&signal.aborted)throw new DOMException('Aborted','AbortError');
+ let url=fixNoxUrl(tr.url);
+ const srvDlUrl=_serverDownloadUrl(tr);
+ if((!url||url.startsWith('sc-direct:')||url.startsWith('mp3-direct:'))&&!srvDlUrl)throw new Error('Не удалось получить ссылку на аудио');
+ const meta={n:tr.n,a:tr.a,file:tr.file||('off:'+k),d:tr.d||0,origD:tr.origD||tr.d||0,url:url||srvDlUrl,cover:tr.cover||coverCache[tr.file]||'',c:tr.c,src:tr.src||'Offline',full:true,sc_trans_url:tr.sc_trans_url||'',sc_prog_url:tr.sc_prog_url||'',sc_url:tr.sc_url||'',vid:tr.vid||'',mp3_url:tr.mp3_url||''};
+ const isEdgeHls=!!(url&&url.includes('nox-tg-relay.vercel.app')&&url.includes('sc-m3u8'));
+ const looksLikeHls=isEdgeHls||/\.m3u8(\?|$)/i.test(url||'')||(url||'').includes('/hls/')||(url||'').includes('playlist.m3u8');
+
+ // Нативное скачивание в iOS .ipa (Capacitor FS)
+ if(IS_NATIVE&&CAP_FS){
+  let audioBytes=null,ext='mp3',mime='audio/mpeg';
+  let lastPct=-1;
+  const onProg=(d,tot)=>{
+   if(silent)return;
+   const pct=Math.round((d/tot)*100);
+   if(pct>=lastPct+15||d===tot){lastPct=pct;toast(`Скачиваю... ${pct}%`)}
+  };
+  const trySrvDl=async()=>{
+   if(!srvDlUrl)return null;
+   try{
+    const b=await _fetchBytesAny(srvDlUrl,signal);
+    if(b&&b.byteLength>=30000)return b;
+   }catch(e){if(e&&e.name==='AbortError')throw e}
+   return null;
+  };
+  if(isEdgeHls){
+   try{const hls=await _downloadHlsAudio(url,onProg,signal);audioBytes=hls.bytes;ext=hls.ext;mime=hls.mime}catch(e){if(e&&e.name==='AbortError')throw e}
+  }else if(looksLikeHls&&srvDlUrl){
+   audioBytes=await trySrvDl();
+  }
+  if(!audioBytes&&url&&!url.startsWith('sc-direct:')&&!url.startsWith('mp3-direct:')){
+   if(looksLikeHls){
+    try{const hls=await _downloadHlsAudio(url,onProg,signal);audioBytes=hls.bytes;ext=hls.ext;mime=hls.mime}catch(e){if(e&&e.name==='AbortError')throw e}
+   }else{
+    try{
+     const rawBytes=await _fetchBytesAny(url,signal);
+     const head=String.fromCharCode.apply(null,rawBytes.subarray(0,Math.min(32,rawBytes.length)));
+     if(head.includes('#EXTM3U')){
+      audioBytes=await trySrvDl();
+      if(!audioBytes){const hls=await _downloadHlsAudio(url,onProg,signal);audioBytes=hls.bytes;ext=hls.ext;mime=hls.mime}
+     }else if(rawBytes.byteLength>=30000){
+      audioBytes=rawBytes;
+     }
+    }catch(e){if(e&&e.name==='AbortError')throw e}
+   }
+  }
+  if(!audioBytes)audioBytes=await trySrvDl();
+  if(!audioBytes||audioBytes.byteLength<30000)throw new Error('Не удалось скачать аудиофайл');
+  const det=_detectAudioExt(audioBytes,url||srvDlUrl);
+  ext=det.ext;mime=det.mime;
+  const fileName=`nox_${_safeFileId(k)}.${ext}`;
+  const b64=_bytesToB64(audioBytes);
+  await CAP_FS.writeFile({path:fileName,data:b64,directory:'DOCUMENTS'});
+  const fSize=audioBytes.byteLength;
+  offlineIndex[k]={meta,path:fileName,size:fSize,ts:Date.now()};
+  _saveNativeOfflineIndex();
+  renderOfflineCard();upd();
+  if(!silent)toast(`Скачано (${(fSize/(1024*1024)).toFixed(1)} МБ) · оффлайн`);
+  return;
+ }
+
+ // Веб / Flutter WebView версия (IndexedDB)
+ if(NOX_API&&url&&url.startsWith(NOX_API+'/api/stream')&&!url.includes('proxy=1')){
+  url+=(url.includes('?')?'&':'?')+'proxy=1';
+ }
+ let buf=null,mime='audio/mpeg';
+ const tryWebSrv=async()=>{
+  if(!srvDlUrl)return null;
+  try{
+   const r2=await fetch(srvDlUrl,signal?{signal}:undefined);
+   if(r2.ok){
+    const b2=await r2.arrayBuffer();
+    if(b2&&b2.byteLength>=30000){
+     const ct2=(r2.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+     mime=ct2.startsWith('audio/')?ct2:'audio/mpeg';
+     return b2;
+    }
+   }
+  }catch(e){if(e&&e.name==='AbortError')throw e}
+  return null;
+ };
+ // Для быстрого Vercel Edge SoundCloud HLS качаем сразу по 8 сегментов (без 20с ожидания Termux!)
+ if(isEdgeHls){
+  const hls=await _downloadHlsAudio(url,null,signal);
+  buf=hls.bytes.buffer;mime=hls.mime;
+ }else if(looksLikeHls){
+  buf=await tryWebSrv();
+  if(!buf){const hls=await _downloadHlsAudio(url,null,signal);buf=hls.bytes.buffer;mime=hls.mime}
+ }else if(url){
+  try{
+   const resp=await fetch(url,signal?{signal}:undefined);
+   if(resp.ok){
+    const rawCt=(resp.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+    if(rawCt.includes('mpegurl')){
+     buf=await tryWebSrv();
+     if(!buf){const hls=await _downloadHlsAudio(url,null,signal);buf=hls.bytes.buffer;mime=hls.mime}
+    }else if(!rawCt.includes('text/')&&!rawCt.includes('json')){
+     const b1=await resp.arrayBuffer();
+     if(b1&&b1.byteLength>=30000){buf=b1;mime=rawCt.startsWith('audio/')?rawCt:(url.includes('m4a')||url.includes('mp4')?'audio/mp4':'audio/mpeg')}
+    }
+   }
+  }catch(e){if(e&&e.name==='AbortError')throw e}
+ }
+ if(!buf)buf=await tryWebSrv();
+ if(!buf||buf.byteLength<30000)throw new Error('Не удалось скачать аудиофайл');
+ if(signal&&signal.aborted)throw new DOMException('Aborted','AbortError');
+ const db=await openOfflineDb();
+ if(!db)throw new Error('Хранилище недоступно');
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction(OFFLINE_STORE,'readwrite');
+  tx.objectStore(OFFLINE_STORE).put({key:k,meta,buf,mime,size:buf.byteLength,ts:Date.now()});
+  tx.oncomplete=resolve;
+  tx.onerror=()=>reject(tx.error||new Error('Ошибка записи'));
+ });
+ offlineIndex[k]={meta,size:buf.byteLength,mime,ts:Date.now()};
+ _offBlobUrls[k]=URL.createObjectURL(new Blob([buf],{type:mime}));
+ renderOfflineCard();upd();
+ if(!silent)toast(`Скачано (${(buf.byteLength/(1024*1024)).toFixed(1)} МБ) · доступно оффлайн`);
+}
 async function toggleOfflineDownload(idx,silent=false){
  if(idx<0||!T[idx]){if(!silent)toast('Сначала включите трек');return}
  const tr=T[idx],k=_offKey(tr);
@@ -7287,137 +7458,21 @@ async function toggleOfflineDownload(idx,silent=false){
   return;
  }
  _dlBusy=true;_dlCurKey=k;
+ const localCtrl=new AbortController();
+ if(!_dlAbortCtrl)_dlAbortCtrl=localCtrl;
  if(!silent)toast('Скачиваю трек для оффлайн...');
  try{
-  if(!_noxTunnelLoaded)await refreshNoxApiUrl().catch(()=>{});
-  if(IS_NATIVE&&(tr.sc_prog_url||tr.sc_trans_url||(tr.url&&tr.url.startsWith('sc-direct:')))){
-   await scDirectResolve(tr,true).catch(()=>{});
-  }else if(IS_NATIVE&&(tr.mp3_url||(tr.url&&tr.url.startsWith('mp3-direct:')))){
-   await mp3DirectResolve(tr).catch(()=>{});
-  }
-  if(!tr.full||!tr.url||(tr.url&&(tr.url.startsWith('sc-direct:')||tr.url.startsWith('mp3-direct:')))){
-   await resolveFullStream(tr).catch(()=>{});
-  }
-  let url=fixNoxUrl(tr.url);
-  const srvDlUrl=_serverDownloadUrl(tr);
-  if((!url||url.startsWith('sc-direct:')||url.startsWith('mp3-direct:'))&&!srvDlUrl)throw new Error('Не удалось получить ссылку на аудио');
-  const meta={n:tr.n,a:tr.a,file:tr.file||('off:'+k),d:tr.d||0,origD:tr.origD||tr.d||0,url:url||srvDlUrl,cover:tr.cover||coverCache[tr.file]||'',c:tr.c,src:tr.src||'Offline',full:true,sc_trans_url:tr.sc_trans_url||'',sc_prog_url:tr.sc_prog_url||'',sc_url:tr.sc_url||'',vid:tr.vid||'',mp3_url:tr.mp3_url||''};
-  const looksLikeHls=/\.m3u8(\?|$)/i.test(url||'')||(url||'').includes('/hls/')||(url||'').includes('playlist.m3u8');
-
-  // Нативное скачивание в iOS .ipa: чистый .mp3/.m4a в Documents (с автоматическим серверным /api/download_track для HLS и сбоев!)
-  if(IS_NATIVE&&CAP_FS){
-   let audioBytes=null,ext='mp3',mime='audio/mpeg';
-   let lastPct=-1;
-   const onProg=(d,tot)=>{
-    if(silent)return;
-    const pct=Math.round((d/tot)*100);
-    if(pct>=lastPct+15||d===tot){lastPct=pct;toast(`Скачиваю... ${pct}%`)}
-   };
-   const trySrvDl=async()=>{
-    if(!srvDlUrl)return null;
-    try{
-     const b=await _fetchBytesAny(srvDlUrl);
-     if(b&&b.byteLength>=30000)return b;
-    }catch(e){}
-    return null;
-   };
-   // Для SoundCloud HLS сначала просим один чистый готовый файл с сервера (работает перемотка в AVPlayer и обходит 16 КБ DPI!)
-   if(looksLikeHls&&srvDlUrl){
-    audioBytes=await trySrvDl();
-   }
-   if(!audioBytes&&url&&!url.startsWith('sc-direct:')&&!url.startsWith('mp3-direct:')){
-    if(looksLikeHls){
-     try{const hls=await _downloadHlsAudio(url,onProg);audioBytes=hls.bytes;ext=hls.ext;mime=hls.mime}catch(e){}
-    }else{
-     try{
-      const rawBytes=await _fetchBytesAny(url);
-      const head=String.fromCharCode.apply(null,rawBytes.subarray(0,Math.min(32,rawBytes.length)));
-      if(head.includes('#EXTM3U')){
-       audioBytes=await trySrvDl();
-       if(!audioBytes){const hls=await _downloadHlsAudio(url,onProg);audioBytes=hls.bytes;ext=hls.ext;mime=hls.mime}
-      }else if(rawBytes.byteLength>=30000){
-       audioBytes=rawBytes;
-      }
-     }catch(e){}
-    }
-   }
-   // Финальная 100% страховка: если прямой CDN подвёл (Hitmotop/SC/YT) — берём готовый файл с /api/download_track!
-   if(!audioBytes)audioBytes=await trySrvDl();
-   if(!audioBytes||audioBytes.byteLength<30000)throw new Error('Не удалось скачать аудиофайл');
-   const det=_detectAudioExt(audioBytes,url||srvDlUrl);
-   ext=det.ext;mime=det.mime;
-   const fileName=`nox_${_safeFileId(k)}.${ext}`;
-   const b64=_bytesToB64(audioBytes);
-   await CAP_FS.writeFile({path:fileName,data:b64,directory:'DOCUMENTS'});
-   const fSize=audioBytes.byteLength;
-   offlineIndex[k]={meta,path:fileName,size:fSize,ts:Date.now()};
-   _saveNativeOfflineIndex();
-   renderOfflineCard();upd();
-   if(!silent)toast(`Скачано (${(fSize/(1024*1024)).toFixed(1)} МБ) · оффлайн`);
-   return;
-  }
-
-  // Веб-версия (IndexedDB fallback, тоже с /api/download_track)
-  if(NOX_API&&url&&url.startsWith(NOX_API+'/api/stream')&&!url.includes('proxy=1')){
-   url+=(url.includes('?')?'&':'?')+'proxy=1';
-  }
-  let buf=null,mime='audio/mpeg';
-  const tryWebSrv=async()=>{
-   if(!srvDlUrl)return null;
-   try{
-    const r2=await fetch(srvDlUrl);
-    if(r2.ok){
-     const b2=await r2.arrayBuffer();
-     if(b2&&b2.byteLength>=30000){
-      const ct2=(r2.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-      mime=ct2.startsWith('audio/')?ct2:'audio/mpeg';
-      return b2;
-     }
-    }
-   }catch(e){}
-   return null;
-  };
-  if(looksLikeHls){
-   buf=await tryWebSrv();
-   if(!buf){const hls=await _downloadHlsAudio(url);buf=hls.bytes.buffer;mime=hls.mime}
-  }else if(url){
-   try{
-    const resp=await fetch(url);
-    if(resp.ok){
-     const rawCt=(resp.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-     if(rawCt.includes('mpegurl')){
-      buf=await tryWebSrv();
-      if(!buf){const hls=await _downloadHlsAudio(url);buf=hls.bytes.buffer;mime=hls.mime}
-     }else if(!rawCt.includes('text/')&&!rawCt.includes('json')){
-      const b1=await resp.arrayBuffer();
-      if(b1&&b1.byteLength>=30000){buf=b1;mime=rawCt.startsWith('audio/')?rawCt:(url.includes('m4a')||url.includes('mp4')?'audio/mp4':'audio/mpeg')}
-     }
-    }
-   }catch(e){}
-  }
-  if(!buf)buf=await tryWebSrv();
-  if(!buf||buf.byteLength<30000)throw new Error('Не удалось скачать аудиофайл');
-  const db=await openOfflineDb();
-  if(!db)throw new Error('Хранилище недоступно');
-  await new Promise((resolve,reject)=>{
-   const tx=db.transaction(OFFLINE_STORE,'readwrite');
-   tx.objectStore(OFFLINE_STORE).put({key:k,meta,buf,mime,size:buf.byteLength,ts:Date.now()});
-   tx.oncomplete=resolve;
-   tx.onerror=()=>reject(tx.error||new Error('Ошибка записи'));
-  });
-  offlineIndex[k]={meta,size:buf.byteLength,mime,ts:Date.now()};
-  _offBlobUrls[k]=URL.createObjectURL(new Blob([buf],{type:mime}));
-  renderOfflineCard();upd();
-  if(!silent)toast(`Скачано (${(buf.byteLength/(1024*1024)).toFixed(1)} МБ) · доступно оффлайн`);
+  await _downloadSingleTrackCore(idx,silent,localCtrl.signal);
  }catch(e){
-  if(!silent)toast('Не удалось скачать: '+(e.message||'ошибка сети'));
+  if(!silent&&(!e||e.name!=='AbortError'))toast('Не удалось скачать: '+(e.message||'ошибка сети'));
  }finally{
   _dlBusy=false;_dlCurKey='';
+  if(_dlAbortCtrl===localCtrl)_dlAbortCtrl=null;
   while(_dlQueue.length){
    const nextIdx=_dlQueue.shift();
    const nTr=T[nextIdx];
    if(nTr&&!offlineIndex[_offKey(nTr)]){
-    setTimeout(()=>toggleOfflineDownload(nextIdx,false),120);
+    setTimeout(()=>toggleOfflineDownload(nextIdx,false),80);
     break;
    }
   }
@@ -7517,17 +7572,32 @@ function _mergeCloudData(d){
 }
 function _hasAcc(){return !!(_acc&&_acc.login&&(_acc.acc_token||_acc.pin))}
 function _accAuthPayload(){return _acc&&_acc.acc_token?{login:_acc.login,acc_token:_acc.acc_token}:{login:_acc.login,pin:_acc.pin}}
+function _backupAccNative(obj){
+ if(!_IS_LOCAL_PROXY)return;
+ fetch('/_nox_acc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj||null)}).catch(()=>{});
+}
 function _persistAccToken(login,tok){
  if(!login||!tok)return;
  _acc={login,acc_token:tok};
  try{localStorage.setItem(ACC_STORE,JSON.stringify(_acc))}catch(e){}
+ _backupAccNative(_acc);
+}
+if(!_acc&&_IS_LOCAL_PROXY){
+ fetch('/_nox_acc').then(r=>r.ok?r.json():null).then(d=>{
+  if(d&&d.login&&(d.acc_token||d.pin)&&!_acc){
+   _acc=d;
+   try{localStorage.setItem(ACC_STORE,JSON.stringify(_acc))}catch(e){}
+   renderAccountBox();renderHomeHead();
+   accountAutoSync().catch(()=>{});
+  }
+ }).catch(()=>{});
 }
 function renderAccountBox(){
  const box=$('accBox');if(!box)return;
  if(_hasAcc()){
   box.innerHTML=`<div class="sub" style="margin-bottom:10px">Вы вошли как <b style="color:var(--tx)">@${esc(_acc.login)}</b> · лайки и плейлисты сохраняются в облако</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="chip on" data-act="accsync">Синхронизировать</button><button class="chip" data-act="acclogout">Выйти</button></div>`;
  }else{
-  box.innerHTML=`<div class="sub" style="margin-bottom:10px">Введите логин и пароль/PIN (для нового аккаунта — от 6 символов) — лайки и плейлисты сохранятся при переустановке приложения.</div><form id="accForm" class="ni" style="flex-direction:column;gap:8px" autocomplete="on" method="post" action="javascript:void(0)"><input id="accLogin" name="username" type="text" placeholder="Логин (например, listener)" maxlength="24" autocomplete="username" autocapitalize="none" autocorrect="off" required><input id="accPin" name="password" type="password" placeholder="Пароль или PIN (от 6 символов)" maxlength="32" autocomplete="new-password" required><button type="submit" class="wide" style="margin-top:4px;height:46px">Войти / Создать аккаунт</button></form>`;
+  box.innerHTML=`<div class="sub" style="margin-bottom:10px">Введите логин и пароль/PIN (для нового аккаунта — от 6 символов) — лайки и плейлисты сохранятся при переустановке приложения.</div><form id="accForm" class="ni" style="flex-direction:column;gap:8px" autocomplete="on" method="post" action="javascript:void(0)"><input id="accLogin" name="username" type="text" placeholder="Логин (например, listener)" maxlength="24" autocomplete="username" autocapitalize="none" autocorrect="off" required><input id="accPin" name="password" type="password" placeholder="Пароль или PIN (от 6 символов)" maxlength="32" autocomplete="current-password" required><button type="submit" class="wide" style="margin-top:4px;height:46px">Войти / Создать аккаунт</button></form>`;
   const f=$('accForm');
   if(f)f.addEventListener('submit',e=>{e.preventDefault();accountLogin()});
  }
@@ -7578,6 +7648,7 @@ async function accountManualSync(){
 function accountLogout(){
  _acc=null;
  try{localStorage.removeItem(ACC_STORE)}catch(e){}
+ _backupAccNative(null);
  renderAccountBox();renderHomeHead();
  toast('Вы вышли из аккаунта');
 }
@@ -8298,7 +8369,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.11.0',APP_BUILD=794,NATIVE_BUILD=550;
+const APP_VERSION='7.12.0',APP_BUILD=795,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');

@@ -1,8 +1,8 @@
 {
-  "version": "7.11.0",
-  "build": 794,
+  "version": "7.12.0",
+  "build": 795,
   "minNative": 550,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "fc62a75a8f84cdbf2b1ca57f79c131da6b466d310a0588e32370309e424caedc",
-  "notes": "60–120 FPS плавность UI: убраны forced reflow и лишняя пересборка SVG, GPU-анимации, плавный прогресс-бар и свайпы без рывков"
+  "sha256": "0e9979e47313b4be7aa396b93fde0b2be3097b000274a31af632da8c1c90ff92",
+  "notes": "Быстрая оффлайн-загрузка (3 трека параллельно + Edge HLS в 8 потоков), мгновенная остановка загрузки (AbortController), автозаполнение паролей (current-password), подготовка к сохранению аккаунта и фоновому авто-переключению"
 }
