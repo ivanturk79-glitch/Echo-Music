@@ -1,8 +1,8 @@
 {
-  "version": "7.10.2",
-  "build": 793,
+  "version": "7.11.0",
+  "build": 794,
   "minNative": 550,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "92fb4b202eb8e8ad557ee61934fffa9b27184d4119008a898d6e91f28c8e5ae5",
-  "notes": "Молниеносный запуск SoundCloud через Vercel Edge HLS (~0.6с вместо 22с без VPN)"
+  "sha256": "fc62a75a8f84cdbf2b1ca57f79c131da6b466d310a0588e32370309e424caedc",
+  "notes": "60–120 FPS плавность UI: убраны forced reflow и лишняя пересборка SVG, GPU-анимации, плавный прогресс-бар и свайпы без рывков"
 }
