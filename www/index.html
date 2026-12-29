@@ -1090,6 +1090,45 @@ html.is-android #nav,html.is-android #mini,html.is-android #lyrCtl,html.is-andro
 body.theme-oled{--bg:#000000;--glass-bg:rgba(0,0,0,.92);--lg-bg:rgba(0,0,0,.92);background:#000000!important}
 body.theme-eco #nav,body.theme-eco #mini,body.theme-eco .pn,body.theme-eco .sh-bar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 @media (min-width:820px){.sheet{z-index:40}}
+#fcov,#fcovPrev,#fcovNext{overflow:visible!important}
+.cov-snowcap{position:absolute;top:-7px;left:16px;right:16px;height:13px;pointer-events:none;z-index:5;display:block;filter:drop-shadow(0 2px 2.5px rgba(4,10,22,.48))}
+.cov-snowcap svg{width:100%;height:100%;display:block;overflow:visible}
+body.festive-off .cov-snowcap,body.theme-eco .cov-snowcap,body.empty .cov-snowcap{display:none!important}
+@media (min-width:820px){.cov-snowcap{display:none!important}}
+
+/* 8. Clean Apple iOS 26 Grouped Settings & Liquid Glass Live Customizer (v7.24.0) */
+.set-sec{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.46);margin:22px 0 8px 6px;display:block}
+.set-sec:first-of-type{margin-top:6px}
+.set-card{background:rgba(255,255,255,.042);border:1px solid rgba(255,255,255,.085);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:14px}
+.set-card .act-group{margin:0!important;background:transparent!important;border:0!important;border-radius:0!important}
+.set-card .act-row{padding-left:2px!important;padding-right:2px!important}
+.set-sub-block{display:flex;flex-direction:column;gap:9px}
+.set-sub-lbl{font-size:13.5px;font-weight:600;color:rgba(255,255,255,.90);display:flex;align-items:center;justify-content:space-between}
+.set-sub-lbl small{font-size:12px;font-weight:500;color:rgba(255,255,255,.48);font-variant-numeric:tabular-nums}
+.set-div{height:1px;background:rgba(255,255,255,.07);margin:0 -14px}
+.set-card .chips{margin:0!important;padding:0!important;flex-wrap:wrap;overflow:visible;max-width:100%;gap:7px}
+.set-card .chip{padding:7px 12px;font-size:13px}
+/* Live Liquid Glass Preview + Slider */
+.lg-prev-wrap{position:relative;height:86px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.10);background:#090910;display:flex;align-items:center;justify-content:center}
+.lg-prev-bg{position:absolute;inset:0;pointer-events:none;background:
+ radial-gradient(circle 66px at 18% 52%,#7c3aed 0%,transparent 70%),
+ radial-gradient(circle 72px at 52% 40%,#0ea5e9 0%,transparent 70%),
+ radial-gradient(circle 68px at 84% 58%,#f43f5e 0%,transparent 70%),
+ linear-gradient(120deg,#111322 0%,#0b0d16 100%)}
+.lg-prev-stripes{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-around;padding:0 16px;opacity:.85;pointer-events:none}
+.lg-prev-stripes i{display:block;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,rgba(255,255,255,.35),rgba(255,255,255,.05));box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.lg-prev-stripes i:nth-child(1){background:linear-gradient(135deg,#a855f7,#3b82f6)}
+.lg-prev-stripes i:nth-child(2){background:linear-gradient(135deg,#06b6d4,#10b981)}
+.lg-prev-stripes i:nth-child(3){background:linear-gradient(135deg,#f59e0b,#ef4444)}
+.lg-prev-stripes i:nth-child(4){background:linear-gradient(135deg,#ec4899,#6366f1)}
+.lg-prev-pill{position:relative;z-index:2;width:calc(100% - 28px);height:48px;border-radius:99px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:var(--lg-bg),var(--lg-tint);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-shadow);overflow:hidden}
+.lg-prev-pill::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--lg-rim);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.lg-prev-pill span{font-size:13.5px;font-weight:600;color:#fff;position:relative;z-index:2;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.lg-prev-pill small{font-size:12px;font-weight:600;color:rgba(255,255,255,.78);position:relative;z-index:2;font-variant-numeric:tabular-nums}
+.lg-slider-row{display:flex;align-items:center;gap:10px;margin-top:2px}
+.lg-slider-row span{font-size:11.5px;color:rgba(255,255,255,.52);white-space:nowrap}
+#lgSlider{flex:1;-webkit-appearance:none;appearance:none;height:5px;border-radius:99px;background:rgba(255,255,255,.16);outline:none}
+#lgSlider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer}
 </style></head>
 <body data-s="flow">
 <svg id="noxLgSvg" aria-hidden="true" style="position:fixed;width:0;height:0;pointer-events:none;overflow:hidden"><defs><filter id="noxLgLens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="noxLgMapImg" result="dispMap" preserveAspectRatio="none"/><feDisplacementMap in="SourceGraphic" in2="dispMap" scale="14" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
@@ -1166,7 +1205,7 @@ body.theme-eco #nav,body.theme-eco #mini,body.theme-eco .pn,body.theme-eco .sh-b
     <div class="flow-hero-title">Мой поток</div>
     <p class="emp sub">Здесь будет музыка, подобранная под вас. Пока в каталоге нет треков.</p>
     <div class="fl-status" aria-hidden="true"><span class="fl-eq"><i></i><i></i><i></i></span><span id="flStatusTxt">Моя волна</span></div>
-    <div class="fl-main" id="fcovStage"><div id="fcovTrack"><div class="cov fcov-side" id="fcovPrev" aria-hidden="true"></div><div id="fcov" class="cov" data-act="openpl"></div><div class="cov fcov-side" id="fcovNext" aria-hidden="true"></div></div></div>
+    <div class="fl-main" id="fcovStage"><div id="fcovTrack"><div class="cov fcov-side" id="fcovPrev" aria-hidden="true"><span class="cov-snowcap" aria-hidden="true"></span></div><div id="fcov" class="cov" data-act="openpl"><span class="cov-snowcap" aria-hidden="true"></span></div><div class="cov fcov-side" id="fcovNext" aria-hidden="true"><span class="cov-snowcap" aria-hidden="true"></span></div></div></div>
     <button class="fl-track-btn" data-act="openpl" aria-label="Открыть плеер"><b id="ftitle"></b><small id="fart"></small></button>
     <div class="seek" id="fseek" role="slider" tabindex="0" aria-label="Перемотка трека"><div class="bar"><i id="fbar"></i></div></div>
     <div class="fl-tm"><span id="fcur">0:00</span><span id="fdur">0:00</span></div>
@@ -1228,47 +1267,97 @@ body.theme-eco #nav,body.theme-eco #mini,body.theme-eco .pn,body.theme-eco .sh-b
 <div class="sheet" id="listSheet"><div class="dim" data-act="closelist"></div><div class="pn"><div class="hd"><h1 id="listTitle">Треки</h1><div class="pl-actions"><div id="listActions"></div><button class="ib" data-act="closelist" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div><div id="listTracks"></div></div><div id="lyrCtl"><button class="ib" data-act="prev" aria-label="Предыдущий трек"><svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="big" id="lyrPlayBtn" data-act="toggle" aria-label="Играть"></button><button class="ib" data-act="next" aria-label="Следующий трек"><svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button class="ib" data-act="closelist" aria-label="Закрыть текст"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><i id="lyrBar" aria-hidden="true"></i></div></div>
 
 <div class="sheet" id="set"><div class="dim" data-act="close"></div><div class="pn">
- <div class="hd"><h1>Настройки</h1><button class="ib" data-act="close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
- <b style="display:block;margin-top:4px">Плавный переход (Crossfade)</b>
- <div class="chips" id="cfChips" style="margin-top:12px"><button class="chip" data-cf="0">Выкл</button><button class="chip" data-cf="3">3 сек</button><button class="chip on" data-cf="5">5 сек</button><button class="chip" data-cf="8">8 сек</button></div>
- <b style="display:block;margin-top:22px">Таймер сна</b>
- <div class="chips" id="sleepChips" style="margin-top:12px"><button class="chip on" data-sleep="0">Выкл</button><button class="chip" data-sleep="-1">Конец трека</button><button class="chip" data-sleep="15">15 мин</button><button class="chip" data-sleep="30">30 мин</button><button class="chip" data-sleep="45">45 мин</button><button class="chip" data-sleep="60">60 мин</button><button class="chip" id="sleepCustomBtn" data-act="customsleep">Своё...</button></div>
- <div class="ni" id="sleepCustomBox" style="display:none;margin-top:10px"><input id="sleepCustomInp" type="number" min="1" max="480" inputmode="numeric" placeholder="Минуты (например, 25)"><button class="chip on" data-act="setcustomsleep">Задать</button></div>
- <div id="sleepStatus" class="sub" style="margin-top:8px"></div>
- <b style="display:block;margin-top:22px">Звук и эффекты</b>
- <div class="chips" id="eqChips" style="margin-top:12px"><button class="chip on" data-eq-preset="flat">Обычный</button><button class="chip" data-eq-preset="bass">Bass Boost</button><button class="chip" data-eq-preset="vocal">Вокал</button><button class="chip" data-eq-preset="night">Ночь</button><button class="chip" data-eq-preset="slowed">Slowed + Reverb</button><button class="chip" data-eq-preset="nightcore">Nightcore</button><button class="chip" data-eq-preset="custom">Свой</button><button class="chip" data-act="openeq">Настроить EQ</button></div>
- <div class="act-group" style="margin-top:10px">
-  <button class="act-row" id="loudBtn" data-act="toggleloud"><span class="ar-m">Выравнивание громкости<span class="ar-sub">Сглаживает перепады между YT, MP3 и SC</span></span><span class="set-sw" aria-hidden="true"></span></button>
+ <div class="hd" style="margin-bottom:10px"><h1>Настройки</h1><button class="ib" data-act="close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+
+ <span class="set-sec">Внешний вид</span>
+ <div class="set-card">
+  <div class="set-sub-block">
+   <span class="set-sub-lbl">Liquid Glass<small id="lgPctLbl">Прозрачность 74%</small></span>
+   <div class="lg-prev-wrap" aria-hidden="true">
+    <div class="lg-prev-bg"></div>
+    <div class="lg-prev-stripes"><i></i><i></i><i></i><i></i></div>
+    <div class="lg-prev-pill"><span>Nox Liquid Glass</span><small id="lgPrevVal">Стекло</small></div>
+   </div>
+   <div class="lg-slider-row">
+    <span>Прозрачнее</span>
+    <input id="lgSlider" type="range" min="8" max="75" step="1" value="26" aria-label="Плотность Liquid Glass">
+    <span>Плотнее</span>
+   </div>
+  </div>
+  <div class="set-div"></div>
+  <div class="set-sub-block">
+   <span class="set-sub-lbl">Тема оформления</span>
+   <div class="chips" id="themeChips"><button class="chip on" data-theme="auto">Под обложку</button><button class="chip" data-theme="oled">Чистый OLED</button><button class="chip" data-theme="eco">Экономия батареи</button></div>
+  </div>
+  <div class="set-div"></div>
+  <div class="act-group">
+   <button class="act-row" id="festiveBtn" data-act="togglefestive"><span class="ar-m">Новогодний режим<span class="ar-sub">Гирлянда, игрушки и интерактивный снег</span></span><span class="set-sw" aria-hidden="true"></span></button>
+   <button class="act-row" id="noCovBtn" data-act="togglenocov"><span class="ar-m">Без обложек<span class="ar-sub">Экономия трафика в метро и на 3G</span></span><span class="set-sw" aria-hidden="true"></span></button>
+  </div>
  </div>
- <b style="display:block;margin-top:22px">Тема оформления</b>
- <div class="chips" id="themeChips" style="margin-top:12px"><button class="chip on" data-theme="auto">Под обложку</button><button class="chip" data-theme="oled">Чистый OLED</button><button class="chip" data-theme="eco">Экономия батареи</button></div>
- <b style="display:block;margin-top:22px">Баланс «Моей волны»</b>
- <div class="chips" id="waveBalChips" style="margin-top:12px"><button class="chip" data-wave-bal="familiar">Знакомые</button><button class="chip on" data-wave-bal="balanced">Баланс</button><button class="chip" data-wave-bal="discovery">Открытия</button></div>
- <b style="display:block;margin-top:22px">Умные функции</b>
- <div class="act-group" style="margin-top:10px">
-  <button class="act-row" id="autoOffBtn" data-act="toggleautooff"><span class="ar-m">Авто-оффлайн (метро)<span class="ar-sub">Кэшировать прослушанные треки</span></span><span class="set-sw" aria-hidden="true"></span></button>
-  <button class="act-row" id="autoWavePlBtn" data-act="toggleautowavepl"><span class="ar-m">Продолжать плейлист волной<span class="ar-sub">Подбирать похожие треки после конца списка</span></span><span class="set-sw" aria-hidden="true"></span></button>
-  <button class="act-row" id="noCovBtn" data-act="togglenocov"><span class="ar-m">Без обложек (экономия трафика)<span class="ar-sub">Быстрая работа в метро и на 3G</span></span><span class="set-sw" aria-hidden="true"></span></button>
-  <button class="act-row" id="shakeBtn" data-act="toggleshake"><span class="ar-m">Встряхнуть → След.<span class="ar-sub">Переключать трек встряхиванием</span></span><span class="set-sw" aria-hidden="true"></span></button>
-  <button class="act-row" id="festiveBtn" data-act="togglefestive"><span class="ar-m">Новогодний режим<span class="ar-sub">Гирлянда, игрушки и интерактивный снег</span></span><span class="set-sw" aria-hidden="true"></span></button>
-  <button class="act-row" data-act="openhidden"><span class="ar-m">Скрытые треки и артисты<span class="ar-sub">Просмотреть дизлайки и вернуть в волну</span></span><span class="sub" style="font-size:18px">›</span></button>
-  <button class="act-row" data-act="openonb"><span class="ar-m">Любимые артисты<span class="ar-sub">Настроить вкус для «Моей волны»</span></span><span class="sub" style="font-size:18px">›</span></button>
-  <button class="act-row" data-act="openjam"><span class="ar-m">Nox Jam (с друзьями)<span class="ar-sub">Совместное прослушивание по коду</span></span><span class="sub" style="font-size:18px">›</span></button>
+
+ <span class="set-sec">Звук и воспроизведение</span>
+ <div class="set-card">
+  <div class="set-sub-block">
+   <span class="set-sub-lbl">Плавный переход (Crossfade)</span>
+   <div class="chips" id="cfChips"><button class="chip" data-cf="0">Выкл</button><button class="chip" data-cf="3">3 сек</button><button class="chip on" data-cf="5">5 сек</button><button class="chip" data-cf="8">8 сек</button></div>
+  </div>
+  <div class="set-div"></div>
+  <div class="set-sub-block">
+   <span class="set-sub-lbl">Таймер сна</span>
+   <div class="chips" id="sleepChips"><button class="chip on" data-sleep="0">Выкл</button><button class="chip" data-sleep="-1">Конец трека</button><button class="chip" data-sleep="15">15 мин</button><button class="chip" data-sleep="30">30 мин</button><button class="chip" data-sleep="45">45 мин</button><button class="chip" data-sleep="60">60 мин</button><button class="chip" id="sleepCustomBtn" data-act="customsleep">Своё...</button></div>
+   <div class="ni" id="sleepCustomBox" style="display:none"><input id="sleepCustomInp" type="number" min="1" max="480" inputmode="numeric" placeholder="Минуты (например, 25)"><button class="chip on" data-act="setcustomsleep">Задать</button></div>
+   <div id="sleepStatus" class="sub"></div>
+  </div>
+  <div class="set-div"></div>
+  <div class="set-sub-block">
+   <span class="set-sub-lbl">Эквалайзер и эффекты</span>
+   <div class="chips" id="eqChips"><button class="chip on" data-eq-preset="flat">Обычный</button><button class="chip" data-eq-preset="bass">Bass Boost</button><button class="chip" data-eq-preset="vocal">Вокал</button><button class="chip" data-eq-preset="night">Ночь</button><button class="chip" data-eq-preset="slowed">Slowed + Reverb</button><button class="chip" data-eq-preset="nightcore">Nightcore</button><button class="chip" data-eq-preset="custom">Свой</button><button class="chip" data-act="openeq">Настроить EQ</button></div>
+  </div>
+  <div class="set-div"></div>
+  <div class="act-group">
+   <button class="act-row" id="loudBtn" data-act="toggleloud"><span class="ar-m">Выравнивание громкости<span class="ar-sub">Сглаживает перепады между YT, MP3 и SC</span></span><span class="set-sw" aria-hidden="true"></span></button>
+  </div>
  </div>
- <b style="display:block;margin-top:24px">Аккаунт и облако Nox</b>
- <div id="accBox" style="margin-top:10px"></div>
- <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-  <button class="chip" data-act="exportjson" style="font-size:13px">Экспорт копии (.json)</button>
-  <button class="chip" data-act="importjson" style="font-size:13px">Импорт копии</button>
-  <input id="backupFileInp" type="file" accept=".json,application/json" style="display:none">
+
+ <span class="set-sec">Моя волна и функции</span>
+ <div class="set-card">
+  <div class="set-sub-block">
+   <span class="set-sub-lbl">Баланс «Моей волны»</span>
+   <div class="chips" id="waveBalChips"><button class="chip" data-wave-bal="familiar">Знакомые</button><button class="chip on" data-wave-bal="balanced">Баланс</button><button class="chip" data-wave-bal="discovery">Открытия</button></div>
+  </div>
+  <div class="set-div"></div>
+  <div class="act-group">
+   <button class="act-row" id="autoOffBtn" data-act="toggleautooff"><span class="ar-m">Авто-оффлайн (метро)<span class="ar-sub">Кэшировать прослушанные треки</span></span><span class="set-sw" aria-hidden="true"></span></button>
+   <button class="act-row" id="autoWavePlBtn" data-act="toggleautowavepl"><span class="ar-m">Продолжать плейлист волной<span class="ar-sub">Похожие треки после конца списка</span></span><span class="set-sw" aria-hidden="true"></span></button>
+   <button class="act-row" id="shakeBtn" data-act="toggleshake"><span class="ar-m">Встряхнуть → След.<span class="ar-sub">Переключать трек встряхиванием</span></span><span class="set-sw" aria-hidden="true"></span></button>
+   <button class="act-row" data-act="openhidden"><span class="ar-m">Скрытые треки и артисты<span class="ar-sub">Дизлайки и исключения из волны</span></span><span class="sub" style="font-size:18px">›</span></button>
+   <button class="act-row" data-act="openonb"><span class="ar-m">Любимые артисты<span class="ar-sub">Настроить вкус для «Моей волны»</span></span><span class="sub" style="font-size:18px">›</span></button>
+   <button class="act-row" data-act="openjam"><span class="ar-m">Nox Jam (с друзьями)<span class="ar-sub">Совместное прослушивание по коду</span></span><span class="sub" style="font-size:18px">›</span></button>
+  </div>
  </div>
- <b style="display:block;margin-top:24px">Приложение и обновления</b>
- <div id="otaBox" style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--ln)">
-  <div><b style="font-size:14px;display:block" id="appVerLbl">Nox v5.3</b><small class="sub" id="otaStatusLbl">Актуальная версия</small></div>
-  <button class="chip on" data-act="checkota">Проверить</button>
+
+ <span class="set-sec">Аккаунт и резервная копия</span>
+ <div class="set-card">
+  <div id="accBox"></div>
+  <div class="set-div"></div>
+  <div class="chips">
+   <button class="chip" data-act="exportjson">Экспорт копии (.json)</button>
+   <button class="chip" data-act="importjson">Импорт копии</button>
+   <input id="backupFileInp" type="file" accept=".json,application/json" style="display:none">
+  </div>
  </div>
- <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-  <button class="chip" data-act="clearcache" style="font-size:13px">Очистить кэш ссылок</button>
+
+ <span class="set-sec">Приложение</span>
+ <div class="set-card" style="margin-bottom:16px">
+  <div id="otaBox" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+   <div><b style="font-size:14.5px;display:block" id="appVerLbl">Nox v7.24.0</b><small class="sub" id="otaStatusLbl">Актуальная версия</small></div>
+   <button class="chip on" data-act="checkota">Проверить</button>
+  </div>
+  <div class="set-div"></div>
+  <div class="chips">
+   <button class="chip" data-act="clearcache">Очистить кэш ссылок</button>
+  </div>
  </div>
 </div></div>
 <div id="otaBanner" role="status"><div class="m"><b id="otaTitle">Доступно обновление</b><small id="otaNotes"></small></div><button class="chip on" id="otaApplyBtn" data-act="applyota" style="padding:8px 14px;font-size:13px">Обновить</button><button class="ib" data-act="closeota" style="width:32px;height:32px" aria-label="Скрыть">✕</button></div>
@@ -1831,6 +1920,7 @@ function applyCover(el,t){
    img=null;
   }
   if(!img){
+   const keepSnow=el.querySelector('.cov-snowcap');
    img=document.createElement('img');img.className='cov-img';img.decoding=ready?'sync':'async';img.referrerPolicy='no-referrer';img.alt='';
    if(isHero){try{img.fetchPriority='high'}catch(e){}}else img.loading='lazy';
    if(!ready){
@@ -1839,6 +1929,7 @@ function applyCover(el,t){
     img.onload=()=>{img.style.opacity='1'};
    }
    el.textContent=init;el.appendChild(img);
+   if(keepSnow)el.appendChild(keepSnow);
   }
   img.dataset.orig=raw;
   if(url.includes('/api/img'))img.dataset.proxied='1';else delete img.dataset.proxied;
@@ -1846,9 +1937,11 @@ function applyCover(el,t){
   if(img.complete&&img.naturalWidth>0)img.style.opacity='1';
   el.classList.add('has-cover');
  }else{
+  const keepSnow=el.querySelector('.cov-snowcap');
   if(img)img.remove();
   el.classList.remove('has-cover');
   el.textContent=init;
+  if(keepSnow)el.appendChild(keepSnow);
  }
 }
 // Авто-перехват битых обложек: быстрые прямые CDN (Apple/Deezer/YT) НЕ проксируем через туннель, проксируем ТОЛЬКО заблокированный sndcdn.com или реально упавшие!
@@ -8966,7 +9059,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.23.0',APP_BUILD=807,NATIVE_BUILD=390;
+const APP_VERSION='7.24.0',APP_BUILD=808,NATIVE_BUILD=390;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -9244,24 +9337,50 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   for(let k=1;k<=Math.min(5,len-1);k++)upcoming.push(q[(p+k)%len]);
   return {prev,cur:q[p],next,upcoming};
  }
- function getTrackSnowState(trackIdx){
+ const _coverSnowSvgCache=new Map();
+ function _buildCoverSnowSvg(trackIdx){
   const tid=(Number.isInteger(trackIdx)&&trackIdx>=0)?trackIdx:0;
-  return getLedgeState('fcov_t_'+tid,8.5,3.1+(tid%19)*0.73);
+  if(_coverSnowSvgCache.has(tid))return _coverSnowSvgCache.get(tid);
+  const seed=3.1+(tid%19)*0.73;
+  const pts=[];
+  const N=28;
+  for(let i=0;i<=N;i++){
+   const u=i/N;
+   const tEdge=Math.min(1,Math.min(u,1-u)/0.14);
+   const fade=tEdge*tEdge*(3-2*tEdge);
+   const mound=(0.56+0.30*Math.sin(u*Math.PI*2.5+seed)+0.14*Math.cos(u*Math.PI*4.8-seed*1.2))*fade;
+   const x=(u*200).toFixed(1);
+   const y=(12-mound*9.2).toFixed(1);
+   pts.push([x,y]);
+  }
+  let d=`M 0,13 L ${pts[0][0]},${pts[0][1]}`;
+  for(let i=1;i<pts.length;i++){
+   const mx=((+pts[i-1][0]+(+pts[i][0]))*0.5).toFixed(1);
+   const my=((+pts[i-1][1]+(+pts[i][1]))*0.5).toFixed(1);
+   d+=` Q ${pts[i-1][0]},${pts[i-1][1]} ${mx},${my}`;
+  }
+  d+=` L 200,13 Z`;
+  const gid='csg_'+(tid%19);
+  const svg=`<svg viewBox="0 0 200 14" preserveAspectRatio="none"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="56%" stop-color="#f3f7ff"/><stop offset="100%" stop-color="#c9dcf1"/></linearGradient></defs><path d="${d}" fill="url(#${gid})"/></svg>`;
+  _coverSnowSvgCache.set(tid,svg);
+  return svg;
  }
  function _syncCoverSnowStates(){
   const {prev,cur,next,upcoming}=_getCoverTrackIndices();
-  // Предзагружаем сугробы на текущую, предыдущую и 5 следующих обложек!
-  getTrackSnowState(cur);
-  if(prev>=0)getTrackSnowState(prev);
-  upcoming.forEach(id=>getTrackSnowState(id));
-  const flowList=ledgesByTab.flow||[];
-  for(let i=0;i<flowList.length;i++){
-   const lg=flowList[i];
-   if(lg.key==='fcov')lg.st=getTrackSnowState(cur);
-   else if(lg.key==='fcovPrev')lg.st=getTrackSnowState(prev>=0?prev:cur);
-   else if(lg.key==='fcovNext')lg.st=getTrackSnowState(next>=0?next:cur);
-  }
-  markLedgesDirty(420);
+  // Предзагружаем GPU-сугробы для текущей, предыдущей и 5 следующих обложек (0мс отставания при свайпе!)
+  _buildCoverSnowSvg(cur);
+  if(prev>=0)_buildCoverSnowSvg(prev);
+  upcoming.forEach(id=>_buildCoverSnowSvg(id));
+  const setCap=(id,tIdx)=>{
+   const el=$(id);if(!el)return;
+   let cap=el.querySelector('.cov-snowcap');
+   if(!cap){cap=document.createElement('span');cap.className='cov-snowcap';cap.setAttribute('aria-hidden','true');el.appendChild(cap)}
+   const svg=_buildCoverSnowSvg(tIdx);
+   if(cap.dataset.tid!==String(tIdx)){cap.dataset.tid=String(tIdx);cap.innerHTML=svg}
+  };
+  setCap('fcov',cur);
+  setCap('fcovPrev',prev>=0?prev:cur);
+  setCap('fcovNext',next>=0?next:cur);
  }
  window._syncCoverSnowStates=_syncCoverSnowStates;
 
@@ -9273,13 +9392,6 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   if(!desk)specs.push({key:'nav',el:$('nav'),inset:32,maxH:12.0,seed:2.4});
   if(tab==='flow'){
    if(desk)specs.push({key:'hero',el:document.querySelector('.flow-hero'),inset:28,maxH:9.0,seed:3.7});
-   else{
-    const {prev,cur,next,upcoming}=_getCoverTrackIndices();
-    upcoming.forEach(id=>getTrackSnowState(id));
-    specs.push({key:'fcovPrev',el:$('fcovPrev'),inset:22,maxH:8.5,seed:2.9,stOverride:getTrackSnowState(prev>=0?prev:cur),isCover:true});
-    specs.push({key:'fcov',el:$('fcov'),inset:24,maxH:8.5,seed:3.1,stOverride:getTrackSnowState(cur),isCover:true});
-    specs.push({key:'fcovNext',el:$('fcovNext'),inset:22,maxH:8.5,seed:3.8,stOverride:getTrackSnowState(next>=0?next:cur),isCover:true});
-   }
   }else if(tab==='lib'){
    specs.push({key:'likedHub',el:$('likedHubCard'),inset:20,maxH:8.0,seed:4.2});
    specs.push({key:'offHub',el:$('offHubCard'),inset:20,maxH:8.0,seed:5.1});
@@ -9297,9 +9409,8 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
    if(r.width<80||r.top<46||r.top>H-10)continue;
    if(sp.key==='mini')hasMini=true;
    const left=r.left+sp.inset,right=r.right-sp.inset,width=Math.max(1,right-left);
-   const st=sp.stOverride||getLedgeState(sp.key,sp.maxH,sp.seed);
-   const vis=sp.isCover?(right>2&&left<W-2&&r.top>=78):(r.top>=54);
-   out.push({key:sp.key,el,inset:sp.inset,left,right,width,top:r.top,st,visible:vis,isCover:!!sp.isCover});
+   const st=getLedgeState(sp.key,sp.maxH,sp.seed);
+   out.push({key:sp.key,el,inset:sp.inset,left,right,width,top:r.top,st,visible:r.top>=54});
   }
   return out;
  }
@@ -9683,8 +9794,32 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
  setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),420)},780);
 })();
 setTimeout(()=>checkAppUpdate(false),2800);
+// === Liquid Glass Live Transparency Customizer ===
+function setLiquidGlassLevel(rawVal,saveIt=true){
+ const v=Math.max(8,Math.min(75,Math.round(Number(rawVal)||26)));
+ const alpha=(v/100).toFixed(2);
+ const blurPx=Math.round(9+(v/75)*13);
+ const satPct=Math.round(230-(v/75)*75);
+ const topSheen=(0.26-(v/75)*0.15).toFixed(2);
+ const r=document.documentElement.style;
+ r.setProperty('--lg-tint',`rgba(18,20,28,${alpha})`);
+ r.setProperty('--lg-blur',`blur(${blurPx}px) saturate(${satPct}%) brightness(1.10) contrast(1.04)`);
+ r.setProperty('--lg-bg',`linear-gradient(168deg,rgba(255,255,255,${topSheen}) 0%,rgba(255,255,255,.06) 34%,rgba(255,255,255,.02) 66%,rgba(255,255,255,.10) 100%)`);
+ const sl=$('lgSlider');if(sl&&String(sl.value)!==String(v))sl.value=String(v);
+ const pct=100-v;
+ const lbl=$('lgPctLbl');if(lbl)lbl.textContent=`Прозрачность ${pct}%`;
+ const pv=$('lgPrevVal');if(pv)pv.textContent=v<=20?'Кристалл':(v<=42?'Стекло':'Матовое');
+ if(saveIt){try{localStorage.setItem('nox-lg-level',String(v))}catch(e){}}
+}
+(()=>{
+ const saved=localStorage.getItem('nox-lg-level');
+ setLiquidGlassLevel(saved!==null?Number(saved):26,false);
+ const sl=$('lgSlider');
+ if(sl)sl.addEventListener('input',e=>setLiquidGlassLevel(e.target.value,true));
+})();
 // Предзагружаем ВСЕ 3 вкладки и геометрию сугробов сразу при старте (0 всплывающих элементов!)
 restore();upd();tab('flow');renderHomeFeed();_homeDirty=false;search();_searchHomeDirty=false;renderLists();renderStatsCard();_listsDirty=false;
+if(window._syncCoverSnowStates)window._syncCoverSnowStates();
 if(window._prewarmSnowLedges)window._prewarmSnowLedges();
 loadHomeChart();loadReleaseRadar();
 _confirmOtaBoot();
