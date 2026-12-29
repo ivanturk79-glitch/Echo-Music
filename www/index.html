@@ -2180,10 +2180,9 @@ async function go(i,autoplay=true,resOpts={}){
    T[i].src='YTMusic';
    T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=yt&id='+encodeURIComponent(T[i].vid));
    T[i].full=true;
-  }else if(_srvOk&&T[i].sc_url&&(T[i].src==='SoundCloud'||!T[i].url||T[i].url.startsWith('sc-direct:')||_VOLATILE_CDN_RE.test(T[i].url))){
-   // С VPN (не локальный Termux) отдаём proxy=0 (прямой редирект на CDN SoundCloud без прогона через РФ-туннель)!
-   const scPx=(window._NOX_VPN_ON&&!window._NOX_LOCAL_OK)?'0':'1';
-   T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=sc&url='+encodeURIComponent(T[i].sc_url)+'&proxy='+scPx);
+  }else if(T[i].sc_url&&(T[i].src==='SoundCloud'||!T[i].url||T[i].url.startsWith('sc-direct:')||_VOLATILE_CDN_RE.test(T[i].url)||T[i].url.includes('src=sc'))){
+   // Стримим SoundCloud напрямую через зарубежный Vercel Edge HLS (~0.5с в РФ без VPN и без 18с таймаута .mp3!)
+   T[i].url='https://nox-tg-relay.vercel.app/api/relay?p=sc-m3u8&url='+encodeURIComponent(T[i].sc_url)+'&ext=.m3u8';
    T[i].full=true;
   }else if(_srvOk&&T[i].mp3_url&&(T[i].src==='MP3'||!T[i].url||T[i].url.startsWith('mp3-direct:')||_VOLATILE_CDN_RE.test(T[i].url))){
    T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=mp3&url='+encodeURIComponent(T[i].mp3_url)+'&proxy=1');
@@ -3729,9 +3728,7 @@ async function scRelaySearch(q,limit=25,signal){
    if(!meta.n)continue;
    const cov=String(t.artwork_url||'').replace('-large','-t500x500');
    const plays=Number(t.playback_count||t.likes_count||0);
-   const streamU=isAllowedNoxUrl(NOX_API)
-    ? fixNoxUrl(NOX_API+'/api/stream?src=sc&url='+encodeURIComponent(scUrl)+'&proxy='+scPx)
-    : ('sc-direct:'+scUrl);
+   const streamU='https://nox-tg-relay.vercel.app/api/relay?p=sc-m3u8&url='+encodeURIComponent(scUrl)+'&ext=.m3u8';
    const scCand={
     id:'sc:'+t.id,file:'sc:'+t.id,n:meta.n,a:meta.a,d:dur,origD:dur,
     cover:cov,c:pickColor(meta.a+meta.n),m:'Все',src:'SoundCloud',
@@ -8258,7 +8255,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.10.1',APP_BUILD=792,NATIVE_BUILD=550;
+const APP_VERSION='7.10.2',APP_BUILD=793,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
