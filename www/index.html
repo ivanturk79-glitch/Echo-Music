@@ -44,7 +44,7 @@ body[data-s=flow] #bg,body.pl #bg,body.playing #bg{opacity:1}
 body:not(.playing) #bg::before,body:not(.playing) #bg::after,body.sheet-open #bg::before,body.sheet-open #bg::after{animation-play-state:paused}
 #app{position:relative;max-width:480px;width:100%;height:100%;margin:0 auto;overflow:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body.sheet-open #app{transform:none;opacity:1}
-.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;touch-action:pan-y;width:100%;max-width:100%;padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(190px + env(safe-area-inset-bottom,0px));display:block;visibility:hidden;opacity:0;pointer-events:none;z-index:0;contain:layout style;transition:opacity .07s ease-out}
+.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;touch-action:pan-y;width:100%;max-width:100%;padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(190px + env(safe-area-inset-bottom,0px));display:block;visibility:hidden;opacity:0;pointer-events:none;z-index:0;contain:layout style}
 .scr.on{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 svg.f{fill:currentColor;stroke:none}
@@ -804,13 +804,13 @@ html.is-android body.sheet-open #app{transform:none!important;opacity:1!importan
 html.is-android .cov-side,html.is-android .fcov-side,html.is-android #fcovTrack{will-change:auto!important}
 html.is-android .ib svg,html.is-android .nav-b svg,html.is-android #fplay svg{filter:none!important}
 html.is-android .row{contain:layout style paint}
-/* === Nox v7.13.0: Authentic Apple Liquid Glass, Even Ambient Lighting & Interactive Snow === */
+/* === Nox v7.21.0: True Apple iOS 26 Liquid Glass (Snell Refraction + Fresnel Optics) & Instant Snow === */
 :root{
- --lg-bg:linear-gradient(158deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.045) 46%,rgba(255,255,255,.02) 100%);
- --lg-tint:rgba(15,15,21,.56);
- --lg-rim:linear-gradient(135deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.08) 36%,rgba(255,255,255,.02) 64%,rgba(255,255,255,.22) 100%);
- --lg-shadow:inset 0 1px .5px rgba(255,255,255,.22),inset 0 -1px 1px rgba(0,0,0,.32),0 14px 36px rgba(0,0,0,.52),0 2px 8px rgba(0,0,0,.30);
- --lg-blur:blur(16px) saturate(155%) brightness(1.03);
+ --lg-bg:linear-gradient(168deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.06) 34%,rgba(255,255,255,.02) 66%,rgba(255,255,255,.10) 100%);
+ --lg-tint:rgba(18,20,28,.26);
+ --lg-rim:linear-gradient(138deg,rgba(255,255,255,.72) 0%,rgba(205,232,255,.28) 24%,rgba(255,255,255,.05) 52%,rgba(255,255,255,.10) 76%,rgba(255,255,255,.42) 100%);
+ --lg-shadow:inset 0 1.5px 1px rgba(255,255,255,.40),inset 0 -1px 1.5px rgba(255,255,255,.14),0 14px 36px rgba(0,0,0,.44),0 2px 10px rgba(0,0,0,.24);
+ --lg-blur:blur(13px) saturate(210%) brightness(1.12) contrast(1.04);
  --card-bg:rgba(255,255,255,.04);
  --card-ln:rgba(255,255,255,.082);
 }
@@ -878,13 +878,24 @@ body.playing #pcov{box-shadow:0 32px 72px -10px rgba(var(--cov-rgb,98,136,214),.
 .seek-tip{position:absolute}
 
 /* Shared Liquid Glass directional specular rim via mask-composite */
-#nav::before,#mini::before,#lyrCtl::before,#noxIsland::before,#toast::before,#otaBanner::before,#netBar::before,#pl .hd .ib::before{
+#nav::before,#mini::before,#lyrCtl::before,#noxIsland::before,#toast::before,#otaBanner::before,#netBar::before,#pl .hd .ib::before,#pl .bot::before{
  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
  background:var(--lg-rim);
  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
  -webkit-mask-composite:xor;
  mask-composite:exclude;
  pointer-events:none;z-index:3;
+}
+/* Convex glass top lens dome & bottom caustic bounce */
+#nav::after,#mini::after,#pl .hd .ib::after{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+ background:
+  radial-gradient(120% 60% at 50% -10%,rgba(255,255,255,.24) 0%,rgba(255,255,255,.04) 48%,transparent 72%),
+  radial-gradient(90% 45% at 50% 112%,rgba(200,228,255,.16) 0%,transparent 68%);
+}
+/* Real Snell's Law SVG refraction on Chromium/Android/Desktop (iOS Safari keeps pure Metal -webkit-backdrop-filter) */
+html.has-svg-backdrop #nav,html.has-svg-backdrop #mini,html.has-svg-backdrop #pl .hd .ib,html.has-svg-backdrop #pl .bot{
+ backdrop-filter:url(#noxLgLens) blur(10px) saturate(210%) brightness(1.12) contrast(1.04)!important;
 }
 
 /* Mobile Floating Liquid Glass Navigation Pill */
@@ -903,15 +914,15 @@ body.playing #pcov{box-shadow:0 32px 72px -10px rgba(var(--cov-rgb,98,136,214),.
 #navPill{
  display:block!important;position:absolute;left:5px;top:5px;bottom:5px;
  width:calc((100% - 10px)/3);border-radius:99px;
- background:linear-gradient(160deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.10) 100%)!important;
- box-shadow:inset 0 1px .5px rgba(255,255,255,.32),0 4px 14px rgba(0,0,0,.28)!important;
+ background:linear-gradient(165deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.11) 54%,rgba(255,255,255,.19) 100%)!important;
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.56),inset 0 -1px 1px rgba(255,255,255,.16),0 4px 14px rgba(0,0,0,.26)!important;
  transform:translate3d(calc(var(--tab-i,0) * 100%),0,0);
- transition:transform .38s var(--ease-ios);pointer-events:none;z-index:0;
+ transition:transform .28s var(--ease-ios);pointer-events:none;z-index:1;
 }
-#nav button{position:relative;z-index:1;color:rgba(255,255,255,.52)!important;font-size:10.5px!important;font-weight:500!important;border-radius:99px!important}
-#nav button.on{background:transparent!important;color:#ffffff!important;font-weight:600!important}
+#nav button{position:relative;z-index:2;color:rgba(255,255,255,.62)!important;font-size:10.5px!important;font-weight:500!important;border-radius:99px!important}
+#nav button.on{background:transparent!important;color:#ffffff!important;font-weight:600!important;text-shadow:0 1px 6px rgba(0,0,0,.35)}
 
-/* Mobile Floating Liquid Glass Mini-Player */
+/* Mobile Floating Liquid Glass Mini-Player (instant snap on tab switch, zero late fade-in) */
 #mini{
  bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;
  width:calc(100% - 28px)!important;max-width:452px!important;
@@ -921,23 +932,26 @@ body.playing #pcov{box-shadow:0 32px 72px -10px rgba(var(--cov-rgb,98,136,214),.
  backdrop-filter:var(--lg-blur)!important;
  border:0!important;box-shadow:var(--lg-shadow)!important;
  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+ transition:none!important;
 }
+body[data-s="flow"] #mini{opacity:0!important;pointer-events:none!important;transform:translate3d(-50%,0,0)!important}
 #mini .cov{width:42px!important;height:42px!important;border-radius:12px!important}
 #mini .pb{left:16px!important;right:16px!important;width:calc(100% - 32px)!important;bottom:2px!important;height:2px!important;opacity:.75!important}
 
 /* Circular Liquid Glass Header Buttons in Player */
 #pl .hd .ib{
  width:40px!important;height:40px!important;border-radius:50%!important;
- background:var(--lg-bg),rgba(255,255,255,.04)!important;
- -webkit-backdrop-filter:blur(18px) saturate(160%)!important;
- backdrop-filter:blur(18px) saturate(160%)!important;
- border:0!important;box-shadow:inset 0 1px .5px rgba(255,255,255,.20),0 6px 18px rgba(0,0,0,.32)!important;
- color:rgba(255,255,255,.88)!important;
+ background:var(--lg-bg),rgba(20,22,30,.24)!important;
+ -webkit-backdrop-filter:var(--lg-blur)!important;
+ backdrop-filter:var(--lg-blur)!important;
+ border:0!important;box-shadow:var(--lg-shadow)!important;
+ color:rgba(255,255,255,.94)!important;
+ overflow:hidden;
 }
 
 /* Liquid Glass Floating Controls: Lyrics pill, Toast, OTA banner, Net bar, Island */
 #lyrCtl,#noxIsland,#toast,#otaBanner,#netBar{
- background:var(--lg-bg),rgba(14,14,20,.68)!important;
+ background:var(--lg-bg),rgba(18,20,28,.34)!important;
  -webkit-backdrop-filter:var(--lg-blur)!important;
  backdrop-filter:var(--lg-blur)!important;
  border:0!important;box-shadow:var(--lg-shadow)!important;
@@ -1061,8 +1075,8 @@ body.bg-hidden #noxFestive *,body.sheet-open #noxFestive *{animation-play-state:
 #homeFeed{margin-top:26px!important}
 #pcov{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 30px 68px -12px rgba(var(--cov-rgb,98,136,214),.34),0 20px 42px rgba(0,0,0,.78)!important}
 body.playing #pcov{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 34px 76px -10px rgba(var(--cov-rgb,98,136,214),.42),0 22px 46px rgba(0,0,0,.84)!important}
-#pl .bot{padding:6px 10px!important;border-radius:99px!important;background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.07)!important}
-#pl .bot button{color:rgba(255,255,255,.78)!important;font-weight:500!important;letter-spacing:.005em}
+#pl .bot{position:relative!important;overflow:hidden;padding:6px 10px!important;border-radius:99px!important;background:var(--lg-bg),var(--lg-tint)!important;-webkit-backdrop-filter:var(--lg-blur)!important;backdrop-filter:var(--lg-blur)!important;border:0!important;box-shadow:var(--lg-shadow)!important}
+#pl .bot button{position:relative;z-index:2;color:rgba(255,255,255,.84)!important;font-weight:500!important;letter-spacing:.005em}
 .sheet:not(#pl) .pn{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 -18px 48px rgba(0,0,0,.68)!important;border-top:1px solid rgba(255,255,255,.11)!important}
 #set h3{margin-top:22px!important;margin-bottom:10px!important;font-size:15px!important;color:rgba(255,255,255,.92)!important;letter-spacing:-.01em}
 .row.on{background:linear-gradient(90deg,rgba(var(--cov-rgb,124,136,214),.18),rgba(255,255,255,.04))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)!important}
@@ -1078,6 +1092,7 @@ body.theme-eco #nav,body.theme-eco #mini,body.theme-eco .pn,body.theme-eco .sh-b
 @media (min-width:820px){.sheet{z-index:40}}
 </style></head>
 <body data-s="flow">
+<svg id="noxLgSvg" aria-hidden="true" style="position:fixed;width:0;height:0;pointer-events:none;overflow:hidden"><defs><filter id="noxLgLens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="noxLgMapImg" result="dispMap" preserveAspectRatio="none"/><feDisplacementMap in="SourceGraphic" in2="dispMap" scale="14" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
 <div id="noxSplash" aria-hidden="true"><div class="sp-mark"><i></i><i></i><i></i></div><div class="sp-title">NOX</div></div>
 <div id="bg" aria-hidden="true"></div>
 <div id="snowLayer" aria-hidden="true"><canvas id="snowCanvas"></canvas></div>
@@ -2837,10 +2852,15 @@ function renderHomeHead(){
   else sp.style.display='none';
  }
 }
-const _uiState={play:null,lkd:null,mode:null,dl:null,cur:-2,mood:''};
+const _uiState={play:null,lkd:null,mode:null,dl:null,cur:-2,mood:'',hadTracks:false};
 let _accentRaf=0;
 function upd(){
  renderEmpty();if(!T.length)return;const t=T[S.cur]||T[0];if(S.cur<0)S.cur=0;
+ if(!_uiState.hadTracks){
+  _uiState.hadTracks=true;
+  if(!$('q').value.trim()){search();_searchHomeDirty=false}
+  if(window._prewarmSnowLedges)setTimeout(()=>window._prewarmSnowLedges(),30);
+ }
  const playing=S.loading?S.play:(!pPaused()&&!pEnded()),lkd=S.liked.has(S.cur);
  document.body.classList.toggle('playing',playing);
  document.body.classList.toggle('loading-track',!!S.loading);
@@ -6290,17 +6310,11 @@ function tab(k){
  S.tab=k;document.body.dataset.s=k;
  const ti=Math.max(0,tabs.findIndex(([x])=>x===k));
  $('nav').style.setProperty('--tab-i',String(ti));
+ if(k==='search'&&!$('q').value.trim()&&_searchHomeDirty){_searchHomeDirty=false;search()}
+ if(k==='flow'&&_homeDirty){_homeDirty=false;renderHomeFeed()}
+ if(k==='lib'){if(_listsDirty){_listsDirty=false;renderLists()}renderStatsCard()}
  tabs.forEach(([x])=>{$('s-'+x).classList.toggle('on',x===k);document.querySelector(`[data-tab=${x}]`).classList.toggle('on',x===k)});
- if(k==='search'&&!$('q').value.trim()){
-  if(_searchHomeDirty){_searchHomeDirty=false;requestAnimationFrame(()=>{if(S.tab==='search'&&!$('q').value.trim())search()})}
- }
- if(k==='flow'&&_homeDirty){
-  _homeDirty=false;requestAnimationFrame(()=>{if(S.tab==='flow')renderHomeFeed()});
- }
- if(k==='lib'){
-  if(_listsDirty){_listsDirty=false;requestAnimationFrame(()=>{if(S.tab==='lib'){renderLists();renderStatsCard()}})}
-  else renderStatsCard();
- }
+ if(window._onTabSnow)window._onTabSnow(k);
 }
 $('moods').innerHTML=['Все','Заряд','Фокус','Ночь','Грусть'].map(m=>`<button class="chip ${m==='Все'?'on':''}" data-mood="${m}">${m}</button>`).join('');
 let _lyrExitTimer=null;
@@ -8951,7 +8965,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.20.0',APP_BUILD=804,NATIVE_BUILD=390;
+const APP_VERSION='7.21.0',APP_BUILD=805,NATIVE_BUILD=390;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -9181,7 +9195,8 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
  let ptr={x:-999,y:-999,vx:0,vy:0,active:0,lastX:0,lastY:0};
  const BINS=56;
  const ledgeMap=new Map();
- let activeLedges=[],ledgeTick=0,ledgeDirty=true,ledgeTabTimer=0;
+ let ledgesByTab={flow:[],search:[],lib:[]};
+ let activeLedges=[],ledgeTick=0,ledgeDirty=true;
  const markLedgesDirty=()=>{ledgeDirty=true};
  document.querySelectorAll('.scr').forEach(sc=>sc.addEventListener('scroll',markLedgesDirty,{passive:true}));
 
@@ -9216,10 +9231,9 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   return st;
  }
 
- function scanLedges(){
+ function scanLedgesFor(tab){
   const out=[];
   const desk=W>=820;
-  const tab=document.body.getAttribute('data-s')||'flow';
   const specs=[];
   specs.push({key:'mini',el:$('mini'),inset:22,maxH:13.5,seed:1.2});
   if(!desk)specs.push({key:'nav',el:$('nav'),inset:32,maxH:12.0,seed:2.4});
@@ -9238,16 +9252,30 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
    if(sp.key==='mini'&&tab==='flow'&&!desk)continue;
    if(sp.key==='nav'&&hasMini)continue;
    const cs=getComputedStyle(el);
-   if(cs.display==='none'||cs.visibility==='hidden')continue;
-   if(sp.key!=='mini'&&parseFloat(cs.opacity)<0.45)continue;
+   if(cs.display==='none')continue;
    const r=el.getBoundingClientRect();
    if(r.width<90||r.top<46||r.top>H-10)continue;
    if(sp.key==='mini')hasMini=true;
    const left=r.left+sp.inset,right=r.right-sp.inset,width=Math.max(1,right-left);
    const st=getLedgeState(sp.key,sp.maxH,sp.seed);
-   out.push({key:sp.key,el,inset:sp.inset,left,right,width,top:r.top,st});
+   out.push({key:sp.key,el,inset:sp.inset,left,right,width,top:r.top,st,visible:true});
   }
   return out;
+ }
+ function prewarmAllLedges(){
+  ledgesByTab={
+   flow:scanLedgesFor('flow'),
+   search:scanLedgesFor('search'),
+   lib:scanLedgesFor('lib')
+  };
+  const cur=document.body.getAttribute('data-s')||'flow';
+  activeLedges=ledgesByTab[cur]||ledgesByTab.flow;
+  ledgeDirty=false;
+ }
+ function scanLedges(){
+  const cur=document.body.getAttribute('data-s')||'flow';
+  ledgesByTab[cur]=scanLedgesFor(cur);
+  return ledgesByTab[cur];
  }
 
  function syncLedgeRects(){
@@ -9303,7 +9331,7 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   const count=isAnd?38:(W>=820?92:66);
   if(flakes.length<count){while(flakes.length<count)flakes.push(makeFlake(true))}
   else if(flakes.length>count){flakes.length=count}
-  activeLedges=scanLedges();
+  prewarmAllLedges();
  }
 
  function scatterAt(x,y,vx,vy,rad,power){
@@ -9465,8 +9493,8 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   const curTabKey=document.body.getAttribute('data-s')||'';
   if(curTabKey!==lastTabKey){
    lastTabKey=curTabKey;
-   clearTimeout(ledgeTabTimer);
-   ledgeTabTimer=setTimeout(()=>{activeLedges=scanLedges();ledgeDirty=false},110);
+   activeLedges=(ledgesByTab[curTabKey]&&ledgesByTab[curTabKey].length)?ledgesByTab[curTabKey]:scanLedges();
+   ledgeDirty=false;
   }
   if(ledgeDirty||ptr.active){
    syncLedgeRects();
@@ -9536,11 +9564,66 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   if(on&&!raf){lastT=0;raf=requestAnimationFrame(tick)}
   else if(!on&&raf){cancelAnimationFrame(raf);raf=0;lastT=0}
  }
+ window._prewarmSnowLedges=prewarmAllLedges;
+ window._onTabSnow=function(k){
+  lastTabKey=k;
+  if(!ledgesByTab[k]||!ledgesByTab[k].length)ledgesByTab[k]=scanLedgesFor(k);
+  activeLedges=ledgesByTab[k];
+  ledgeDirty=false;
+  if(_shouldSnowRun()){
+   if(raf){cancelAnimationFrame(raf);raf=0}
+   lastDraw=0;
+   tick(performance.now());
+  }
+ };
  window._syncFestiveLoop=_syncFestiveLoop;
  document.addEventListener('visibilitychange',_syncFestiveLoop);
 
  resize();
  _syncFestiveLoop();
+})();
+// === Snell's Law Optical Refraction Map (n1=1.0 -> n2=1.52) for Apple Liquid Glass on Chromium ===
+(()=>{
+ try{
+  const isChromium=!!window.chrome||/Chrome|Edg|Android/i.test(navigator.userAgent);
+  const isSafari=/Safari/i.test(navigator.userAgent)&&!/Chrome|CriOS|Edg|Android/i.test(navigator.userAgent);
+  const mapEl=$('noxLgMapImg');
+  if(!mapEl||!isChromium||isSafari)return;
+  const w=256,h=64,c=document.createElement('canvas');
+  c.width=w;c.height=h;
+  const x=c.getContext('2d'),img=x.createImageData(w,h),d=img.data;
+  const n1=1.0,n2=1.52,bezel=18;
+  for(let py=0;py<h;py++){
+   for(let px=0;px<w;px++){
+    const dxL=px,dxR=w-1-px,dyT=py,dyB=h-1-py;
+    const edgeX=Math.min(dxL,dxR),edgeY=Math.min(dyT,dyB);
+    let nx=0,ny=0;
+    if(edgeX<bezel){
+     const t=1-edgeX/bezel;
+     const slope=t/Math.sqrt(Math.max(0.08,1-t*t*0.85));
+     nx=(dxL<dxR?-1:1)*Math.min(1,slope*0.75);
+    }
+    if(edgeY<bezel){
+     const t=1-edgeY/bezel;
+     const slope=t/Math.sqrt(Math.max(0.08,1-t*t*0.85));
+     ny=(dyT<dyB?-1:1)*Math.min(1,slope*0.75);
+    }
+    const sinI=Math.min(0.95,Math.hypot(nx,ny));
+    const sinT=(n1/n2)*sinI;
+    const bend=sinI>0.001?((sinI-sinT)/sinI):0;
+    const off=(py*w+px)*4;
+    d[off]=Math.max(0,Math.min(255,Math.round(128+nx*bend*127)));
+    d[off+1]=Math.max(0,Math.min(255,Math.round(128+ny*bend*127)));
+    d[off+2]=128;
+    d[off+3]=255;
+   }
+  }
+  x.putImageData(img,0,0);
+  const uri=c.toDataURL('image/png');
+  mapEl.setAttribute('href',uri);
+  mapEl.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',uri);
+  document.documentElement.classList.add('has-svg-backdrop');
+ }catch(e){}
 })();
 (()=>{
  const sp=$('noxSplash');
@@ -9551,7 +9634,10 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
  setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),420)},780);
 })();
 setTimeout(()=>checkAppUpdate(false),2800);
-restore();upd();tab('flow');renderHomeFeed();renderStatsCard();loadHomeChart();loadReleaseRadar();
+// Предзагружаем ВСЕ 3 вкладки и геометрию сугробов сразу при старте (0 всплывающих элементов!)
+restore();upd();tab('flow');renderHomeFeed();_homeDirty=false;search();_searchHomeDirty=false;renderLists();renderStatsCard();_listsDirty=false;
+if(window._prewarmSnowLedges)window._prewarmSnowLedges();
+loadHomeChart();loadReleaseRadar();
 _confirmOtaBoot();
 if(USE_NAT_AV())setTimeout(()=>postNative({type:'avSync'}),350);
 setTimeout(()=>loadArtistAvatars([...S.favArtists,...STARTER_ARTISTS.slice(0,12)]),1200);

@@ -1,8 +1,8 @@
 {
-  "version": "7.20.0",
-  "build": 804,
+  "version": "7.21.0",
+  "build": 805,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "43c2ff593c27f8e8fda3ef4feaefaa8631af909cd703c4e1d1121736e4dbcc0e",
-  "notes": "Нативный AVQueuePlayer (ConcatenatingAudioSource) для бесшовного фона на iOS/Android, мгновенное переключение вкладок (0 перестроек DOM), плавный скролл списков без подгрузок и -50% нагрузки на CPU/GPU"
+  "sha256": "e6d8c3366a01d61738d05de9daea113d5e5f7fec61f855efb14b4ddb554e0de6",
+  "notes": "Настоящий прозрачный Apple iOS 26 Liquid Glass с преломлением по закону Снеллиуса и Френель-бликом, полная предзагрузка всех 3 вкладок при старте и синхронные 0мс сугробы без всплывающих элементов"
 }
