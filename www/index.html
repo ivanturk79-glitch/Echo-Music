@@ -1027,30 +1027,27 @@ body.playing #pcov{box-shadow:0 32px 72px -10px rgba(var(--cov-rgb,98,136,214),.
 body.theme-eco #snowLayer,body.bg-hidden #snowLayer,body.festive-off #snowLayer{display:none!important}
 @media (prefers-reduced-motion:reduce){#snowLayer,#noxFestive{display:none!important}}
 
-/* 6. Luxury New Year Garland, Glass Baubles & Fine Metallic Tinsel (v7.14.0) */
+/* 6. Photorealistic New Year Pine Garland, 3D Blown-Glass Baubles & Gyroscope Pendulum (v7.15.0) */
 #noxFestive{
  position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);
- width:100%;max-width:480px;height:68px;pointer-events:none;z-index:6;overflow:hidden;
+ width:100%;max-width:480px;height:96px;pointer-events:none;z-index:6;overflow:visible;
  opacity:1;transition:opacity .45s ease;
 }
 #noxFestive svg{width:100%;height:100%;display:block;overflow:visible;stroke:none!important;stroke-width:0}
 body:not(.festive-off):not(.theme-eco) .home-head,
-body:not(.festive-off):not(.theme-eco) .scr > .hd{padding-top:12px}
+body:not(.festive-off):not(.theme-eco) .scr > .hd{padding-top:16px}
 body.theme-eco #noxFestive,body.bg-hidden #noxFestive,body.festive-off #noxFestive,body.sheet-open #noxFestive{opacity:0!important}
-@keyframes bulbBreathA{0%,100%{opacity:.55}50%{opacity:1}}
-@keyframes bulbBreathB{0%,100%{opacity:.95}50%{opacity:.48}}
-@keyframes bulbBreathC{0%,100%{opacity:.70}40%{opacity:1}75%{opacity:.45}}
-@keyframes baubleSwayA{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.4deg)}}
-@keyframes baubleSwayB{0%,100%{transform:rotate(2.1deg)}50%{transform:rotate(-2.5deg)}}
-#noxFestive .fb-a{animation:bulbBreathA 3.8s ease-in-out infinite}
-#noxFestive .fb-b{animation:bulbBreathB 4.6s ease-in-out infinite}
-#noxFestive .fb-c{animation:bulbBreathC 5.2s ease-in-out infinite}
-#noxFestive .bauble-a{transform-box:fill-box;transform-origin:top center;animation:baubleSwayA 5.8s ease-in-out infinite}
-#noxFestive .bauble-b{transform-box:fill-box;transform-origin:top center;animation:baubleSwayB 6.6s ease-in-out infinite}
+@keyframes bulbBreathA{0%,100%{opacity:.58}50%{opacity:1}}
+@keyframes bulbBreathB{0%,100%{opacity:.96}50%{opacity:.50}}
+@keyframes bulbBreathC{0%,100%{opacity:.72}42%{opacity:1}78%{opacity:.46}}
+#noxFestive .fb-a{animation:bulbBreathA 3.6s ease-in-out infinite}
+#noxFestive .fb-b{animation:bulbBreathB 4.4s ease-in-out infinite}
+#noxFestive .fb-c{animation:bulbBreathC 5.1s ease-in-out infinite}
+#noxFestive .bauble-pend{will-change:transform}
 body.bg-hidden #noxFestive *,body.sheet-open #noxFestive *{animation-play-state:paused!important}
 @media (min-width:820px){
- #noxFestive{left:102px;right:16px;top:16px;transform:none;width:auto;max-width:none;height:110px;border-radius:26px 26px 0 0;z-index:11}
- #noxFestive svg{max-width:680px;margin:0 auto}
+ #noxFestive{left:102px;right:16px;top:16px;transform:none;width:auto;max-width:none;height:112px;border-radius:26px 26px 0 0;overflow:hidden;z-index:11}
+ #noxFestive svg{max-width:760px;margin:0 auto}
 }
 
 /* Android GPU-friendly Liquid Glass fallback (keeps specular rim, drops heavy backdrop-filter) */
@@ -1064,48 +1061,63 @@ html.is-android #nav,html.is-android #mini,html.is-android #lyrCtl,html.is-andro
 <div id="bg" aria-hidden="true"></div>
 <div id="snowLayer" aria-hidden="true"><canvas id="snowCanvas"></canvas></div>
 <div id="noxFestive" aria-hidden="true">
- <svg viewBox="0 0 480 68" preserveAspectRatio="xMidYMin slice" fill="none">
+ <svg id="festiveSvg" viewBox="0 0 480 96" preserveAspectRatio="xMidYMin meet" fill="none">
   <defs>
-   <radialGradient id="fgGold" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff4d1" stop-opacity=".95"/><stop offset="40%" stop-color="#f7c86a" stop-opacity=".46"/><stop offset="100%" stop-color="#f7c86a" stop-opacity="0"/></radialGradient>
-   <radialGradient id="fgIce" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/><stop offset="40%" stop-color="#b8d8ff" stop-opacity=".40"/><stop offset="100%" stop-color="#b8d8ff" stop-opacity="0"/></radialGradient>
-   <radialGradient id="orbGold" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#fff4d4"/><stop offset="36%" stop-color="#dfb15b"/><stop offset="78%" stop-color="#7c561d"/><stop offset="100%" stop-color="#2e1e08"/></radialGradient>
-   <radialGradient id="orbRuby" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#ffc2d0"/><stop offset="36%" stop-color="#c93657"/><stop offset="78%" stop-color="#621429"/><stop offset="100%" stop-color="#240710"/></radialGradient>
-   <radialGradient id="orbIce" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#ffffff"/><stop offset="38%" stop-color="#9dc0e8"/><stop offset="80%" stop-color="#3c5474"/><stop offset="100%" stop-color="#152030"/></radialGradient>
-   <linearGradient id="tinselGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#e5c887" stop-opacity=".16"/><stop offset="25%" stop-color="#ffffff" stop-opacity=".46"/><stop offset="50%" stop-color="#f0d394" stop-opacity=".32"/><stop offset="75%" stop-color="#cde2ff" stop-opacity=".46"/><stop offset="100%" stop-color="#e5c887" stop-opacity=".16"/></linearGradient>
+   <radialGradient id="fgWarm" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fffbeb" stop-opacity="1"/><stop offset="22%" stop-color="#ffd97d" stop-opacity=".72"/><stop offset="56%" stop-color="#f59e0b" stop-opacity=".24"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
+   <radialGradient id="fgCool" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffffff" stop-opacity="1"/><stop offset="24%" stop-color="#d8ecff" stop-opacity=".68"/><stop offset="58%" stop-color="#7cb8ff" stop-opacity=".20"/><stop offset="100%" stop-color="#7cb8ff" stop-opacity="0"/></radialGradient>
+   <radialGradient id="orbRuby" cx="32%" cy="28%" r="70%"><stop offset="0%" stop-color="#ff9ab3"/><stop offset="18%" stop-color="#d9264e"/><stop offset="54%" stop-color="#8b102d"/><stop offset="84%" stop-color="#3f0614"/><stop offset="100%" stop-color="#6e1730"/></radialGradient>
+   <radialGradient id="orbRubyCaustic" cx="68%" cy="74%" r="42%"><stop offset="0%" stop-color="#ff85a2" stop-opacity=".55"/><stop offset="60%" stop-color="#ff4d79" stop-opacity=".14"/><stop offset="100%" stop-color="#ff4d79" stop-opacity="0"/></radialGradient>
+   <radialGradient id="orbGold" cx="32%" cy="26%" r="70%"><stop offset="0%" stop-color="#fff8dc"/><stop offset="20%" stop-color="#e8bd63"/><stop offset="55%" stop-color="#9a6b1f"/><stop offset="84%" stop-color="#452b06"/><stop offset="100%" stop-color="#7a5418"/></radialGradient>
+   <radialGradient id="orbGoldCaustic" cx="68%" cy="74%" r="42%"><stop offset="0%" stop-color="#ffe79e" stop-opacity=".62"/><stop offset="60%" stop-color="#e0a93e" stop-opacity=".15"/><stop offset="100%" stop-color="#e0a93e" stop-opacity="0"/></radialGradient>
+   <radialGradient id="orbIce" cx="32%" cy="26%" r="70%"><stop offset="0%" stop-color="#ffffff"/><stop offset="20%" stop-color="#b4d4f8"/><stop offset="56%" stop-color="#4d729c"/><stop offset="86%" stop-color="#1d3048"/><stop offset="100%" stop-color="#476c96"/></radialGradient>
+   <radialGradient id="orbIceCaustic" cx="68%" cy="74%" r="42%"><stop offset="0%" stop-color="#d6ecff" stop-opacity=".62"/><stop offset="60%" stop-color="#7fb5f0" stop-opacity=".14"/><stop offset="100%" stop-color="#7fb5f0" stop-opacity="0"/></radialGradient>
+   <linearGradient id="capGold" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#7c5718"/><stop offset="32%" stop-color="#f5d583"/><stop offset="55%" stop-color="#fff1be"/><stop offset="78%" stop-color="#b8842d"/><stop offset="100%" stop-color="#5c3e0d"/></linearGradient>
+   <linearGradient id="pineWire" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0f291e"/><stop offset="50%" stop-color="#1b4332"/><stop offset="100%" stop-color="#0f291e"/></linearGradient>
+   <linearGradient id="tinselSilk" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f6d88b" stop-opacity=".22"/><stop offset="25%" stop-color="#ffffff" stop-opacity=".62"/><stop offset="50%" stop-color="#f2c96e" stop-opacity=".42"/><stop offset="75%" stop-color="#d4e9ff" stop-opacity=".58"/><stop offset="100%" stop-color="#f6d88b" stop-opacity=".22"/></linearGradient>
+   <filter id="orbDrop" x="-30%" y="-20%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#000000" flood-opacity=".55"/></filter>
   </defs>
-  <!-- Delicate frosted metallic tinsel shimmer along top curve -->
-  <path d="M-8,1 Q120,21 240,8 T488,1" style="stroke:url(#tinselGrad);stroke-width:3.8;stroke-linecap:round;stroke-dasharray:1.4 5.2" opacity=".72"/>
-  <path d="M-8,2 Q120,22 240,9 T488,2" style="stroke:rgba(255,255,255,.22);stroke-width:1.1;stroke-linecap:round;stroke-dasharray:.7 4.0"/>
-  <!-- Fine dark-metallic garland wire -->
-  <path d="M-8,1 Q120,21 240,8 T488,1" style="stroke:rgba(255,255,255,.15);stroke-width:.95" fill="none"/>
-  <!-- Warm champagne-gold & ice-white fairy bulbs (pure soft radial glow, zero outline!) -->
-  <g class="fb-a"><circle cx="32" cy="8.5" r="9" fill="url(#fgGold)"/><circle cx="32" cy="8.5" r="1.9" fill="#fff6da"/></g>
-  <g class="fb-b"><circle cx="84" cy="13.5" r="8.5" fill="url(#fgIce)"/><circle cx="84" cy="13.5" r="1.8" fill="#ffffff"/></g>
-  <g class="fb-c"><circle cx="138" cy="14.8" r="9.5" fill="url(#fgGold)"/><circle cx="138" cy="14.8" r="2.1" fill="#ffe8b0"/></g>
-  <g class="fb-a"><circle cx="192" cy="12.2" r="8" fill="url(#fgIce)"/><circle cx="192" cy="12.2" r="1.7" fill="#eef6ff"/></g>
-  <g class="fb-b"><circle cx="242" cy="8" r="9.5" fill="url(#fgGold)"/><circle cx="242" cy="8" r="2" fill="#fff0c4"/></g>
-  <g class="fb-c"><circle cx="294" cy="12.8" r="8.5" fill="url(#fgIce)"/><circle cx="294" cy="12.8" r="1.8" fill="#ffffff"/></g>
-  <g class="fb-a"><circle cx="348" cy="14.5" r="9.5" fill="url(#fgGold)"/><circle cx="348" cy="14.5" r="2.1" fill="#ffe6a8"/></g>
-  <g class="fb-b"><circle cx="402" cy="12" r="8.5" fill="url(#fgIce)"/><circle cx="402" cy="12" r="1.8" fill="#eef6ff"/></g>
-  <g class="fb-c"><circle cx="450" cy="7.5" r="9" fill="url(#fgGold)"/><circle cx="450" cy="7.5" r="1.9" fill="#fff3ce"/></g>
-  <!-- Hanging 3D Glass Ornaments positioned cleanly in open header space -->
-  <g class="bauble-a">
-   <line x1="252" y1="8.5" x2="252" y2="22" style="stroke:rgba(255,255,255,.28);stroke-width:.85"/>
-   <rect x="249.6" y="20.8" width="4.8" height="2.6" rx=".9" fill="#d9b466"/>
-   <circle cx="252" cy="29.6" r="6.6" fill="url(#orbIce)"/>
-   <path d="M248.8,27.5 A4.4,4.4 0 0 1 252.2,24.8" style="stroke:rgba(255,255,255,.72);stroke-width:1.1;stroke-linecap:round"/>
+  <!-- Lush Evergreen Pine Garland & Frosted Tinsel (generated procedurally with fine needles for photorealistic depth) -->
+  <g id="festivePine"></g>
+  <path d="M-8,2 Q120,23 240,9 T488,2" style="stroke:url(#pineWire);stroke-width:2.6;stroke-linecap:round" fill="none"/>
+  <path d="M-8,3 Q120,25 240,10 T488,3" style="stroke:url(#tinselSilk);stroke-width:1.4;stroke-linecap:round;stroke-dasharray:2 5" fill="none"/>
+  <!-- Warm Micro-LED Fairy Bulbs with Sockets & Soft Atmospheric Glow -->
+  <g id="festiveBulbs"></g>
+  <!-- 3 Photorealistic 3D Blown-Glass Baubles (Gyroscope + Spring-Damper Pendulum Physics) -->
+  <g id="bauble1" class="bauble-pend" data-px="236" data-py="9.5" filter="url(#orbDrop)">
+   <line x1="236" y1="9.5" x2="236" y2="27" style="stroke:rgba(240,214,148,.52);stroke-width:.9"/>
+   <circle cx="236" cy="27.2" r="1.8" style="stroke:#e8c46c;stroke-width:.85" fill="none"/>
+   <rect x="232.6" y="28.4" width="6.8" height="3.8" rx="1.1" fill="url(#capGold)"/>
+   <circle cx="236" cy="40.2" r="8.6" fill="url(#orbIce)"/>
+   <circle cx="236" cy="40.2" r="8.6" fill="url(#orbIceCaustic)"/>
+   <circle cx="236" cy="40.2" r="8.4" style="stroke:rgba(255,255,255,.22);stroke-width:.55" fill="none"/>
+   <!-- Delicate frosted star motif on glass -->
+   <path d="M236,36.8 v6.8 M232.6,40.2 h6.8 M233.6,37.8 l4.8,4.8 M238.4,37.8 l-4.8,4.8" style="stroke:rgba(255,255,255,.26);stroke-width:.6;stroke-linecap:round"/>
+   <!-- Crisp blown-glass window reflection -->
+   <path d="M231.1,37.6 A6.2,6.2 0 0 1 236.2,33.6" style="stroke:rgba(255,255,255,.82);stroke-width:1.45;stroke-linecap:round"/>
+   <circle cx="230.6" cy="39.8" r=".85" fill="rgba(255,255,255,.72)"/>
   </g>
-  <g class="bauble-b">
-   <line x1="306" y1="13" x2="306" y2="29" style="stroke:rgba(247,216,148,.34);stroke-width:.85"/>
-   <rect x="303.2" y="27.6" width="5.6" height="3" rx="1" fill="#e5c172"/>
-   <circle cx="306" cy="38.2" r="8.2" fill="url(#orbRuby)"/>
-   <path d="M302,35.4 A5.4,5.4 0 0 1 306.4,32.2" style="stroke:rgba(255,255,255,.68);stroke-width:1.15;stroke-linecap:round"/>
+  <g id="bauble2" class="bauble-pend" data-px="292" data-py="14.5" filter="url(#orbDrop)">
+   <line x1="292" y1="14.5" x2="292" y2="38" style="stroke:rgba(245,216,144,.58);stroke-width:.95"/>
+   <circle cx="292" cy="38.2" r="2.1" style="stroke:#f0cc74;stroke-width:.9" fill="none"/>
+   <rect x="287.8" y="39.5" width="8.4" height="4.4" rx="1.2" fill="url(#capGold)"/>
+   <circle cx="292" cy="54.5" r="11.2" fill="url(#orbRuby)"/>
+   <circle cx="292" cy="54.5" r="11.2" fill="url(#orbRubyCaustic)"/>
+   <circle cx="292" cy="54.5" r="11.0" style="stroke:rgba(255,210,224,.24);stroke-width:.6" fill="none"/>
+   <!-- Subtle gold filigree band -->
+   <path d="M281.4,54.8 Q292,58.8 302.6,54.8" style="stroke:rgba(247,216,144,.34);stroke-width:.85;stroke-dasharray:1.6 2.2" fill="none"/>
+   <!-- Crisp studio specular reflection -->
+   <path d="M285.6,51.2 A7.9,7.9 0 0 1 292.4,46.0" style="stroke:rgba(255,255,255,.86);stroke-width:1.75;stroke-linecap:round"/>
+   <circle cx="284.8" cy="54.2" r="1.05" fill="rgba(255,255,255,.72)"/>
   </g>
-  <g class="bauble-a">
-   <line x1="326" y1="14" x2="326" y2="24" style="stroke:rgba(247,216,148,.32);stroke-width:.8"/>
-   <rect x="323.8" y="22.8" width="4.4" height="2.5" rx=".8" fill="#e5c172"/>
-   <circle cx="326" cy="30.8" r="5.8" fill="url(#orbGold)"/>
-   <path d="M323.1,29 A3.8,3.8 0 0 1 326.2,26.8" style="stroke:rgba(255,255,255,.75);stroke-width:1;stroke-linecap:round"/>
+  <g id="bauble3" class="bauble-pend" data-px="318" data-py="15.2" filter="url(#orbDrop)">
+   <line x1="318" y1="15.2" x2="318" y2="29.5" style="stroke:rgba(245,216,144,.52);stroke-width:.85"/>
+   <circle cx="318" cy="29.8" r="1.7" style="stroke:#e8c46c;stroke-width:.8" fill="none"/>
+   <rect x="314.8" y="30.9" width="6.4" height="3.5" rx="1" fill="url(#capGold)"/>
+   <circle cx="318" cy="41.8" r="7.9" fill="url(#orbGold)"/>
+   <circle cx="318" cy="41.8" r="7.9" fill="url(#orbGoldCaustic)"/>
+   <circle cx="318" cy="41.8" r="7.7" style="stroke:rgba(255,245,205,.28);stroke-width:.55" fill="none"/>
+   <path d="M313.5,39.4 A5.6,5.6 0 0 1 318.2,35.8" style="stroke:rgba(255,255,255,.86);stroke-width:1.35;stroke-linecap:round"/>
+   <circle cx="313.0" cy="41.4" r=".8" fill="rgba(255,255,255,.74)"/>
   </g>
  </svg>
 </div>
@@ -8682,7 +8694,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.14.0',APP_BUILD=797,NATIVE_BUILD=550;
+const APP_VERSION='7.15.0',APP_BUILD=798,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -8818,28 +8830,117 @@ if(localStorage.getItem('nox-vinyl')==='1'){document.body.classList.add('vinyl')
 _updSmartBtns();
 document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dataset.cf===_cfSec));
 (()=>{
+ // 1. Procedurally generate lush photorealistic pine needles + frosted tips + micro-LED bulbs along the garland
+ const pineG=$('festivePine'),bulbG=$('festiveBulbs');
+ if(pineG&&bulbG){
+  const NS='http://www.w3.org/2000/svg';
+  const el=(tag,attrs)=>{const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);return n};
+  // Exact curve y(x) matching M-8,2 Q120,23 240,9 T488,2
+  const curveY=x=>{
+   if(x<=240){const t=(x+8)/248;return (1-t)*(1-t)*2+2*(1-t)*t*23+t*t*9}
+   const t=(x-240)/248;return (1-t)*(1-t)*9+2*(1-t)*t*(-5)+t*t*2+Math.sin(t*Math.PI)*16;
+  };
+  const fragP=document.createDocumentFragment();
+  const greens=['#0f2d21','#163f2e','#1f543d','#28694c','#133627'];
+  for(let x=0;x<=480;x+=5.2){
+   const y=curveY(x);
+   for(let side=-1;side<=1;side+=2){
+    const ang=(side<0?-0.78:0.78)+Math.sin(x*0.37+side)*0.34;
+    const len=5.5+(Math.abs(Math.sin(x*0.21+side*2))*5.2);
+    const x2=x+Math.cos(ang)*len*(side<0?-0.55:0.55)+(Math.sin(x)*2.2);
+    const y2=y+Math.abs(Math.sin(ang))*len*(side<0?0.35:0.95);
+    const col=greens[Math.floor((x*7+side*3)&3)%greens.length];
+    fragP.appendChild(el('line',{x1:x.toFixed(1),y1:y.toFixed(1),x2:x2.toFixed(1),y2:y2.toFixed(1),style:`stroke:${col};stroke-width:1.35;stroke-linecap:round;opacity:.88`}));
+    // Occasional frosted snow-dusted needle tip or gold tinsel filament
+    if((Math.floor(x)%17)===0&&side>0){
+     fragP.appendChild(el('line',{x1:((x+x2)*0.55).toFixed(1),y1:((y+y2)*0.55).toFixed(1),x2:x2.toFixed(1),y2:y2.toFixed(1),style:'stroke:rgba(235,246,255,.68);stroke-width:1.1;stroke-linecap:round'}));
+    }else if((Math.floor(x)%23)===0&&side>0){
+     fragP.appendChild(el('line',{x1:x.toFixed(1),y1:y.toFixed(1),x2:(x2+1.2).toFixed(1),y2:(y2+0.8).toFixed(1),style:'stroke:rgba(247,216,138,.48);stroke-width:.8;stroke-linecap:round'}));
+    }
+   }
+  }
+  pineG.appendChild(fragP);
+  const fragB=document.createDocumentFragment();
+  const bxList=[24,66,112,158,202,248,298,346,394,440];
+  const clsList=['fb-a','fb-b','fb-c'];
+  bxList.forEach((bx,idx)=>{
+   const by=curveY(bx)+4.2;
+   const warm=idx%2===0;
+   const g=el('g',{class:clsList[idx%3]});
+   g.appendChild(el('rect',{x:(bx-1.4).toFixed(1),y:(by-4.6).toFixed(1),width:'2.8',height:'2.4',rx:'.6',fill:'#203028'}));
+   g.appendChild(el('circle',{cx:bx.toFixed(1),cy:by.toFixed(1),r:warm?'11.5':'10',fill:warm?'url(#fgWarm)':'url(#fgCool)'}));
+   g.appendChild(el('ellipse',{cx:bx.toFixed(1),cy:(by+0.3).toFixed(1),rx:'2.0',ry:'2.6',fill:warm?'#fff6da':'#f4faff'}));
+   fragB.appendChild(g);
+  });
+  bulbG.appendChild(fragB);
+ }
+
+ // 2. Gyroscope & Mouse-driven Damped Pendulum Physics for the 3D Glass Baubles + Snow Tilt Wind
+ let tiltDeg=0,tiltTarget=0,gyroBound=false;
+ const pendulums=[
+  {el:$('bauble1'),px:236,py:9.5,ang:0,vel:0,k:14.5,damp:0.935,phase:0.3,idleAmp:1.3},
+  {el:$('bauble2'),px:292,py:14.5,ang:0,vel:0,k:10.8,damp:0.942,phase:1.7,idleAmp:1.6},
+  {el:$('bauble3'),px:318,py:15.2,ang:0,vel:0,k:16.2,damp:0.930,phase:3.1,idleAmp:1.1}
+ ].filter(p=>p.el);
+
+ function bindGyro(){
+  if(gyroBound)return;gyroBound=true;
+  window.addEventListener('deviceorientation',e=>{
+   if(e&&typeof e.gamma==='number'&&Number.isFinite(e.gamma)){
+    tiltTarget=Math.max(-36,Math.min(36,e.gamma));
+   }
+  },{passive:true});
+  window.addEventListener('devicemotion',e=>{
+   const ag=e&&e.accelerationIncludingGravity;
+   if(ag&&typeof ag.x==='number'&&Number.isFinite(ag.x)&&Math.abs(tiltTarget)<0.2){
+    tiltTarget=Math.max(-36,Math.min(36,-ag.x*4.2));
+   }
+  },{passive:true});
+ }
+ if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+  const reqGyro=()=>{
+   DeviceOrientationEvent.requestPermission().then(res=>{if(res==='granted')bindGyro()}).catch(()=>{});
+  };
+  window.addEventListener('pointerdown',reqGyro,{once:true,passive:true});
+ }else if('DeviceOrientationEvent' in window){
+  bindGyro();
+ }
+
+ // 3. Realistic Powdery Snow + Multi-Ledge Opaque Snowdrifts + Touch/Swipe Interaction
  const cv=$('snowCanvas');if(!cv)return;
  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const ctx=cv.getContext('2d',{alpha:true});if(!ctx)return;
  const isAnd=document.documentElement.classList.contains('is-android');
  let W=0,H=0,DPR=1,flakes=[],bursts=[],raf=0,lastT=0,wind=0.14,windTgt=0.14,nextWind=0;
  let ptr={x:-999,y:-999,vx:0,vy:0,active:0,lastX:0,lastY:0};
- const BINS=48;
+ const BINS=56;
  const ledgeMap=new Map();
  let activeLedges=[],ledgeTick=0;
+
+ // Pre-render a soft powdery snowflake sprite once for silky 60-120fps realistic flakes
+ const flakeSprite=document.createElement('canvas');
+ flakeSprite.width=16;flakeSprite.height=16;
+ const fsx=flakeSprite.getContext('2d');
+ const fg=fsx.createRadialGradient(8,8,0.6,8,8,7.5);
+ fg.addColorStop(0,'rgba(255,255,255,1)');
+ fg.addColorStop(0.45,'rgba(244,249,255,0.88)');
+ fg.addColorStop(0.8,'rgba(220,236,255,0.28)');
+ fg.addColorStop(1,'rgba(220,236,255,0)');
+ fsx.fillStyle=fg;fsx.fillRect(0,0,16,16);
 
  function getLedgeState(key,maxH,seed){
   let st=ledgeMap.get(key);
   if(!st){
-   const pile=new Float32Array(BINS),tgt=new Float32Array(BINS);
-   // Pre-seed a delicate organic frost dusting so snow is immediately tactile on panels
+   const pile=new Float32Array(BINS),tgt=new Float32Array(BINS),rough=new Float32Array(BINS);
    for(let b=0;b<BINS;b++){
     const u=b/(BINS-1);
-    const wave=0.55+0.45*Math.sin(u*9.4+seed)*Math.cos(u*4.2-seed);
-    const init=Math.max(0.4,maxH*0.34*wave);
+    const mound=0.58+0.42*Math.sin(u*8.8+seed)*Math.cos(u*3.9-seed*0.7);
+    const lump=0.82+0.18*Math.sin(b*2.3+seed*4.1);
+    rough[b]=lump;
+    const init=Math.max(0.9,maxH*0.42*mound*lump);
     pile[b]=init;tgt[b]=init;
    }
-   st={pile,tgt,maxH};
+   st={pile,tgt,rough,maxH,seed};
    ledgeMap.set(key,st);
   }
   st.maxH=maxH;
@@ -8850,23 +8951,22 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   const out=[];
   const desk=W>=820;
   const tab=document.body.getAttribute('data-s')||'flow';
-  // Tasteful selective ledges (2-3 max per screen: bottom mini-player/nav + 1-2 hero surfaces)
   const specs=[];
-  specs.push({key:'mini',el:$('mini'),inset:16,maxH:9.5,seed:1.2});
-  if(!desk)specs.push({key:'nav',el:$('nav'),inset:20,maxH:8.5,seed:2.4});
+  specs.push({key:'mini',el:$('mini'),inset:16,maxH:10.5,seed:1.2});
+  if(!desk)specs.push({key:'nav',el:$('nav'),inset:22,maxH:9.0,seed:2.4});
   if(tab==='flow'){
-   if(desk)specs.push({key:'hero',el:document.querySelector('.flow-hero'),inset:24,maxH:6.0,seed:3.7});
-   else specs.push({key:'fcov',el:$('fcov'),inset:16,maxH:5.5,seed:3.1});
+   if(desk)specs.push({key:'hero',el:document.querySelector('.flow-hero'),inset:24,maxH:6.2,seed:3.7});
+   else specs.push({key:'fcov',el:$('fcov'),inset:18,maxH:5.8,seed:3.1});
   }else if(tab==='lib'){
-   specs.push({key:'likedHub',el:$('likedHubCard'),inset:14,maxH:5.2,seed:4.2});
-   specs.push({key:'offHub',el:$('offHubCard'),inset:14,maxH:5.2,seed:5.1});
+   specs.push({key:'likedHub',el:$('likedHubCard'),inset:15,maxH:5.4,seed:4.2});
+   specs.push({key:'offHub',el:$('offHubCard'),inset:15,maxH:5.4,seed:5.1});
   }else if(tab==='search'){
-   specs.push({key:'sf',el:document.querySelector('#s-search .sf'),inset:14,maxH:5.0,seed:6.0});
+   specs.push({key:'sf',el:document.querySelector('#s-search .sf'),inset:15,maxH:5.2,seed:6.0});
   }
   let hasMini=false;
   for(const sp of specs){
    const el=sp.el;if(!el)continue;
-   if(sp.key==='nav'&&hasMini)continue; // when mini-player sits right above nav, snow lands on mini-player!
+   if(sp.key==='nav'&&hasMini)continue;
    const cs=getComputedStyle(el);
    if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)<0.45)continue;
    const r=el.getBoundingClientRect();
@@ -8884,12 +8984,12 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   return {
    x:Math.random()*W,
    y:randomY?Math.random()*H:-10-Math.random()*40,
-   r:0.9+depth*2.0,
+   r:1.2+depth*2.4,
    vy:24+depth*36,
    vx:(Math.random()-0.5)*14,
    phase:Math.random()*6.283,
    freq:0.8+Math.random()*1.1,
-   alpha:0.22+depth*0.42
+   alpha:0.32+depth*0.52
   };
  }
 
@@ -8898,7 +8998,7 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   W=window.innerWidth;H=window.innerHeight;
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  const count=isAnd?28:(W>=820?68:48);
+  const count=isAnd?28:(W>=820?66:48);
   if(flakes.length<count){while(flakes.length<count)flakes.push(makeFlake(true))}
   else if(flakes.length>count){flakes.length=count}
   activeLedges=scanLedges();
@@ -8914,9 +9014,13 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
     f.vy+=(dy/d)*k*0.72+vy*0.18-16*(1-d/rad);
    }
   }
+  // Impulse to hanging baubles when user swipes/taps near the top garland
+  if(y<115){
+   for(let pi=0;pi<pendulums.length;pi++)pendulums[pi].vel+=Math.max(-90,Math.min(90,vx*0.35+(Math.random()-0.5)*28));
+  }
   for(let li=0;li<activeLedges.length;li++){
    const lg=activeLedges[li];
-   if(Math.abs(y-lg.top)<58&&x>=lg.left-28&&x<=lg.right+28){
+   if(Math.abs(y-lg.top)<60&&x>=lg.left-28&&x<=lg.right+28){
     const bw=lg.width/BINS;
     const cIdx=Math.floor((x-lg.left)/bw);
     const span=Math.max(2,Math.ceil(rad/bw));
@@ -8928,14 +9032,14 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
       const dist=Math.abs(bx-x);
       const fac=Math.max(0,1-dist/(rad*1.15));
       if(fac>0){
-       const knocked=h*Math.min(0.95,fac*0.85+0.18);
+       const knocked=h*Math.min(0.95,fac*0.86+0.18);
        tgt[b]=Math.max(0,h-knocked);
-       if(bursts.length<64&&knocked>0.35){
+       if(bursts.length<72&&knocked>0.35){
         bursts.push({
          x:bx+(Math.random()-0.5)*bw,y:lg.top-h*0.65,
-         vx:(bx-x)*2.0+vx*0.36+(Math.random()-0.5)*58,
-         vy:-48-Math.random()*82-knocked*10,
-         r:1.05+Math.random()*1.7,life:1
+         vx:(bx-x)*2.0+vx*0.38+(Math.random()-0.5)*64,
+         vy:-52-Math.random()*86-knocked*10,
+         r:1.4+Math.random()*2.1,life:1
         });
        }
       }
@@ -8960,39 +9064,66 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
  window.addEventListener('pointercancel',()=>{ptr.active=0},{passive:true});
  window.addEventListener('resize',resize,{passive:true});
 
- function drawDrift(lg,dt){
-  const {pile,tgt,maxH}=lg.st;
+ function drawPowderyDrift(lg,dt,now){
+  const {pile,tgt,rough,maxH,seed}=lg.st;
   let maxCur=0;
   for(let b=0;b<BINS;b++){
-   tgt[b]=Math.max(0,tgt[b]-dt*0.005); // stays visibly until brushed off!
+   tgt[b]=Math.max(0,tgt[b]-dt*0.004);
    pile[b]+=(tgt[b]-pile[b])*Math.min(1,dt*6.5);
    if(pile[b]>maxCur)maxCur=pile[b];
   }
-  if(maxCur<0.22)return;
+  if(maxCur<0.25)return;
   const bw=lg.width/BINS;
   ctx.save();
+  // Build organic powdery snow silhouette (slightly overhanging lip onto glass rim)
   ctx.beginPath();
-  ctx.moveTo(lg.left,lg.top+1.5);
-  let prevX=lg.left,prevY=lg.top+1.5;
+  ctx.moveTo(lg.left,lg.top+1.6);
+  let prevX=lg.left,prevY=lg.top+1.6;
   for(let b=0;b<BINS;b++){
    const x=lg.left+(b+0.5)*bw;
-   const edgeFade=Math.min(1,Math.min(b,BINS-1-b)/4.5);
-   const y=lg.top-pile[b]*edgeFade;
+   const edgeFade=Math.min(1,Math.min(b,BINS-1-b)/4.0);
+   const y=lg.top-pile[b]*edgeFade*rough[b];
    const mx=(prevX+x)*0.5,my=(prevY+y)*0.5;
    ctx.quadraticCurveTo(prevX,prevY,mx,my);
    prevX=x;prevY=y;
   }
-  ctx.lineTo(lg.right,lg.top+1.5);
+  ctx.lineTo(lg.right,lg.top+1.6);
   ctx.closePath();
-  const g=ctx.createLinearGradient(0,lg.top-maxH-1,0,lg.top+2);
-  g.addColorStop(0,'rgba(255,255,255,0.92)');
-  g.addColorStop(0.55,'rgba(226,240,255,0.58)');
-  g.addColorStop(1,'rgba(210,230,255,0.06)');
+
+  // Grounded contact shadow directly underneath the snow bank (gives physical weight!)
+  ctx.shadowColor='rgba(6,12,24,0.55)';
+  ctx.shadowBlur=4;
+  ctx.shadowOffsetY=1.5;
+
+  // Opaque matte powdery snow fill (pure white top -> soft cool snow-shadow base, NOT gel!)
+  const g=ctx.createLinearGradient(0,lg.top-maxH,0,lg.top+2);
+  g.addColorStop(0,'#ffffff');
+  g.addColorStop(0.55,'#f1f6fd');
+  g.addColorStop(0.88,'#d7e5f6');
+  g.addColorStop(1,'#c5d8ee');
   ctx.fillStyle=g;
   ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,0.52)';
-  ctx.lineWidth=0.75;
-  ctx.stroke();
+  ctx.shadowColor='transparent';
+
+  // Soft powdery snow tufts & sparkling micro-crystals along the crest
+  for(let b=2;b<BINS-2;b+=2){
+   const edgeFade=Math.min(1,Math.min(b,BINS-1-b)/4.0);
+   const h=pile[b]*edgeFade*rough[b];
+   if(h<1.2)continue;
+   const x=lg.left+(b+0.5)*bw;
+   const y=lg.top-h;
+   // Powdery micro-grain along top edge
+   ctx.fillStyle='rgba(255,255,255,0.95)';
+   ctx.beginPath();
+   ctx.arc(x,y+0.6,Math.min(1.8,0.65+h*0.12),0,6.283);
+   ctx.fill();
+   // Subtle diamond snow sparkle glint
+   if(((b+Math.floor(seed*10))%7)===0){
+    const sp=0.35+0.65*Math.abs(Math.sin(now*0.0022+b*1.7+tiltDeg*0.08));
+    ctx.fillStyle=`rgba(255,255,255,${sp.toFixed(2)})`;
+    ctx.fillRect(x-0.6,y+h*0.38,1.2,1.2);
+   }
+  }
   ctx.restore();
  }
 
@@ -9000,12 +9131,28 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   raf=requestAnimationFrame(tick);
   if(document.hidden||document.body.classList.contains('theme-eco')||document.body.classList.contains('bg-hidden')||document.body.classList.contains('festive-off'))return;
   const dt=Math.min(0.05,(now-(lastT||now))/1000);lastT=now;
-  if(now>nextWind){windTgt=(Math.random()-0.45)*24;nextWind=now+4500+Math.random()*5500}
-  wind+=(windTgt-wind)*dt*0.4;
+
+  // Smooth gyroscope tilt + damped spring pendulum update for the 3D baubles
+  tiltDeg+=(tiltTarget-tiltDeg)*Math.min(1,dt*7);
+  const inSheet=document.body.classList.contains('sheet-open');
+  if(!inSheet&&pendulums.length){
+   const tSec=now*0.001;
+   for(let i=0;i<pendulums.length;i++){
+    const p=pendulums[i];
+    const eq=(-tiltDeg*0.72)+Math.sin(tSec*(0.9+i*0.23)+p.phase)*p.idleAmp;
+    const acc=(eq-p.ang)*p.k;
+    p.vel=(p.vel+acc*dt)*Math.pow(p.damp,dt*60);
+    p.ang=Math.max(-28,Math.min(28,p.ang+p.vel*dt));
+    p.el.setAttribute('transform',`rotate(${p.ang.toFixed(2)} ${p.px} ${p.py})`);
+   }
+  }
+
+  if(now>nextWind){windTgt=(Math.random()-0.45)*20;nextWind=now+4500+Math.random()*5500}
+  const tiltWind=tiltDeg*2.2;
+  wind+=(windTgt+tiltWind-wind)*dt*1.1;
   if(++ledgeTick%14===0)activeLedges=scanLedges();
   ctx.clearRect(0,0,W,H);
-  const inSheet=document.body.classList.contains('sheet-open');
-  const alphaMul=inSheet?0.45:1;
+  const alphaMul=inSheet?0.40:1;
 
   for(let i=0;i<flakes.length;i++){
    const f=flakes[i];
@@ -9023,10 +9170,10 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
      if(f.y>=lg.top-2&&f.y<=lg.top+11&&f.x>=lg.left&&f.x<=lg.right){
       const b=Math.min(BINS-1,Math.max(0,Math.floor(((f.x-lg.left)/lg.width)*BINS)));
       const {tgt,maxH}=lg.st;
-      const add=0.72+f.r*0.24;
+      const add=0.72+f.r*0.22;
       tgt[b]=Math.min(maxH,tgt[b]+add);
-      if(b>0)tgt[b-1]=Math.min(maxH,tgt[b-1]+add*0.45);
-      if(b<BINS-1)tgt[b+1]=Math.min(maxH,tgt[b+1]+add*0.45);
+      if(b>0)tgt[b-1]=Math.min(maxH,tgt[b-1]+add*0.48);
+      if(b<BINS-1)tgt[b+1]=Math.min(maxH,tgt[b+1]+add*0.48);
       flakes[i]=makeFlake(false);
       landed=true;
       break;
@@ -9037,26 +9184,25 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
    if(f.y>H+12){flakes[i]=makeFlake(false);continue}
    if(f.x<-16)f.x=W+12;else if(f.x>W+16)f.x=-12;
 
-   ctx.beginPath();
-   ctx.fillStyle=`rgba(255,255,255,${(f.alpha*alphaMul).toFixed(3)})`;
-   ctx.arc(f.x,f.y,f.r,0,6.283);
-   ctx.fill();
+   ctx.globalAlpha=Math.min(1,f.alpha*alphaMul);
+   const sz=f.r*2.4;
+   ctx.drawImage(flakeSprite,f.x-sz*0.5,f.y-sz*0.5,sz,sz);
   }
 
   for(let i=bursts.length-1;i>=0;i--){
    const p=bursts[i];
-   p.vy+=175*dt;p.vx*=0.98;
+   p.vy+=180*dt;p.vx*=0.98;
    p.x+=p.vx*dt;p.y+=p.vy*dt;
-   p.life-=dt*1.2;
+   p.life-=dt*1.22;
    if(p.life<=0){bursts.splice(i,1);continue}
-   ctx.beginPath();
-   ctx.fillStyle=`rgba(255,255,255,${(p.life*0.86).toFixed(3)})`;
-   ctx.arc(p.x,p.y,p.r,0,6.283);
-   ctx.fill();
+   ctx.globalAlpha=Math.min(1,p.life*0.92);
+   const sz=p.r*2.4;
+   ctx.drawImage(flakeSprite,p.x-sz*0.5,p.y-sz*0.5,sz,sz);
   }
+  ctx.globalAlpha=1;
 
   if(!inSheet){
-   for(let li=0;li<activeLedges.length;li++)drawDrift(activeLedges[li],dt);
+   for(let li=0;li<activeLedges.length;li++)drawPowderyDrift(activeLedges[li],dt,now);
   }
  }
 
