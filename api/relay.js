@@ -1,78 +1,52 @@
 export const config = { runtime: 'edge' };
 
-const NOX_ORIGINS = [
-  'https://jointly-endorsing-grison.cloudpub.ru',
-  'https://silent-lynx-9669.a.tuna.free',
-];
-const NOX_ORIGIN = NOX_ORIGINS[0];
+const NOX_ORIGIN = 'https://silent-lynx-9669.a.tuna.free';
 const ALLOWED_FILE_PREFIXES = [
-  'https://silent-lynx-9669.a.tuna.free/api/tg_file/',
+  NOX_ORIGIN + '/api/tg_file/',
   'https://jointly-endorsing-grison.cloudpub.ru/api/tg_file/',
 ];
-const ALLOWED_CORS_ORIGINS = new Set([
-  'https://ivanturk79-glitch.github.io',
-  'http://127.0.0.1:8765',
-  'http://localhost:8765',
-]);
 const NOX_HEADERS = {
   'User-Agent': 'NoxRelay/1.3',
   'tuna-skip-browser-warning': '1',
 };
+const SC_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const CORS_HDRS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
+let _scClientId = '';
+let _scClientIdTs = 0;
+
+async function getScClientId(force = false) {
+  const now = Date.now();
+  if (!force && _scClientId && now - _scClientIdTs < 6 * 3600 * 1000) {
+    return _scClientId;
+  }
+  const hr = await fetch('https://soundcloud.com', { headers: { 'User-Agent': SC_UA } });
+  if (!hr.ok) return '';
+  const html = await hr.text();
+  const scripts = html.match(/https:\/\/a-v2\.sndcdn\.com\/assets\/[^"']+\.js/g) || [];
+  for (let i = scripts.length - 1; i >= Math.max(0, scripts.length - 12); i--) {
+    try {
+      const jr = await fetch(scripts[i], { headers: { 'User-Agent': SC_UA } });
+      if (!jr.ok) continue;
+      const js = await jr.text();
+      const m = js.match(/client_id\s*[:=]\s*["']([a-zA-Z0-9_-]{20,})["']/);
+      if (m && m[1]) {
+        _scClientId = m[1];
+        _scClientIdTs = Date.now();
+        return _scClientId;
+      }
+    } catch (_) {}
+  }
+  return '';
+}
 
 function isAllowedFileUrl(u) {
   const s = String(u || '');
   return ALLOWED_FILE_PREFIXES.some((p) => s.startsWith(p));
-}
-
-function corsHeaders(req) {
-  const origin = (req.headers.get('origin') || '').replace(/\/$/, '');
-  const h = { 'Content-Type': 'application/json' };
-  if (ALLOWED_CORS_ORIGINS.has(origin)) {
-    h['Access-Control-Allow-Origin'] = origin;
-    h['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
-    h['Access-Control-Allow-Headers'] = 'Content-Type';
-    h['Vary'] = 'Origin';
-  }
-  return h;
-}
-
-async function fetchNoxWithFallback(path, init) {
-  let lastResp = null;
-  for (const base of NOX_ORIGINS) {
-    try {
-      const r = await fetch(base + path, init);
-      if (r.ok || r.status === 404 || r.status === 403 || r.status === 400) return r;
-      lastResp = r;
-    } catch (_) {}
-  }
-  if (lastResp) return lastResp;
-  throw new Error('nox_unreachable');
-}
-
-async function sendAudioToTelegram(botToken, fileUrl, filename, fields) {
-  if (!isAllowedFileUrl(fileUrl)) return { ok: false, error: 'forbidden_file_url' };
-  const fResp = await fetch(fileUrl, { headers: NOX_HEADERS });
-  if (!fResp.ok) return { ok: false, error: 'file_fetch_failed' };
-  const blob = await fResp.blob();
-  const form = new FormData();
-  for (const [k, v] of Object.entries(fields || {})) {
-    if (v !== undefined && v !== null && v !== '') {
-      form.append(k, typeof v === 'string' ? v : JSON.stringify(v));
-    }
-  }
-  form.append('audio', blob, filename || 'track.mp3');
-  const tgResp = await fetch('https://api.telegram.org/bot' + botToken + '/sendAudio', { method: 'POST', body: form });
-  try {
-    const j = await tgResp.json();
-    if (j && j.ok) return { ok: true };
-    const desc = String((j && j.description) || '').toLowerCase();
-    if (desc.includes('initiate') || desc.includes('blocked') || desc.includes('chat not found')) {
-      return { ok: false, error: 'start_bot_first' };
-    }
-    return { ok: false, error: 'tg_send_failed' };
-  } catch (_) {
-    return { ok: false, error: 'tg_bad_json' };
-  }
 }
 
 async function execAction(botToken, act) {
@@ -104,49 +78,131 @@ async function execAction(botToken, act) {
 }
 
 export default async function handler(req) {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS_HDRS });
+  }
   const url = new URL(req.url);
   const path = url.searchParams.get('p') ? '/' + url.searchParams.get('p') : url.pathname;
 
   if (path === '/health' || path === '/') {
-    return new Response('ok', { status: 200 });
+    return new Response('ok', { status: 200, headers: CORS_HDRS });
   }
 
-  if (path === '/send-audio' && req.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: corsHeaders(req) });
-  }
-
-  // 1-tap доставка трека прямо в ЛС из Telegram Mini App (chat_id залочен на сервере по HMAC initData!)
-  if (path === '/send-audio' && req.method === 'POST') {
-    const hdrs = corsHeaders(req);
-    const botToken = (typeof process !== 'undefined' && process.env && process.env.TG_BOT_TOKEN) ? String(process.env.TG_BOT_TOKEN) : '';
-    if (!botToken.startsWith('9175328050:')) {
-      return new Response(JSON.stringify({ ok: false, error: 'no_bot_token' }), { status: 503, headers: hdrs });
-    }
-    let body = {};
-    try { body = await req.json(); } catch (_) {}
-    const fid = String(body.fid || '').replace(/[^0-9a-f]/g, '');
-    if (fid.length < 20 || fid.length > 32) {
-      return new Response(JSON.stringify({ ok: false, error: 'invalid_fid' }), { status: 400, headers: hdrs });
+  // SoundCloud Search Edge Proxy (работает в РФ без VPN за ~300мс!)
+  if (path === '/sc-search') {
+    const q = (url.searchParams.get('q') || '').trim();
+    const limit = Math.min(40, Math.max(5, Number(url.searchParams.get('limit') || 25)));
+    if (!q) {
+      return new Response(JSON.stringify({ ok: false, collection: [] }), {
+        status: 400,
+        headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
+      });
     }
     try {
-      const mResp = await fetchNoxWithFallback('/api/tg_file_meta/' + fid, { headers: NOX_HEADERS });
-      if (!mResp.ok) {
-        return new Response(JSON.stringify({ ok: false, error: 'meta_not_found' }), { status: 404, headers: hdrs });
+      let cid = await getScClientId(false);
+      if (!cid) {
+        return new Response(JSON.stringify({ ok: false, error: 'no_client_id', collection: [] }), {
+          status: 502,
+          headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
+        });
       }
-      const meta = await mResp.json();
-      if (!meta || !meta.ok || !meta.file_url) {
-        return new Response(JSON.stringify({ ok: false, error: 'meta_invalid' }), { status: 404, headers: hdrs });
+      const doSearch = (id) =>
+        fetch(
+          'https://api-v2.soundcloud.com/search/tracks?' +
+            new URLSearchParams({ q, client_id: id, limit: String(limit) }),
+          { headers: { 'User-Agent': SC_UA } }
+        );
+      let r = await doSearch(cid);
+      if (r.status === 401 || r.status === 403) {
+        cid = await getScClientId(true);
+        if (cid) r = await doSearch(cid);
       }
-      const res = await sendAudioToTelegram(botToken, meta.file_url, meta.filename, meta.fields);
-      return new Response(JSON.stringify(res), { status: res.ok ? 200 : 502, headers: hdrs });
-    } catch (_) {
-      return new Response(JSON.stringify({ ok: false, error: 'relay_failed' }), { status: 502, headers: hdrs });
+      if (!r.ok) {
+        return new Response(JSON.stringify({ ok: false, status: r.status, collection: [] }), {
+          status: 502,
+          headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
+        });
+      }
+      const data = await r.json();
+      return new Response(JSON.stringify({ ok: true, collection: data.collection || [] }), {
+        status: 200,
+        headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=180' },
+      });
+    } catch (e) {
+      return new Response(JSON.stringify({ ok: false, err: String(e), collection: [] }), {
+        status: 502,
+        headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
+      });
+    }
+  }
+
+  // SoundCloud Resolve Edge Proxy (быстрый резолв transcoding/track URL -> прямая CDN-ссылка!)
+  if (path === '/sc-resolve') {
+    const raw = (url.searchParams.get('url') || '').trim();
+    if (!raw || (!raw.startsWith('https://soundcloud.com/') && !raw.startsWith('https://api-v2.soundcloud.com/'))) {
+      return new Response(JSON.stringify({ ok: false, error: 'invalid_url' }), {
+        status: 400,
+        headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
+      });
+    }
+    try {
+      let cid = await getScClientId(false);
+      if (!cid) {
+        return new Response(JSON.stringify({ ok: false, error: 'no_client_id' }), {
+          status: 502,
+          headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
+        });
+      }
+      let transUrl = raw.startsWith('https://api-v2.soundcloud.com/') ? raw : '';
+      if (!transUrl) {
+        const resR = await fetch(
+          'https://api-v2.soundcloud.com/resolve?' + new URLSearchParams({ url: raw, client_id: cid }),
+          { headers: { 'User-Agent': SC_UA } }
+        );
+        if (!resR.ok) {
+          return new Response(JSON.stringify({ ok: false, status: resR.status }), {
+            status: 502,
+            headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
+          });
+        }
+        const trk = await resR.json();
+        const trans = (trk && trk.media && trk.media.transcodings) || [];
+        let chosen = trans.find((t) => t && !t.snipped && !String(t.url || '').includes('/preview/') && t.format && t.format.protocol === 'progressive');
+        if (!chosen) {
+          chosen = trans.find((t) => t && !t.snipped && !String(t.url || '').includes('/preview/') && t.format && t.format.protocol === 'hls');
+        }
+        transUrl = chosen ? String(chosen.url || '') : '';
+      }
+      if (!transUrl) {
+        return new Response(JSON.stringify({ ok: false, error: 'no_transcoding' }), {
+          status: 404,
+          headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
+        });
+      }
+      const sep = transUrl.includes('?') ? '&' : '?';
+      const mr = await fetch(`${transUrl}${sep}client_id=${encodeURIComponent(cid)}`, { headers: { 'User-Agent': SC_UA } });
+      if (!mr.ok) {
+        return new Response(JSON.stringify({ ok: false, status: mr.status }), {
+          status: 502,
+          headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
+        });
+      }
+      const md = await mr.json();
+      return new Response(JSON.stringify({ ok: Boolean(md && md.url), url: (md && md.url) || '' }), {
+        status: 200,
+        headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
+      });
+    } catch (e) {
+      return new Response(JSON.stringify({ ok: false, err: String(e) }), {
+        status: 502,
+        headers: { ...CORS_HDRS, 'Content-Type': 'application/json; charset=utf-8' },
+      });
     }
   }
 
   if (path === '/ping-nox') {
     try {
-      const r = await fetchNoxWithFallback('/api/health', { headers: NOX_HEADERS });
+      const r = await fetch(NOX_ORIGIN + '/api/health', { headers: NOX_HEADERS });
       const txt = await r.text();
       const hasEnvTok = Boolean(typeof process !== 'undefined' && process.env && process.env.TG_BOT_TOKEN);
       return new Response(JSON.stringify({ ok: r.ok, status: r.status, has_env_token: hasEnvTok, body: txt.slice(0, 120) }), {
@@ -164,7 +220,7 @@ export default async function handler(req) {
     if (!secret) return new Response('Forbidden', { status: 403 });
     const rawBody = await req.text();
     try {
-      const noxResp = await fetchNoxWithFallback('/api/tg_webhook', {
+      const noxResp = await fetch(NOX_ORIGIN + '/api/tg_webhook', {
         method: 'POST',
         headers: {
           ...NOX_HEADERS,
