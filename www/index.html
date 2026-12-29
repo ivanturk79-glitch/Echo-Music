@@ -8694,7 +8694,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.15.0',APP_BUILD=798,NATIVE_BUILD=550;
+const APP_VERSION='7.15.1',APP_BUILD=799,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -8952,16 +8952,16 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   const desk=W>=820;
   const tab=document.body.getAttribute('data-s')||'flow';
   const specs=[];
-  specs.push({key:'mini',el:$('mini'),inset:16,maxH:10.5,seed:1.2});
-  if(!desk)specs.push({key:'nav',el:$('nav'),inset:22,maxH:9.0,seed:2.4});
+  specs.push({key:'mini',el:$('mini'),inset:16,maxH:12.5,seed:1.2});
+  if(!desk)specs.push({key:'nav',el:$('nav'),inset:22,maxH:11.0,seed:2.4});
   if(tab==='flow'){
-   if(desk)specs.push({key:'hero',el:document.querySelector('.flow-hero'),inset:24,maxH:6.2,seed:3.7});
-   else specs.push({key:'fcov',el:$('fcov'),inset:18,maxH:5.8,seed:3.1});
+   if(desk)specs.push({key:'hero',el:document.querySelector('.flow-hero'),inset:24,maxH:7.5,seed:3.7});
+   else specs.push({key:'fcov',el:$('fcov'),inset:18,maxH:7.0,seed:3.1});
   }else if(tab==='lib'){
-   specs.push({key:'likedHub',el:$('likedHubCard'),inset:15,maxH:5.4,seed:4.2});
-   specs.push({key:'offHub',el:$('offHubCard'),inset:15,maxH:5.4,seed:5.1});
+   specs.push({key:'likedHub',el:$('likedHubCard'),inset:15,maxH:6.8,seed:4.2});
+   specs.push({key:'offHub',el:$('offHubCard'),inset:15,maxH:6.8,seed:5.1});
   }else if(tab==='search'){
-   specs.push({key:'sf',el:document.querySelector('#s-search .sf'),inset:15,maxH:5.2,seed:6.0});
+   specs.push({key:'sf',el:document.querySelector('#s-search .sf'),inset:15,maxH:6.5,seed:6.0});
   }
   let hasMini=false;
   for(const sp of specs){
@@ -8985,7 +8985,7 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
    x:Math.random()*W,
    y:randomY?Math.random()*H:-10-Math.random()*40,
    r:1.2+depth*2.4,
-   vy:24+depth*36,
+   vy:32+depth*46,
    vx:(Math.random()-0.5)*14,
    phase:Math.random()*6.283,
    freq:0.8+Math.random()*1.1,
@@ -8998,7 +8998,7 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   W=window.innerWidth;H=window.innerHeight;
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  const count=isAnd?28:(W>=820?66:48);
+  const count=isAnd?38:(W>=820?92:66);
   if(flakes.length<count){while(flakes.length<count)flakes.push(makeFlake(true))}
   else if(flakes.length>count){flakes.length=count}
   activeLedges=scanLedges();
@@ -9159,21 +9159,23 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
    f.phase+=dt*f.freq;
    const targetVx=wind+Math.sin(f.phase)*16;
    f.vx+=(targetVx-f.vx)*dt*1.9;
-   const baseVy=24+f.r*14;
-   f.vy+=(baseVy-f.vy)*dt*1.6;
+   const baseVy=32+f.r*16;
+   f.vy+=(baseVy-f.vy)*dt*1.8;
    f.x+=f.vx*dt;f.y+=f.vy*dt;
 
    let landed=false;
    if(!inSheet&&f.vy>0){
     for(let li=0;li<activeLedges.length;li++){
      const lg=activeLedges[li];
-     if(f.y>=lg.top-2&&f.y<=lg.top+11&&f.x>=lg.left&&f.x<=lg.right){
+     if(f.y>=lg.top-3&&f.y<=lg.top+13&&f.x>=lg.left&&f.x<=lg.right){
       const b=Math.min(BINS-1,Math.max(0,Math.floor(((f.x-lg.left)/lg.width)*BINS)));
       const {tgt,maxH}=lg.st;
-      const add=0.72+f.r*0.22;
+      const add=1.45+f.r*0.42;
       tgt[b]=Math.min(maxH,tgt[b]+add);
-      if(b>0)tgt[b-1]=Math.min(maxH,tgt[b-1]+add*0.48);
-      if(b<BINS-1)tgt[b+1]=Math.min(maxH,tgt[b+1]+add*0.48);
+      if(b>0)tgt[b-1]=Math.min(maxH,tgt[b-1]+add*0.62);
+      if(b<BINS-1)tgt[b+1]=Math.min(maxH,tgt[b+1]+add*0.62);
+      if(b>1)tgt[b-2]=Math.min(maxH,tgt[b-2]+add*0.28);
+      if(b<BINS-2)tgt[b+2]=Math.min(maxH,tgt[b+2]+add*0.28);
       flakes[i]=makeFlake(false);
       landed=true;
       break;
