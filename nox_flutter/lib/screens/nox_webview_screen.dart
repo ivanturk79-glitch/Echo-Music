@@ -206,7 +206,15 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
           break;
         case 'avPreload':
           final url = (map['url'] ?? '').toString();
-          if (url.isNotEmpty) widget.audio.avPreload(url);
+          if (url.isNotEmpty) {
+            widget.audio.avPreload(
+              url,
+              title: (map['title'] ?? '').toString(),
+              artist: (map['artist'] ?? '').toString(),
+              artwork: (map['artwork'] ?? '').toString(),
+              duration: (map['duration'] is num) ? (map['duration'] as num).toDouble() : 0.0,
+            );
+          }
           break;
         case 'avUpdateArtwork':
           final art = (map['artwork'] ?? '').toString();

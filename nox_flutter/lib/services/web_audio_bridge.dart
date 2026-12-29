@@ -36,6 +36,9 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   DateTime _lastTimeSent = DateTime.fromMillisecondsSinceEpoch(0);
   bool _endedFiredForSeq = false;
   String _lastPreloadedUrl = '';
+  Map<String, dynamic>? _nextQueuedTrack;
+  Timer? _bgAutoNextTimer;
+  bool _wasPlayingBeforeInterrupt = false;
 
   WebAudioBridgeHandler({required this.wwwServer}) {
     _initSession();
@@ -46,6 +49,27 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     try {
       final session = await AudioSession.instance;
       await session.configure(const AudioSessionConfiguration.music());
+      // Корректная обработка звонков, голосовых сообщений и отключения наушников в фоне!
+      _subs.add(session.interruptionEventStream.listen((ev) {
+        if (ev.begin) {
+          if (ev.type == AudioInterruptionType.duck) {
+            unawaited(_player.setVolume((_targetVolume * 0.35).clamp(0.05, 1.0)).catchError((_) {}));
+          } else {
+            _wasPlayingBeforeInterrupt = _player.playing;
+            unawaited(_player.pause().catchError((_) {}));
+          }
+        } else {
+          if (ev.type == AudioInterruptionType.duck) {
+            unawaited(_player.setVolume(_targetVolume).catchError((_) {}));
+          } else if (_wasPlayingBeforeInterrupt && ev.type == AudioInterruptionType.pause) {
+            _wasPlayingBeforeInterrupt = false;
+            unawaited(_player.play().catchError((_) {}));
+          }
+        }
+      }));
+      _subs.add(session.becomingNoisyEventStream.listen((_) {
+        unawaited(_player.pause().catchError((_) {}));
+      }));
     } catch (_) {}
   }
 
@@ -90,7 +114,28 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
       final dur = _player.duration ?? Duration.zero;
       if (state == ProcessingState.completed && !_endedFiredForSeq && dur > const Duration(seconds: 2)) {
         _endedFiredForSeq = true;
+        final finishedSeq = _loadSeq;
         onJsEvent?.call({'event': 'ended'});
+        // Фоновая страховка для iOS: если WKWebView усыплён и не прислал avLoad за 1.6с —
+        // нативно запускаем предзагруженный следующий трек, чтобы музыка в фоне не обрывалась!
+        _bgAutoNextTimer?.cancel();
+        final queued = _nextQueuedTrack;
+        if (queued != null && (queued['url']?.toString().isNotEmpty ?? false)) {
+          _bgAutoNextTimer = Timer(const Duration(milliseconds: 1600), () {
+            if (_loadSeq == finishedSeq && _nextQueuedTrack != null) {
+              final next = _nextQueuedTrack!;
+              _nextQueuedTrack = null;
+              unawaited(avLoad(
+                url: (next['url'] ?? '').toString(),
+                title: (next['title'] ?? 'Nox').toString(),
+                artist: (next['artist'] ?? '').toString(),
+                artwork: (next['artwork'] ?? '').toString(),
+                duration: (next['duration'] is num) ? (next['duration'] as num).toDouble() : 0.0,
+                autoplay: true,
+              ));
+            }
+          });
+        }
       }
     }));
   }
@@ -137,8 +182,22 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     }
   }
 
-  void avPreload(String url) {
-    if (url.isEmpty || url == _lastPreloadedUrl) return;
+  void avPreload(
+    String url, {
+    String title = '',
+    String artist = '',
+    String artwork = '',
+    double duration = 0,
+  }) {
+    if (url.isEmpty) return;
+    _nextQueuedTrack = {
+      'url': url,
+      'title': title.isNotEmpty ? title : 'Nox',
+      'artist': artist,
+      'artwork': artwork,
+      'duration': duration,
+    };
+    if (url == _lastPreloadedUrl) return;
     _lastPreloadedUrl = url;
     unawaited(wwwServer.warmStream(url));
   }
@@ -200,6 +259,7 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     bool autoplay = true,
     double? initialVolume,
   }) async {
+    _bgAutoNextTimer?.cancel();
     final seq = ++_loadSeq;
     _endedFiredForSeq = false;
     _title = title.isNotEmpty ? title : 'Nox';
@@ -317,6 +377,7 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   }
 
   Future<void> dispose() async {
+    _bgAutoNextTimer?.cancel();
     for (final s in _subs) {
       await s.cancel();
     }

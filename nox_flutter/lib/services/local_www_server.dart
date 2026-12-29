@@ -41,6 +41,7 @@ class LocalWwwServer {
   int _port = 0;
   File? _otaFile;
   File? _otaPendingFile;
+  File? _accFile;
   bool useLocalTermux = false;
   bool vpnOn = false;
   String bestTunnelBase = tunaBase;
@@ -71,14 +72,23 @@ class LocalWwwServer {
     ];
   }
 
+  static const int preferredPort = 47891;
+
   Future<void> start() async {
     if (_server != null) return;
     try {
       final dir = await getApplicationDocumentsDirectory();
       _otaFile = File('${dir.path}/nox_ota_index.html');
       _otaPendingFile = File('${dir.path}/nox_ota_pending.html');
+      _accFile = File('${dir.path}/nox_account.json');
     } catch (_) {}
-    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    // Постоянный порт 47891 гарантирует единый origin (http://127.0.0.1:47891):
+    // localStorage (аккаунт, плейлисты), IndexedDB (оффлайн-треки) и Keychain/Password Manager сохраняются между запусками!
+    try {
+      _server = await HttpServer.bind(InternetAddress.loopbackIPv4, preferredPort, shared: true);
+    } catch (_) {
+      _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    }
     _port = _server!.port;
     _server!.listen(_handleRequest, onError: (_) {});
   }
@@ -298,6 +308,11 @@ class LocalWwwServer {
       return;
     }
 
+    if (path == '/_nox_acc') {
+      await _handleAccountBackup(req);
+      return;
+    }
+
     if (path.startsWith('/api/')) {
       await _proxyApi(req);
       return;
@@ -351,6 +366,67 @@ class LocalWwwServer {
       req.response.write('{"ok":false,"error":"ota_save_failed"}');
       await req.response.close();
     }
+  }
+
+  /// Надёжный файловый бэкап аккаунта (nox_account.json), чтобы вход не слетал даже при очистке кэша WebView.
+  Future<void> _handleAccountBackup(HttpRequest req) async {
+    _setCors(req.response);
+    req.response.headers.set('Content-Type', 'application/json; charset=utf-8');
+    final origin = (req.headers.value('origin') ?? '').trim();
+    if (origin.isNotEmpty && origin != originUrl) {
+      req.response.statusCode = HttpStatus.forbidden;
+      req.response.write('{"ok":false}');
+      await req.response.close();
+      return;
+    }
+    final f = _accFile;
+    if (f == null) {
+      req.response.statusCode = HttpStatus.ok;
+      req.response.write('{"ok":true,"acc":null}');
+      await req.response.close();
+      return;
+    }
+    if (req.method == 'GET') {
+      try {
+        if (await f.exists()) {
+          final txt = await f.readAsString();
+          req.response.statusCode = HttpStatus.ok;
+          req.response.write(txt.trim().isNotEmpty ? txt : '{"ok":true,"acc":null}');
+        } else {
+          req.response.statusCode = HttpStatus.ok;
+          req.response.write('{"ok":true,"acc":null}');
+        }
+      } catch (_) {
+        req.response.statusCode = HttpStatus.ok;
+        req.response.write('{"ok":true,"acc":null}');
+      }
+      await req.response.close();
+      return;
+    }
+    if (req.method == 'POST') {
+      try {
+        final raw = await utf8.decoder.bind(req).join();
+        if (raw.length > 8192) {
+          req.response.statusCode = HttpStatus.requestEntityTooLarge;
+          req.response.write('{"ok":false}');
+        } else if (raw.trim().isEmpty || raw.trim() == 'null' || raw.trim() == '{}') {
+          if (await f.exists()) await f.delete();
+          req.response.statusCode = HttpStatus.ok;
+          req.response.write('{"ok":true}');
+        } else {
+          await f.writeAsString(raw, flush: true);
+          req.response.statusCode = HttpStatus.ok;
+          req.response.write('{"ok":true}');
+        }
+      } catch (_) {
+        req.response.statusCode = HttpStatus.internalServerError;
+        req.response.write('{"ok":false}');
+      }
+      await req.response.close();
+      return;
+    }
+    req.response.statusCode = HttpStatus.methodNotAllowed;
+    await req.response.close();
   }
 
   void _setCors(HttpResponse res) {
