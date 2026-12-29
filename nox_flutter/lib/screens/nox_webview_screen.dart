@@ -246,6 +246,24 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
           final art = (map['artwork'] ?? '').toString();
           if (art.isNotEmpty) widget.audio.updateArtwork(art);
           break;
+        case 'nowPlaying':
+          widget.audio.updateNowPlaying(
+            title: (map['title'] ?? '').toString(),
+            artist: (map['artist'] ?? '').toString(),
+            artwork: (map['artwork'] ?? '').toString(),
+            duration: (map['duration'] is num) ? (map['duration'] as num).toDouble() : 0.0,
+          );
+          break;
+        case 'avSetQueue':
+          final rawItems = map['items'];
+          if (rawItems is List) {
+            final parsed = rawItems
+                .whereType<Map>()
+                .map((m) => Map<String, dynamic>.from(m))
+                .toList(growable: false);
+            widget.audio.setNativeQueue(parsed);
+          }
+          break;
         case 'avPause':
           unawaited(widget.audio.pause());
           break;

@@ -42,6 +42,9 @@ class LocalWwwServer {
   File? _otaFile;
   File? _otaPendingFile;
   File? _accFile;
+  Directory? _offlineDir;
+  static final RegExp _offlineNameRe = RegExp(r'^[a-zA-Z0-9_-]{4,64}\.(mp3|m4a)$');
+  static const int _maxOfflineBodyBytes = 40 * 1024 * 1024;
   bool useLocalTermux = false;
   bool vpnOn = false;
   String bestTunnelBase = tunaBase;
@@ -81,6 +84,10 @@ class LocalWwwServer {
       _otaFile = File('${dir.path}/nox_ota_index.html');
       _otaPendingFile = File('${dir.path}/nox_ota_pending.html');
       _accFile = File('${dir.path}/nox_account.json');
+      _offlineDir = Directory('${dir.path}/nox_offline');
+      if (!await _offlineDir!.exists()) {
+        await _offlineDir!.create(recursive: true);
+      }
     } catch (_) {}
     // Постоянный порт 47891 гарантирует единый origin (http://127.0.0.1:47891):
     // localStorage (аккаунт, плейлисты), IndexedDB (оффлайн-треки) и Keychain/Password Manager сохраняются между запусками!
@@ -115,6 +122,13 @@ class LocalWwwServer {
   /// Оборачивает аудио-ссылку в локальный потоковый URL с явным расширением (.m4a / .mp3)
   /// и одноразовым per-launch токеном для защиты от сторонних приложений на loopback.
   String buildNativeStreamUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.startsWith('/_nox_off/')) {
+      return '$originUrl$trimmed';
+    }
+    if (_port > 0 && trimmed.startsWith('$originUrl/_nox_off/')) {
+      return trimmed;
+    }
     final upstream = resolveUpstreamUrl(rawUrl);
     if (upstream.isEmpty) return '';
     final lower = upstream.toLowerCase();
@@ -310,6 +324,11 @@ class LocalWwwServer {
 
     if (path == '/_nox_acc') {
       await _handleAccountBackup(req);
+      return;
+    }
+
+    if (path.startsWith('/_nox_off/')) {
+      await _handleOfflineAudio(req);
       return;
     }
 
@@ -748,6 +767,118 @@ class LocalWwwServer {
     if (p.endsWith('.png')) return 'image/png';
     if (p.endsWith('.svg')) return 'image/svg+xml';
     return 'application/octet-stream';
+  }
+
+  /// Локальное хранилище оффлайн-треков на 127.0.0.1:47891/_nox_off/<id>.(mp3|m4a)
+  /// с поддержкой Range (206 Partial Content) для нативного iOS AVPlayer / ExoPlayer.
+  Future<void> _handleOfflineAudio(HttpRequest req) async {
+    _setCors(req.response);
+    final dir = _offlineDir;
+    if (dir == null) {
+      req.response.statusCode = HttpStatus.serviceUnavailable;
+      await req.response.close();
+      return;
+    }
+    final name = req.uri.path.substring('/_nox_off/'.length);
+    if (!_offlineNameRe.hasMatch(name)) {
+      req.response.statusCode = HttpStatus.badRequest;
+      await req.response.close();
+      return;
+    }
+    final file = File('${dir.path}/$name');
+    try {
+      if (req.method == 'POST') {
+        if (await file.exists() && await file.length() > 10000) {
+          req.response.statusCode = HttpStatus.ok;
+          req.response.write('{"ok":true,"cached":true}');
+          await req.response.close();
+          return;
+        }
+        final builder = BytesBuilder(copy: false);
+        var total = 0;
+        await for (final chunk in req) {
+          total += chunk.length;
+          if (total > _maxOfflineBodyBytes) {
+            req.response.statusCode = HttpStatus.requestEntityTooLarge;
+            await req.response.close();
+            return;
+          }
+          builder.add(chunk);
+        }
+        final bytes = builder.takeBytes();
+        if (bytes.length < 10000) {
+          req.response.statusCode = HttpStatus.badRequest;
+          await req.response.close();
+          return;
+        }
+        final tmp = File('${file.path}.tmp');
+        await tmp.writeAsBytes(bytes, flush: true);
+        await tmp.rename(file.path);
+        req.response.statusCode = HttpStatus.ok;
+        req.response.headers.set('Content-Type', 'application/json');
+        req.response.write('{"ok":true}');
+        await req.response.close();
+        return;
+      }
+      if (req.method == 'DELETE') {
+        if (await file.exists()) await file.delete();
+        req.response.statusCode = HttpStatus.ok;
+        await req.response.close();
+        return;
+      }
+      if (req.method == 'GET' || req.method == 'HEAD') {
+        if (!await file.exists()) {
+          req.response.statusCode = HttpStatus.notFound;
+          await req.response.close();
+          return;
+        }
+        final len = await file.length();
+        final mime = name.endsWith('.m4a') ? 'audio/mp4' : 'audio/mpeg';
+        req.response.headers.set('Content-Type', mime);
+        req.response.headers.set('Accept-Ranges', 'bytes');
+        req.response.headers.set('Cache-Control', 'no-cache');
+        final rangeHdr = req.headers.value(HttpHeaders.rangeHeader);
+        var start = 0;
+        var end = len - 1;
+        var partial = false;
+        if (rangeHdr != null && rangeHdr.startsWith('bytes=')) {
+          final parts = rangeHdr.substring(6).split(',')[0].trim().split('-');
+          if (parts.length == 2) {
+            final s = int.tryParse(parts[0].trim());
+            final e = int.tryParse(parts[1].trim());
+            if (s != null) {
+              start = s.clamp(0, len - 1);
+              end = (e != null ? e : len - 1).clamp(start, len - 1);
+              partial = true;
+            } else if (e != null && e > 0) {
+              start = (len - e).clamp(0, len - 1);
+              end = len - 1;
+              partial = true;
+            }
+          }
+        }
+        final chunkLen = (end - start) + 1;
+        req.response.statusCode = partial ? HttpStatus.partialContent : HttpStatus.ok;
+        req.response.headers.set(HttpHeaders.contentLengthHeader, chunkLen.toString());
+        if (partial) {
+          req.response.headers.set(HttpHeaders.contentRangeHeader, 'bytes $start-$end/$len');
+        }
+        if (req.method == 'HEAD') {
+          await req.response.close();
+          return;
+        }
+        await req.response.addStream(file.openRead(start, end + 1));
+        await req.response.close();
+        return;
+      }
+      req.response.statusCode = HttpStatus.methodNotAllowed;
+      await req.response.close();
+    } catch (_) {
+      try {
+        req.response.statusCode = HttpStatus.internalServerError;
+        await req.response.close();
+      } catch (_) {}
+    }
   }
 
   Future<void> stop() async {

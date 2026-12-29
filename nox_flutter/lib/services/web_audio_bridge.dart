@@ -31,13 +31,19 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   int _loadSeq = 0;
   String _title = 'Nox';
   String _artist = '';
+  String _currentUrl = '';
+  String _currentArtwork = '';
+  double _currentDuration = 0;
   double _maxDuration = 0;
   double _targetVolume = 1.0;
   DateTime _lastTimeSent = DateTime.fromMillisecondsSinceEpoch(0);
   bool _endedFiredForSeq = false;
   String _lastPreloadedUrl = '';
   Map<String, dynamic>? _nextQueuedTrack;
+  final List<Map<String, dynamic>> _nativeQueue = <Map<String, dynamic>>[];
+  final List<Map<String, dynamic>> _nativeHistory = <Map<String, dynamic>>[];
   Timer? _bgAutoNextTimer;
+  Timer? _bgSkipTimer;
   bool _wasPlayingBeforeInterrupt = false;
 
   WebAudioBridgeHandler({required this.wwwServer}) {
@@ -116,26 +122,14 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
         _endedFiredForSeq = true;
         final finishedSeq = _loadSeq;
         onJsEvent?.call({'event': 'ended'});
-        // Фоновая страховка для iOS: если WKWebView усыплён и не прислал avLoad за 1.6с —
-        // нативно запускаем предзагруженный следующий трек, чтобы музыка в фоне не обрывалась!
+        // Фоновая страховка для iOS: если WKWebView усыплён и не прислал avLoad за 900мс —
+        // нативно запускаем следующий трек из _nativeQueue / _nextQueuedTrack, чтобы плейлист играл в фоне бесконечно!
         _bgAutoNextTimer?.cancel();
-        final queued = _nextQueuedTrack;
-        if (queued != null && (queued['url']?.toString().isNotEmpty ?? false)) {
-          _bgAutoNextTimer = Timer(const Duration(milliseconds: 1600), () {
-            if (_loadSeq == finishedSeq && _nextQueuedTrack != null) {
-              final next = _nextQueuedTrack!;
-              _nextQueuedTrack = null;
-              unawaited(avLoad(
-                url: (next['url'] ?? '').toString(),
-                title: (next['title'] ?? 'Nox').toString(),
-                artist: (next['artist'] ?? '').toString(),
-                artwork: (next['artwork'] ?? '').toString(),
-                duration: (next['duration'] is num) ? (next['duration'] as num).toDouble() : 0.0,
-                autoplay: true,
-              ));
-            }
-          });
-        }
+        _bgAutoNextTimer = Timer(const Duration(milliseconds: 900), () {
+          if (_loadSeq == finishedSeq) {
+            unawaited(_playNextFromNativeQueue());
+          }
+        });
       }
     }));
   }
@@ -178,8 +172,108 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     final cur = mediaItem.value;
     final artUri = _resolveArtUri(artwork);
     if (cur != null && artUri != null) {
+      _currentArtwork = artwork;
       mediaItem.add(cur.copyWith(artUri: artUri));
     }
+  }
+
+  void updateNowPlaying({
+    required String title,
+    required String artist,
+    String artwork = '',
+    double duration = 0,
+  }) {
+    if (title.isNotEmpty) _title = title;
+    if (artist.isNotEmpty) _artist = artist;
+    if (artwork.isNotEmpty) _currentArtwork = artwork;
+    if (duration > 0) _currentDuration = duration;
+    final cur = mediaItem.value;
+    final artUri = artwork.isNotEmpty ? _resolveArtUri(artwork) : cur?.artUri;
+    final dur = duration > 0 ? Duration(milliseconds: (duration * 1000).round()) : cur?.duration;
+    mediaItem.add(MediaItem(
+      id: cur?.id ?? (_currentUrl.isNotEmpty ? _currentUrl : 'nox'),
+      title: _title,
+      artist: _artist,
+      duration: dur,
+      artUri: artUri,
+    ));
+  }
+
+  void setNativeQueue(List<Map<String, dynamic>> items) {
+    _nativeQueue
+      ..clear()
+      ..addAll(items.where((m) => (m['url']?.toString().isNotEmpty ?? false)).take(50));
+    if (_nativeQueue.isNotEmpty) {
+      _nextQueuedTrack = _nativeQueue.first;
+      final firstUrl = (_nativeQueue.first['url'] ?? '').toString();
+      if (firstUrl.isNotEmpty && firstUrl != _lastPreloadedUrl && !firstUrl.startsWith('/_nox_off/')) {
+        _lastPreloadedUrl = firstUrl;
+        unawaited(wwwServer.warmStream(firstUrl));
+      }
+    }
+  }
+
+  Future<void> _playNextFromNativeQueue() async {
+    Map<String, dynamic>? next;
+    if (_nativeQueue.isNotEmpty) {
+      next = _nativeQueue.removeAt(0);
+      _nextQueuedTrack = _nativeQueue.isNotEmpty ? _nativeQueue.first : null;
+    } else if (_nextQueuedTrack != null) {
+      next = _nextQueuedTrack;
+      _nextQueuedTrack = null;
+    }
+    if (next == null) return;
+    final u = (next['url'] ?? '').toString();
+    if (u.isEmpty) return;
+    if (_currentUrl.isNotEmpty) {
+      _nativeHistory.add({
+        'url': _currentUrl,
+        'title': _title,
+        'artist': _artist,
+        'artwork': _currentArtwork,
+        'duration': _currentDuration,
+      });
+      if (_nativeHistory.length > 30) _nativeHistory.removeAt(0);
+    }
+    await avLoad(
+      url: u,
+      title: (next['title'] ?? 'Nox').toString(),
+      artist: (next['artist'] ?? '').toString(),
+      artwork: (next['artwork'] ?? '').toString(),
+      duration: (next['duration'] is num) ? (next['duration'] as num).toDouble() : 0.0,
+      autoplay: true,
+    );
+    if (_nativeQueue.isNotEmpty) {
+      final upcoming = (_nativeQueue.first['url'] ?? '').toString();
+      if (upcoming.isNotEmpty && !upcoming.startsWith('/_nox_off/')) {
+        unawaited(wwwServer.warmStream(upcoming));
+      }
+    }
+  }
+
+  Future<void> _playPrevFromNativeHistory() async {
+    if (_nativeHistory.isEmpty) {
+      await seek(Duration.zero);
+      return;
+    }
+    final prev = _nativeHistory.removeLast();
+    if (_currentUrl.isNotEmpty) {
+      _nativeQueue.insert(0, {
+        'url': _currentUrl,
+        'title': _title,
+        'artist': _artist,
+        'artwork': _currentArtwork,
+        'duration': _currentDuration,
+      });
+    }
+    await avLoad(
+      url: (prev['url'] ?? '').toString(),
+      title: (prev['title'] ?? 'Nox').toString(),
+      artist: (prev['artist'] ?? '').toString(),
+      artwork: (prev['artwork'] ?? '').toString(),
+      duration: (prev['duration'] is num) ? (prev['duration'] as num).toDouble() : 0.0,
+      autoplay: true,
+    );
   }
 
   void avPreload(
@@ -260,10 +354,14 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     double? initialVolume,
   }) async {
     _bgAutoNextTimer?.cancel();
+    _bgSkipTimer?.cancel();
     final seq = ++_loadSeq;
     _endedFiredForSeq = false;
     _title = title.isNotEmpty ? title : 'Nox';
     _artist = artist;
+    _currentUrl = url;
+    _currentArtwork = artwork;
+    _currentDuration = duration;
     _maxDuration = maxDuration;
 
     final upstreamUrl = wwwServer.resolveUpstreamUrl(url);
@@ -360,12 +458,26 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> skipToNext() async {
+    final seqBefore = _loadSeq;
     onJsCommand?.call('if(typeof step==="function")step(1,true);');
+    _bgSkipTimer?.cancel();
+    _bgSkipTimer = Timer(const Duration(milliseconds: 550), () {
+      if (_loadSeq == seqBefore) {
+        unawaited(_playNextFromNativeQueue());
+      }
+    });
   }
 
   @override
   Future<void> skipToPrevious() async {
+    final seqBefore = _loadSeq;
     onJsCommand?.call('if(typeof step==="function")step(-1);');
+    _bgSkipTimer?.cancel();
+    _bgSkipTimer = Timer(const Duration(milliseconds: 550), () {
+      if (_loadSeq == seqBefore) {
+        unawaited(_playPrevFromNativeHistory());
+      }
+    });
   }
 
   @override
@@ -378,6 +490,7 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
 
   Future<void> dispose() async {
     _bgAutoNextTimer?.cancel();
+    _bgSkipTimer?.cancel();
     for (final s in _subs) {
       await s.cancel();
     }
