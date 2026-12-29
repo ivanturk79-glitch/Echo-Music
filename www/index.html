@@ -3704,6 +3704,45 @@ function _cleanScMeta(rawArt,rawTitle){
  return {a:artist,n:title,reup:_SC_REUP_RE.test(artist)};
 }
 
+async function scRelaySearch(q,limit=25,signal){
+ try{
+  const u='https://nox-tg-relay.vercel.app/api/relay?'+new URLSearchParams({p:'sc-search',q,limit:String(Math.max(25,limit))});
+  const r=await fetchWithTimeout(u,6500,signal);
+  if(!r||!r.ok)return [];
+  const data=await r.json();
+  if(!data||!Array.isArray(data.collection))return [];
+  const wantRemix=_REMIX_RE.test(q);
+  const scPx=(window._NOX_VPN_ON&&!window._NOX_LOCAL_OK)?'0':'1';
+  const out=[];
+  for(const t of data.collection){
+   if(!t||t.policy==='SNIP'||t.monetization_model==='SUB_HIGH_TIER')continue;
+   const dur=Math.floor((t.duration||0)/1000);
+   const fullDur=Math.floor((t.full_duration||0)/1000);
+   if(dur<45||dur>540)continue;
+   if(fullDur>45&&dur<fullDur*0.7)continue;
+   const rawT=String(t.title||'').trim();
+   if(!rawT||(!wantRemix&&_REMIX_RE.test(rawT)))continue;
+   const scUrl=String(t.permalink_url||'').trim();
+   if(!scUrl)continue;
+   const rawScUser=String((t.user&&t.user.username)||'').trim();
+   const meta=_cleanScMeta(rawScUser||'Неизвестный',rawT);
+   if(!meta.n)continue;
+   const cov=String(t.artwork_url||'').replace('-large','-t500x500');
+   const plays=Number(t.playback_count||t.likes_count||0);
+   const streamU=isAllowedNoxUrl(NOX_API)
+    ? fixNoxUrl(NOX_API+'/api/stream?src=sc&url='+encodeURIComponent(scUrl)+'&proxy='+scPx)
+    : ('sc-direct:'+scUrl);
+   const scCand={
+    id:'sc:'+t.id,file:'sc:'+t.id,n:meta.n,a:meta.a,d:dur,origD:dur,
+    cover:cov,c:pickColor(meta.a+meta.n),m:'Все',src:'SoundCloud',
+    full:true,plays,verified:!!(t.user&&t.user.verified),sc_user:rawScUser,
+    sc_url:scUrl,url:streamU
+   };
+   if(!_isBadTrackCandidate(scCand,meta.a,meta.n))out.push(scCand);
+  }
+  return out;
+ }catch(e){return []}
+}
 async function scDirectSearch(q,limit=25){
  if(!IS_NATIVE||_isScDirectBlocked())return [];
  let cid=await scGetClientId();
@@ -5194,7 +5233,8 @@ async function onlineSearch(q){
     noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,5500,'mp3').catch(()=>[]);
    }
   }else if(srcMode==='sc'){
-   if(IS_NATIVE&&!_isScDirectBlocked()){
+   noxList=await scRelaySearch(qFixed,30,_sAbort.signal).catch(()=>[]);
+   if(!noxList.length&&IS_NATIVE&&!_isScDirectBlocked()){
     noxList=await scDirectSearch(qFixed,30).catch(()=>[]);
    }
    if(!noxList.length){
@@ -8218,7 +8258,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.10.0',APP_BUILD=791,NATIVE_BUILD=550;
+const APP_VERSION='7.10.1',APP_BUILD=792,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');

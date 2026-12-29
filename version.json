@@ -1,8 +1,8 @@
 {
-  "version": "7.10.0",
-  "build": 791,
+  "version": "7.10.1",
+  "build": 792,
   "minNative": 550,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "46bc2514bd5cd4597f3cc3806a85f4125f065f4d9bd4b2d3d1bb7ba4783ac977",
-  "notes": "Починен MP3, ускорен SoundCloud, мгновенная смена и предзагрузка обложек без залипания"
+  "sha256": "d11e782af2160108b677a168a92e57c16cb8ae423eb41a73855afe84dccfeb5d",
+  "notes": "Починен поиск SoundCloud без VPN (через зарубежный Edge Relay ~400мс), быстрый MP3 и мгновенная смена обложек"
 }
