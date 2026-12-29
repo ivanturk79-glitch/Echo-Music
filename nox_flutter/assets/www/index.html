@@ -42,10 +42,10 @@ h1,h2{font-family:Unbounded,Onest,system-ui,sans-serif;margin:0;font-weight:700;
 @keyframes bgDriftB{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-12%,-10%,0) scale(1.08)}}
 body[data-s=flow] #bg,body.pl #bg,body.playing #bg{opacity:1}
 body:not(.playing) #bg::before,body:not(.playing) #bg::after,body.sheet-open #bg::before,body.sheet-open #bg::after{animation-play-state:paused}
-#app{position:relative;max-width:480px;width:100%;height:100%;margin:0 auto;overflow:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);transform-origin:center top;transition:transform .36s var(--ease-ios),opacity .30s var(--ease-ios)}
-body.sheet-open #app{will-change:transform;transform:scale(.955) translate3d(0,6px,0);opacity:.72}
-.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;touch-action:pan-y;width:100%;max-width:100%;padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(190px + env(safe-area-inset-bottom,0px));display:none}
-.scr.on{display:block}
+#app{position:relative;max-width:480px;width:100%;height:100%;margin:0 auto;overflow:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body.sheet-open #app{transform:none;opacity:1}
+.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;touch-action:pan-y;width:100%;max-width:100%;padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(190px + env(safe-area-inset-bottom,0px));display:block;visibility:hidden;opacity:0;pointer-events:none;z-index:0;contain:layout style;transition:opacity .07s ease-out}
+.scr.on{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 svg.f{fill:currentColor;stroke:none}
 .cov{position:relative;display:grid;place-items:center;font-family:Unbounded,sans-serif;font-weight:700;color:#ffffff;background:linear-gradient(145deg,#1f1f26,#09090d);border:1px solid rgba(255,255,255,.16);border-radius:14px;flex:none;text-shadow:0 2px 12px #0009;background-size:cover;background-position:center;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.35)}
@@ -77,7 +77,7 @@ body.playing .eq-ico i:nth-child(3){animation:eqBar .68s ease-in-out .34s infini
 .chip{padding:9px 15px;border-radius:99px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);font-size:13.5px;white-space:nowrap;color:rgba(255,255,255,.86);transition:background .22s,color .22s,border-color .22s,transform .16s var(--ease-ios)}
 .chip.on{background:#ffffff;color:#000000;border-color:#ffffff;font-weight:600}
 .chips{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;max-width:calc(100% + 40px);margin:0 -20px;padding:2px 20px}
-#s-flow{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;touch-action:pan-y;padding:calc(12px + env(safe-area-inset-top,0px)) 20px calc(190px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;align-items:stretch;text-align:left}
+#s-flow{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;touch-action:pan-y;padding:calc(12px + env(safe-area-inset-top,0px)) 20px calc(190px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:stretch;text-align:left}
 #s-flow.on{display:flex}
 .fl-top{margin-top:0;width:100%;max-width:100%;display:flex;flex-direction:column;align-items:stretch}
 .home-head{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:2px 0 12px}
@@ -391,7 +391,7 @@ body.theme-eco *{backdrop-filter:none!important}
 .ib.on svg.h,.hl.on svg{animation:heartPop .32s cubic-bezier(.22,1,.36,1)}
 @keyframes heartPop{0%{transform:scale(1)}45%{transform:scale(1.32)}100%{transform:scale(1)}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-.scr.on{animation:fadeUp .26s cubic-bezier(.22,1,.36,1)}
+.scr.on{animation:none!important}
 #noxSplash{position:fixed;inset:0;z-index:9999;background:#050508;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .38s var(--ease-ios),transform .42s var(--ease-ios);pointer-events:auto;will-change:opacity,transform}
 #noxSplash.out{opacity:0;transform:scale(1.03);pointer-events:none}
 .sp-mark{display:flex;align-items:center;gap:9px;height:46px}
@@ -584,7 +584,8 @@ body.theme-oled #bg,body.theme-oled .fl-main::before{opacity:0!important}
 body.bg-hidden #snowLayer{display:none!important}
 body.bg-hidden #snowLayer .snf,body.bg-hidden #bg::before,body.bg-hidden #bg::after,body.bg-hidden .eq-ico i,body.bg-hidden .fl-status .fl-eq i{animation-play-state:paused!important}
 /* === Nox v7.0: 120fps list perf, Apple Music cover physics, live seek bubble, double-tap heart & smart collection === */
-.row{content-visibility:auto;contain-intrinsic-size:62px;contain:layout style paint}
+.row{contain:layout style}
+.row .cov-img,.rec-card .cov-img{animation:none!important}
 .pc,.chart-card,.alb,.rel-card,.mix-card,.ar{contain:layout style paint}
 #pbi,#fbar,#mbar,#dbar{transition:transform .22s linear;will-change:transform}
 .seek.d .bar i{transition:none!important}
@@ -809,12 +810,12 @@ html.is-android .row{contain:layout style paint}
  --lg-tint:rgba(15,15,21,.56);
  --lg-rim:linear-gradient(135deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.08) 36%,rgba(255,255,255,.02) 64%,rgba(255,255,255,.22) 100%);
  --lg-shadow:inset 0 1px .5px rgba(255,255,255,.22),inset 0 -1px 1px rgba(0,0,0,.32),0 14px 36px rgba(0,0,0,.52),0 2px 8px rgba(0,0,0,.30);
- --lg-blur:blur(22px) saturate(175%) brightness(1.04);
+ --lg-blur:blur(16px) saturate(155%) brightness(1.03);
  --card-bg:rgba(255,255,255,.04);
  --card-ln:rgba(255,255,255,.082);
 }
 
-/* 1. Even, Steady Ambient Lighting (zero play/pause brightness flash, zero WebKit Metal flicker) */
+/* 1. Even, Steady Ambient Lighting (static GPU-cached backdrop for 120fps Liquid Glass) */
 #bg{background:#040407!important;opacity:.86!important;filter:none!important;transition:opacity 1.1s ease!important;transform:translate3d(0,0,0);backface-visibility:hidden;-webkit-backface-visibility:hidden}
 body:not(.playing):not(.loading-track) #bg{filter:none!important;opacity:.76!important}
 body.playing #bg{filter:none!important;opacity:.90!important}
@@ -824,7 +825,7 @@ body.playing #bg{filter:none!important;opacity:.90!important}
  max-width:none!important;max-height:none!important;
  transform:translate3d(-50%,0,0);
  background:radial-gradient(circle at 50% 50%,rgba(var(--cov-rgb,98,136,214),.28) 0%,rgba(var(--cov-rgb,98,136,214),.11) 36%,rgba(var(--cov-rgb,98,136,214),.03) 58%,rgba(4,4,7,0) 76%)!important;
- animation:bgBreathA 24s ease-in-out infinite alternate!important;
+ animation:none!important;will-change:auto!important;
 }
 #bg::after{
  left:50%!important;right:auto!important;top:auto!important;bottom:-22%!important;margin-left:0!important;
@@ -832,7 +833,7 @@ body.playing #bg{filter:none!important;opacity:.90!important}
  max-width:none!important;max-height:none!important;
  transform:translate3d(-50%,0,0);
  background:radial-gradient(circle at 50% 50%,rgba(var(--cov-rgb,98,136,214),.14) 0%,rgba(var(--cov-rgb,98,136,214),.04) 44%,rgba(4,4,7,0) 72%)!important;
- animation:bgBreathB 30s ease-in-out infinite alternate!important;
+ animation:none!important;will-change:auto!important;
 }
 @keyframes bgBreathA{0%{transform:translate3d(-50%,0,0) scale(1)}100%{transform:translate3d(-50%,3%,0) scale(1.07)}}
 @keyframes bgBreathB{0%{transform:translate3d(-50%,0,0) scale(1)}100%{transform:translate3d(-50%,-3%,0) scale(1.06)}}
@@ -2140,7 +2141,7 @@ function restore(){
  }catch(e){}
 }
 let _histRecordedCur=-1;
-function addHist(i){if(i<0)return;S.hist=[i,...S.hist.filter(x=>x!==i)].slice(0,12);if(T[i]){recordListenStat(T[i]);if(_autoOffOn&&!isTrackOffline(T[i])&&Object.keys(offlineIndex).length<20)toggleOfflineDownload(i,true).catch(()=>{})}save();renderHomeFeed()}
+function addHist(i){if(i<0)return;S.hist=[i,...S.hist.filter(x=>x!==i)].slice(0,12);_homeDirty=true;_searchHomeDirty=true;if(T[i]){recordListenStat(T[i]);if(_autoOffOn&&!isTrackOffline(T[i])&&Object.keys(offlineIndex).length<20)toggleOfflineDownload(i,true).catch(()=>{})}save();if(S.tab==='flow')renderHomeFeed()}
 const CF_STORE='nox-crossfade-v1';
 let _cfSec=5,_cfLock=-1,_cfBusy=false,_cfPrewarm=-1;
 try{const v=localStorage.getItem(CF_STORE);if(v!==null)_cfSec=Math.max(0,Math.min(12,Number(v)||0))}catch(e){}
@@ -6110,7 +6111,7 @@ const GENRE_TILES=[
  {t:'Грусть',sub:'Лирика и инди',q:'грустная лирика',a:'#4f46e5',b:'#14132e',ico:'🌧'},
  {t:'Рок и альт',sub:'Гитары и драйв',q:'альтернативный рок',a:'#e11d48',b:'#240812',ico:'🎸'}
 ];
-let _homeChartIds=[],_homeChartLoaded=false,_releaseRadar=[],_dailyMixes=[];
+let _homeChartIds=[],_homeChartLoaded=false,_releaseRadar=[],_dailyMixes=[],_dailyMixSig='',_homeDirty=true,_searchHomeDirty=true;
 function _mixCollageHtml(ids){
  const pics=(ids||[]).map(i=>T[i]).filter(Boolean).slice(0,4);
  const cells=[];
@@ -6128,6 +6129,9 @@ function _mixCollageHtml(ids){
  return cells.join('');
 }
 function buildDailyMixes(){
+ const sig=[T.length,S.liked.size,_homeChartIds.length,S.hist.length,S.favArtists.size].join('|');
+ if(sig===_dailyMixSig&&_dailyMixes.length)return;
+ _dailyMixSig=sig;
  const validIdx=T.map((_,i)=>i).filter(i=>T[i]&&T[i].n&&!isArtistBlocked(T[i].a)&&!_dislikedKeys.has(_sKey(T[i])));
  const favIds=[...S.liked].filter(i=>T[i]);
  const chartIds=_homeChartIds.filter(i=>T[i]);
@@ -6170,7 +6174,7 @@ async function loadReleaseRadar(){
    out.push({id:'dz:'+al.id,title:al.title,artist:(al.artist&&al.artist.name)||'',cover:al.cover_medium||al.cover_big||''});
    if(out.length>=10)break;
   }
-  if(out.length){_releaseRadar=out;renderHomeFeed()}
+  if(out.length){_releaseRadar=out;_homeDirty=true;if(S.tab==='flow')renderHomeFeed()}
  }catch(e){}
 }
 function renderHomeFeed(){
@@ -6225,7 +6229,8 @@ async function loadHomeChart(){
   const list=await fetchRuChart(14);
   if(list&&list.length){
    _homeChartIds=list.map(upsertTrack);
-   renderHomeFeed();
+   _homeDirty=true;
+   if(S.tab==='flow')renderHomeFeed();
    loadCovers();
   }
  }catch(e){}
@@ -6277,13 +6282,25 @@ function search(){
 const tabs=[['flow','Волна',IC.flow],['search','Поиск',IC.search],['lib','Коллекция',IC.lib]];
 $('nav').innerHTML='<div class="nav-brand desk-only" aria-hidden="true">NOX</div><i id="navPill" aria-hidden="true"></i>'+tabs.map(([k,l,i])=>`<button data-tab="${k}">${i}<span>${l}</span></button>`).join('')+'<button class="desk-only nav-set-desk" data-act="set" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Настройки</span></button>';
 function tab(k){
+ if(S.tab===k&&$('s-'+k)&&$('s-'+k).classList.contains('on')){
+  const sc=$('s-'+k);
+  if(sc&&sc.scrollTop>4)sc.scrollTo({top:0,behavior:'smooth'});
+  return;
+ }
  S.tab=k;document.body.dataset.s=k;
  const ti=Math.max(0,tabs.findIndex(([x])=>x===k));
  $('nav').style.setProperty('--tab-i',String(ti));
  tabs.forEach(([x])=>{$('s-'+x).classList.toggle('on',x===k);document.querySelector(`[data-tab=${x}]`).classList.toggle('on',x===k)});
- if(k==='search'&&!$('q').value.trim())search();
- if(k==='flow')renderHomeFeed();
- if(k==='lib'){if(_listsDirty){_listsDirty=false;renderLists()}renderStatsCard()}
+ if(k==='search'&&!$('q').value.trim()){
+  if(_searchHomeDirty){_searchHomeDirty=false;requestAnimationFrame(()=>{if(S.tab==='search'&&!$('q').value.trim())search()})}
+ }
+ if(k==='flow'&&_homeDirty){
+  _homeDirty=false;requestAnimationFrame(()=>{if(S.tab==='flow')renderHomeFeed()});
+ }
+ if(k==='lib'){
+  if(_listsDirty){_listsDirty=false;requestAnimationFrame(()=>{if(S.tab==='lib'){renderLists();renderStatsCard()}})}
+  else renderStatsCard();
+ }
 }
 $('moods').innerHTML=['Все','Заряд','Фокус','Ночь','Грусть'].map(m=>`<button class="chip ${m==='Все'?'on':''}" data-mood="${m}">${m}</button>`).join('');
 let _lyrExitTimer=null;
@@ -8934,7 +8951,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.19.0',APP_BUILD=803,NATIVE_BUILD=380;
+const APP_VERSION='7.20.0',APP_BUILD=804,NATIVE_BUILD=390;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -9164,7 +9181,9 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
  let ptr={x:-999,y:-999,vx:0,vy:0,active:0,lastX:0,lastY:0};
  const BINS=56;
  const ledgeMap=new Map();
- let activeLedges=[],ledgeTick=0;
+ let activeLedges=[],ledgeTick=0,ledgeDirty=true,ledgeTabTimer=0;
+ const markLedgesDirty=()=>{ledgeDirty=true};
+ document.querySelectorAll('.scr').forEach(sc=>sc.addEventListener('scroll',markLedgesDirty,{passive:true}));
 
  // Pre-render a soft powdery snowflake sprite once for silky 60-120fps realistic flakes
  const flakeSprite=document.createElement('canvas');
@@ -9343,9 +9362,9 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   ptr.x=e.clientX;ptr.y=e.clientY;ptr.lastX=e.clientX;ptr.lastY=e.clientY;ptr.active=1;
   if(Math.hypot(dx,dy)>2)scatterAt(e.clientX,e.clientY,ptr.vx,ptr.vy,78,56);
  },{passive:true});
- window.addEventListener('pointerup',()=>{ptr.active=0},{passive:true});
- window.addEventListener('pointercancel',()=>{ptr.active=0},{passive:true});
- window.addEventListener('resize',resize,{passive:true});
+ window.addEventListener('pointerup',()=>{ptr.active=0;ledgeDirty=true},{passive:true});
+ window.addEventListener('pointercancel',()=>{ptr.active=0;ledgeDirty=true},{passive:true});
+ window.addEventListener('resize',()=>{resize();ledgeDirty=true},{passive:true});
 
  function drawPowderyDrift(lg,dt,now){
   const {pile,tgt,rough,maxH,seed}=lg.st;
@@ -9380,10 +9399,12 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   ctx.lineTo(lg.right,lg.top+1.8);
   ctx.closePath();
 
-  // Grounded soft contact shadow underneath snowbank
-  ctx.shadowColor='rgba(4,10,22,0.58)';
-  ctx.shadowBlur=4.5;
-  ctx.shadowOffsetY=1.5;
+  // Zero-CPU-blur soft contact shadow (10x faster than ctx.shadowBlur on iOS/Android!)
+  ctx.save();
+  ctx.translate(0,1.8);
+  ctx.fillStyle='rgba(4,10,22,0.34)';
+  ctx.fill();
+  ctx.restore();
 
   // Plush matte snow gradient (pure sunlit white crest -> soft cool snow shadow base)
   const g=ctx.createLinearGradient(0,lg.top-maxH,0,lg.top+2);
@@ -9393,7 +9414,6 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   g.addColorStop(1,'#c7daef');
   ctx.fillStyle=g;
   ctx.fill();
-  ctx.shadowColor='transparent';
 
   // Subtle diamond frost micro-glints inside the snowbank
   for(let b=4;b<BINS-4;b+=5){
@@ -9443,8 +9463,15 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   const tiltWind=tiltDeg*2.2;
   wind+=(windTgt+tiltWind-wind)*dt*1.1;
   const curTabKey=document.body.getAttribute('data-s')||'';
-  if(curTabKey!==lastTabKey||++ledgeTick%90===0){lastTabKey=curTabKey;activeLedges=scanLedges()}
-  syncLedgeRects();
+  if(curTabKey!==lastTabKey){
+   lastTabKey=curTabKey;
+   clearTimeout(ledgeTabTimer);
+   ledgeTabTimer=setTimeout(()=>{activeLedges=scanLedges();ledgeDirty=false},110);
+  }
+  if(ledgeDirty||ptr.active){
+   syncLedgeRects();
+   ledgeDirty=false;
+  }
   ctx.clearRect(0,0,W,H);
   const alphaMul=inSheet?0.40:1;
 

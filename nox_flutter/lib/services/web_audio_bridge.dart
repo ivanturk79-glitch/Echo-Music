@@ -51,6 +51,11 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   Map<String, dynamic>? _nextQueuedTrack;
   final List<Map<String, dynamic>> _nativeQueue = <Map<String, dynamic>>[];
   final List<Map<String, dynamic>> _nativeHistory = <Map<String, dynamic>>[];
+  ConcatenatingAudioSource? _playlist;
+  final List<Map<String, dynamic>> _playlistMeta = <Map<String, dynamic>>[];
+  int _lastPlaylistIndex = 0;
+  bool _settingSource = false;
+  int _queueUpdateSeq = 0;
   Timer? _bgAutoNextTimer;
   Timer? _bgSkipTimer;
   bool _wasPlayingBeforeInterrupt = false;
@@ -181,6 +186,59 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
       });
     }));
 
+    _subs.add(_player.currentIndexStream.listen((idx) {
+      if (_settingSource || idx == null || idx < 0 || idx >= _playlistMeta.length) return;
+      if (idx == _lastPlaylistIndex) return;
+      final prevIdx = _lastPlaylistIndex;
+      _lastPlaylistIndex = idx;
+      if (_sleepEndOfTrack && idx > prevIdx) {
+        _sleepEndOfTrack = false;
+        unawaited(_player.pause().catchError((_) {}));
+        _emit({'event': 'sleepStop'});
+        return;
+      }
+      if (_currentUrl.isNotEmpty && idx > prevIdx) {
+        _nativeHistory.add({
+          'url': _currentUrl,
+          'title': _title,
+          'artist': _artist,
+          'artwork': _currentArtwork,
+          'duration': _currentDuration,
+          'trackKey': _currentTrackKey,
+        });
+        if (_nativeHistory.length > 30) _nativeHistory.removeAt(0);
+      }
+      final meta = _playlistMeta[idx];
+      _endedFiredForSeq = false;
+      _maxDuration = 0;
+      _currentUrl = (meta['url'] ?? '').toString();
+      _title = (meta['title'] ?? 'Nox').toString();
+      _artist = (meta['artist'] ?? '').toString();
+      _currentArtwork = (meta['artwork'] ?? '').toString();
+      _currentDuration = (meta['duration'] is num) ? (meta['duration'] as num).toDouble() : 0.0;
+      _currentTrackKey = (meta['trackKey'] ?? '').toString();
+      final upUrl = wwwServer.resolveUpstreamUrl(_currentUrl);
+      mediaItem.add(MediaItem(
+        id: upUrl.isNotEmpty ? upUrl : _currentUrl,
+        title: _title,
+        artist: _artist,
+        duration: _currentDuration > 0 ? Duration(milliseconds: (_currentDuration * 1000).round()) : null,
+        artUri: _resolveArtUri(_currentArtwork),
+      ));
+      if (idx > prevIdx && _nativeQueue.isNotEmpty) {
+        final removeCount = (idx - prevIdx).clamp(0, _nativeQueue.length);
+        _nativeQueue.removeRange(0, removeCount);
+        _nextQueuedTrack = _nativeQueue.isNotEmpty ? _nativeQueue.first : null;
+      }
+      sendSync();
+      if (idx + 1 < _playlistMeta.length) {
+        final nextU = (_playlistMeta[idx + 1]['url'] ?? '').toString();
+        if (nextU.isNotEmpty && !nextU.startsWith('/_nox_off/')) {
+          unawaited(wwwServer.warmStream(nextU));
+        }
+      }
+    }));
+
     _subs.add(_player.processingStateStream.listen((state) {
       final dur = _player.duration ?? Duration.zero;
       if (state == ProcessingState.completed && !_endedFiredForSeq && dur > const Duration(seconds: 2)) {
@@ -257,6 +315,8 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   void setMode({String? mode, bool? sleepEndOfTrack}) {
     if (mode != null && mode.isNotEmpty) {
       _playMode = mode;
+      final lm = (mode == 'one') ? LoopMode.one : LoopMode.off;
+      unawaited(_player.setLoopMode(lm).catchError((_) {}));
     }
     if (sleepEndOfTrack != null) {
       _sleepEndOfTrack = sleepEndOfTrack;
@@ -266,6 +326,14 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   void ackSkip() {
     _skipAcked = true;
     _bgSkipTimer?.cancel();
+  }
+
+  AudioSource? _buildSourceForUrl(String rawUrl) {
+    final playUrl = wwwServer.buildNativeStreamUrl(rawUrl);
+    if (playUrl.isEmpty) return null;
+    final uri = Uri.tryParse(playUrl);
+    if (uri == null) return null;
+    return AudioSource.uri(uri);
   }
 
   void setNativeQueue(List<Map<String, dynamic>> items) {
@@ -282,6 +350,46 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     } else {
       _nextQueuedTrack = null;
     }
+    unawaited(_syncTailToNativePlaylist());
+  }
+
+  /// Динамически обновляет хвост нативного AVQueuePlayer / ExoPlayer плейлиста без прерывания текущего трека!
+  Future<void> _syncTailToNativePlaylist() async {
+    final pl = _playlist;
+    if (pl == null || _settingSource) return;
+    final mySeq = ++_queueUpdateSeq;
+    try {
+      final curIdx = _player.currentIndex ?? _lastPlaylistIndex;
+      if (curIdx < 0 || curIdx >= pl.length) return;
+      if (pl.length > curIdx + 1) {
+        await pl.removeRange(curIdx + 1, pl.length);
+        if (_playlistMeta.length > curIdx + 1) {
+          _playlistMeta.removeRange(curIdx + 1, _playlistMeta.length);
+        }
+      }
+      if (mySeq != _queueUpdateSeq || _playlist != pl || _settingSource) return;
+      final toAdd = <AudioSource>[];
+      final metaAdd = <Map<String, dynamic>>[];
+      for (final item in _nativeQueue.take(15)) {
+        final u = (item['url'] ?? '').toString();
+        if (u.isEmpty) continue;
+        final src = _buildSourceForUrl(u);
+        if (src == null) continue;
+        toAdd.add(src);
+        metaAdd.add({
+          'url': u,
+          'title': (item['title'] ?? 'Nox').toString(),
+          'artist': (item['artist'] ?? '').toString(),
+          'artwork': (item['artwork'] ?? '').toString(),
+          'duration': (item['duration'] is num) ? (item['duration'] as num).toDouble() : 0.0,
+          'trackKey': (item['trackKey'] ?? '').toString(),
+        });
+      }
+      if (toAdd.isNotEmpty && mySeq == _queueUpdateSeq && _playlist == pl && !_settingSource) {
+        _playlistMeta.addAll(metaAdd);
+        await pl.addAll(toAdd);
+      }
+    } catch (_) {}
   }
 
   Future<void> _playNextFromNativeQueue() async {
@@ -473,14 +581,54 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
       artUri: _resolveArtUri(artwork),
     ));
 
-    // ВАЖНО: не передаём headers в AudioSource.uri, чтобы just_audio на iOS не поднимал
-    // внутренний прокси без расширения (причина -11828). Все заголовки ставит LocalWwwServer!
+    // ВАЖНО: используем ConcatenatingAudioSource (нативный AVQueuePlayer на iOS / ExoPlayer playlist на Android),
+    // чтобы iOS сам бесшовно переключал 1 -> 2 -> 3 треки при выключенном экране без разрыва аудиосессии!
     Future<bool> tryUrl(String target) async {
       if (target.isEmpty) return false;
+      _settingSource = true;
       try {
-        final src = AudioSource.uri(Uri.parse(target));
-        await _player.setAudioSource(src).timeout(const Duration(seconds: 18));
+        if (_player.processingState == ProcessingState.completed) {
+          try {
+            await _player.pause();
+          } catch (_) {}
+        }
+        final firstSrc = AudioSource.uri(Uri.parse(target));
+        final sources = <AudioSource>[firstSrc];
+        final metas = <Map<String, dynamic>>[
+          {
+            'url': url,
+            'title': _title,
+            'artist': _artist,
+            'artwork': _currentArtwork,
+            'duration': _currentDuration,
+            'trackKey': _currentTrackKey,
+          },
+        ];
+        for (final item in _nativeQueue.take(15)) {
+          final u = (item['url'] ?? '').toString();
+          if (u.isEmpty || u == url) continue;
+          final s = _buildSourceForUrl(u);
+          if (s == null) continue;
+          sources.add(s);
+          metas.add({
+            'url': u,
+            'title': (item['title'] ?? 'Nox').toString(),
+            'artist': (item['artist'] ?? '').toString(),
+            'artwork': (item['artwork'] ?? '').toString(),
+            'duration': (item['duration'] is num) ? (item['duration'] as num).toDouble() : 0.0,
+            'trackKey': (item['trackKey'] ?? '').toString(),
+          });
+        }
+        final pl = ConcatenatingAudioSource(useLazyPreparation: true, children: sources);
+        _playlist = pl;
+        _playlistMeta
+          ..clear()
+          ..addAll(metas);
+        _lastPlaylistIndex = 0;
+
+        await _player.setAudioSource(pl, initialIndex: 0).timeout(const Duration(seconds: 18));
         if (seq != _loadSeq) return true;
+        await _player.setLoopMode(_playMode == 'one' ? LoopMode.one : LoopMode.off);
         await _player.setVolume((initialVolume ?? _targetVolume).clamp(0.0, 1.0));
         final targetRate = rate.clamp(0.5, 2.0);
         if ((_player.speed - targetRate).abs() > 0.01) {
@@ -491,10 +639,18 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
             await _audioSession?.setActive(true);
           } catch (_) {}
           unawaited(_player.play().catchError((_) {}));
+          // Страховка на iOS: если AVPlayer после смены источника остался в rate==0, мягко подталкиваем play()
+          Future<void>.delayed(const Duration(milliseconds: 350), () {
+            if (seq == _loadSeq && !_player.playing && _player.processingState != ProcessingState.idle) {
+              unawaited(_player.play().catchError((_) {}));
+            }
+          });
         }
         return true;
       } catch (_) {
         return false;
+      } finally {
+        _settingSource = false;
       }
     }
 
@@ -569,6 +725,13 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> skipToNext() async {
     if (isInBackground) {
+      if (_player.hasNext) {
+        try {
+          await _player.seekToNext();
+          await play();
+          return;
+        } catch (_) {}
+      }
       unawaited(_playNextFromNativeQueue());
       return;
     }
@@ -578,7 +741,14 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     _bgSkipTimer?.cancel();
     _bgSkipTimer = Timer(const Duration(milliseconds: 700), () {
       if (!_skipAcked && _loadSeq == seqBefore) {
-        unawaited(_playNextFromNativeQueue());
+        if (_player.hasNext) {
+          unawaited(() async {
+            await _player.seekToNext();
+            await play();
+          }());
+        } else {
+          unawaited(_playNextFromNativeQueue());
+        }
       }
     });
   }
@@ -586,6 +756,13 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> skipToPrevious() async {
     if (isInBackground) {
+      if (_player.hasPrevious) {
+        try {
+          await _player.seekToPrevious();
+          await play();
+          return;
+        } catch (_) {}
+      }
       unawaited(_playPrevFromNativeHistory());
       return;
     }
@@ -595,7 +772,14 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     _bgSkipTimer?.cancel();
     _bgSkipTimer = Timer(const Duration(milliseconds: 700), () {
       if (!_skipAcked && _loadSeq == seqBefore) {
-        unawaited(_playPrevFromNativeHistory());
+        if (_player.hasPrevious) {
+          unawaited(() async {
+            await _player.seekToPrevious();
+            await play();
+          }());
+        } else {
+          unawaited(_playPrevFromNativeHistory());
+        }
       }
     });
   }
