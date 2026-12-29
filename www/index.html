@@ -1748,6 +1748,7 @@ window._onNativeAudio=function(ev){
   _nat.paused=false;_nat.ended=false;_nat.tTs=performance.now();
   if(_endedGuard!==S.cur)_endedGuard=-1;
   S.play=true;upd();
+  if(S.cur>=0&&_natQueueSyncedForCur!==S.cur){_natQueueSyncedForCur=S.cur;_syncNativeQueue(S.cur)}
  }else if(ev.event==='pause'){
   if(isStale||S.loading)return;
   _nat.t=pCurTime();_nat.paused=true;
@@ -1783,7 +1784,11 @@ window._onNativeAudio=function(ev){
      hit=T.findIndex(x=>String(x.n||'').trim().toLowerCase()===nt&&(!na||String(x.a||'').trim().toLowerCase()===na));
     }else{hit=S.cur}
    }
-   if(hit>=0){S.cur=hit;_loadedCur=hit;_endedGuard=-1}
+   if(hit>=0){
+    const changed=hit!==S.cur;
+    S.cur=hit;_loadedCur=hit;_endedGuard=-1;
+    if(changed){_natQueueSyncedForCur=-1;prefetchNext(hit)}
+   }
   }
   if(!document.hidden){upd();bars();syncLyricsHighlight()}
  }else if(ev.event==='error'){
@@ -2135,7 +2140,11 @@ async function loadCovers(priorityIds=[]){
   }while(_covAgain);
  }finally{_covRunning=false;paintCovers()}
 }
-const queue=()=>S.queue.length?S.queue:T.map((_,i)=>i);
+const queue=()=>{
+ if(S.queue.length)return S.queue;
+ if(S.liked.size&&(S.cur<0||S.liked.has(S.cur)))return [...S.liked].reverse();
+ return T.map((_,i)=>i);
+};
 const _VOLATILE_CDN_RE=/(?:googlevideo\.com|cf-media\.sndcdn\.com|deliciouspeaches\.com|deliciousoranges\.com)/i;
 function _canonicalTrackUrl(t){
  if(!t)return '';
@@ -2556,13 +2565,17 @@ function renderEmpty(){
 async function loadTracks(){
  try{coverCache=JSON.parse(localStorage.getItem(COVER_STORE)||'{}')||{}}catch(e){coverCache={}}
  Object.keys(coverCache).forEach(k=>{if(!coverCache[k])delete coverCache[k]});
- // Мгновенно показываем уже сохранённые треки (история/избранное/оффлайн), не ждём сеть!
- const quickIds=S.hist.length?S.hist:[...S.liked].reverse();
- if(quickIds.length&&S.cur<0){
-  S.queue=quickIds.slice();
-  S.cur=quickIds[0];
-  upd();renderLists();paintCovers();
+ // Мгновенно показываем уже сохранённые треки без обратного порядка истории!
+ const likedRev=[...S.liked].reverse();
+ if(S.cur<0){
+  const firstId=S.hist.length?S.hist[0]:likedRev[0];
+  if(firstId!=null&&T[firstId])S.cur=firstId;
  }
+ if(!S.queue.length&&likedRev.length){
+  if(S.cur>=0&&S.liked.has(S.cur)){S.queue=likedRev.slice();S.playSource='liked'}
+  else if(S.cur<0){S.queue=likedRev.slice();S.cur=likedRev[0];S.playSource='liked'}
+ }
+ if(S.cur>=0&&T[S.cur]){upd();renderLists();paintCovers()}
  await loadFlow(S.mood||'Все',false);
 }
 const STREAM_STORE='echo-stream-cache-v5',STREAM_TTL=90*60*1000,AUDIO_CACHE='echo-audio-v1',AUDIO_CACHE_MAX=10;
@@ -2718,7 +2731,7 @@ function prefetchNext(curIdx){
   }
  },200);
 }
-let _playSeq=0,_flowFailStreak=0;
+let _playSeq=0,_flowFailStreak=0,_natQueueSyncedForCur=-1;
 async function go(i,autoplay=true,resOpts={}){
  if(!T.length||!Number.isInteger(i)||i<0||i>=T.length)return;
  if(USE_NAT_AV())postNative({type:'avAckSkip'});
@@ -2742,7 +2755,8 @@ async function go(i,autoplay=true,resOpts={}){
  if(offSrc){
   if(!isBg&&covProm&&!(T[i].cover||coverCache[T[i].file]))await Promise.race([covProm,new Promise(r=>setTimeout(r,350))]);
   if(seq!==_playSeq)return;
-  S.loading=false;_flowFailStreak=0;
+  S.loading=false;_flowFailStreak=0;_natQueueSyncedForCur=-1;
+  _syncNativeQueue(i);
   pLoad(offSrc,T[i],autoplay);
   prefetchNext(i);
   return;
@@ -2849,6 +2863,8 @@ async function go(i,autoplay=true,resOpts={}){
    }
   }).catch(()=>{});
  }
+ _natQueueSyncedForCur=-1;
+ _syncNativeQueue(i);
  pLoad(src,T[i],autoplay);
  ensureStudioDuration(T[i]);
  prefetchNext(i);
@@ -3388,6 +3404,8 @@ async function runImportPlaylist(){
  }catch(e){st.textContent=e.message}
 }
 function openQueueSheet(){
+ _sheetSeq++;
+ activePlaylistIndex=-1;_activeListIds=[];_activeListKind='queue';
  const q=queue();
  let p=q.indexOf(S.cur);
  const upcoming=[];
@@ -6176,7 +6194,7 @@ async function openArtistSheet(artistName){
   });
   const topIds=[...solo,...feats];
   _artState={name:displayName,ids:topIds,showAll:false};
-  S.queue=topIds.slice();
+  activePlaylistIndex=-1;_activeListIds=topIds.slice();_activeListKind='artist';
   const relCard=al=>{
    const yr=al.date?al.date.slice(0,4):'';
    const kindLbl=al.kind==='ep'?'EP':(al.kind==='single'?'Сингл':'Альбом');
@@ -6470,6 +6488,9 @@ document.addEventListener('click',e=>{
    }
   }
   else if(b.closest('[data-chart-list]')&&_homeChartIds.length){activePlaylistIndex=-1;S.queue=_homeChartIds.slice();S.playSource='flow'}
+  else if(b.closest('#listTracks')&&_activeListKind==='queue'){
+   // Переход по треку внутри экрана «Очередь» сохраняет текущую очередь и источник!
+  }
   else if(b.closest('#listTracks')&&_activeListIds.length){
    S.queue=_activeListIds.slice();
    S.playSource=(activePlaylistIndex>=0)?'playlist':(_activeListKind||'other');
@@ -6482,7 +6503,11 @@ document.addEventListener('click',e=>{
    S.queue=likedQ;
    S.playSource='liked';
   }
-  else{activePlaylistIndex=-1;S.playSource=($('listTitle').textContent==='Мне нравится')?'liked':'other'}
+  else{
+   activePlaylistIndex=-1;
+   if(S.liked.has(playIdx)&&!S.queue.includes(playIdx)){S.queue=[...S.liked].reverse();S.playSource='liked'}
+   else S.playSource=($('listTitle').textContent==='Мне нравится')?'liked':'other';
+  }
   go(playIdx,true);
   // Не закрываем открытый альбом / карточку артиста / плейлист — пользователь остаётся там, где был!
   return;
@@ -8193,13 +8218,14 @@ async function deleteOfflineByKey(k){
  toast('Удалено из оффлайн');
 }
 function openOfflineSheet(){
+ _sheetSeq++;
  const ids=getOfflineTrackIds();
+ activePlaylistIndex=-1;_activeListIds=ids.slice();_activeListKind='offline';
  $('listTitle').textContent='Скачанные (Оффлайн)';
  $('listActions').innerHTML='';
  if(!ids.length){
   $('listTracks').innerHTML='<p class="sub" style="margin:14px 0">Пока ничего не скачано. Откройте плеер и нажмите кнопку скачивания (↓), чтобы слушать трек без интернета.</p>';
  }else{
-  S.queue=ids.slice();
   $('listTracks').innerHTML=ids.map(i=>{
    const t=T[i],k=_offKey(t),sz=offlineIndex[k]?((offlineIndex[k].size||0)/(1024*1024)).toFixed(1)+' МБ':'';
    return `<div class="row ${i===S.cur?'on':''}"><button class="row" style="flex:1;padding:0;min-width:0" data-play="${i}">${cover(t,null,'',i)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}${sz?' · '+sz:''}</small></span></button><button class="pl-remove" data-del-offline="${esc(k)}" aria-label="Удалить из оффлайн" title="Удалить из оффлайн">✕</button></div>`;
@@ -9069,7 +9095,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.25.0',APP_BUILD=809,NATIVE_BUILD=390;
+const APP_VERSION='7.26.0',APP_BUILD=810,NATIVE_BUILD=390;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
