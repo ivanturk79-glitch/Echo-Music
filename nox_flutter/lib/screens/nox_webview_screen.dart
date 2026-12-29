@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../services/local_www_server.dart';
 import '../services/vpn_probe_service.dart';
@@ -30,6 +32,9 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
   bool _loadFailed = false;
   NoxNetEnv? _lastEnv;
   Timer? _otaBootWatchdog;
+  StreamSubscription<AccelerometerEvent>? _accelSub;
+  int _lastGyroMs = 0;
+  bool _appActive = true;
 
   @override
   void initState() {
@@ -74,6 +79,25 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
 
     unawaited(_armOtaWatchdogIfPending());
     unawaited(_refreshNetEnv());
+    _startTiltStream();
+  }
+
+  void _startTiltStream() {
+    try {
+      _accelSub = accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen(
+        (ev) {
+          if (!_pageReady || !_appActive) return;
+          final now = DateTime.now().millisecondsSinceEpoch;
+          if (now - _lastGyroMs < 32) return;
+          _lastGyroMs = now;
+          final denom = math.sqrt(ev.y * ev.y + ev.z * ev.z);
+          final deg = (math.atan2(-ev.x, denom < 0.01 ? 0.01 : denom) * 180.0 / math.pi).clamp(-36.0, 36.0);
+          _runJs('if(window._noxGyro)window._noxGyro(${deg.toStringAsFixed(1)});');
+        },
+        onError: (_) {},
+        cancelOnError: false,
+      );
+    } catch (_) {}
   }
 
   Future<void> _armOtaWatchdogIfPending() async {
@@ -113,6 +137,7 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
   @override
   void dispose() {
     _otaBootWatchdog?.cancel();
+    _accelSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     widget.server.onOtaPendingSaved = null;
     widget.audio.onJsEvent = null;
@@ -123,7 +148,8 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    _appActive = (state == AppLifecycleState.resumed);
+    if (_appActive) {
       unawaited(_refreshNetEnv());
       widget.audio.sendSync();
     }
