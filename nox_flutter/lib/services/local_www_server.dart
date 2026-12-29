@@ -33,6 +33,31 @@ class LocalWwwServer {
     r'^https?://(?:127\.0\.0\.1:\d+|[^/]+\.(?:cloudpub\.ru|tuna\.free|tuna\.am|trycloudflare\.com|lhr\.life))(/api/stream.*)$',
     caseSensitive: false,
   );
+  static const List<String> _allowedAudioHostSuffixes = <String>[
+    'cloudpub.ru',
+    'tuna.free',
+    'tuna.am',
+    'trycloudflare.com',
+    'lhr.life',
+    'googlevideo.com',
+    'youtube.com',
+    'sndcdn.com',
+    'soundcloud.com',
+    'hitmotop.com',
+    'deliciouspeaches.com',
+    'hitmcdn.com',
+    'vkuseraudio.net',
+    'userapi.com',
+    'zvuk.com',
+    'dzcdn.net',
+    'deezer.com',
+    'scdn.co',
+    'mzstatic.com',
+    'apple.com',
+    'yandex.net',
+    'telegram.org',
+  ];
+  static const int _maxAccBodyBytes = 8192;
 
   final String _streamToken = _genNonce();
   final Map<String, _YtDirectEntry> _ytDirectCache = <String, _YtDirectEntry>{};
@@ -64,7 +89,59 @@ class LocalWwwServer {
 
   String get originUrl => 'http://127.0.0.1:$_port';
   String get indexUrl => '$originUrl/index.html';
+  String get localToken => _streamToken;
   String get activeUpstreamBase => useLocalTermux ? localTermuxBase : bestTunnelBase;
+
+  bool _hasValidLocalToken(HttpRequest req, {bool allowQuery = false}) {
+    final hdr = (req.headers.value('x-nox-local-token') ?? '').trim();
+    if (hdr == _streamToken) return true;
+    if (allowQuery && (req.uri.queryParameters['t'] ?? '') == _streamToken) return true;
+    return false;
+  }
+
+  static bool _isPrivateOrLoopbackHost(String host) {
+    final h = host.toLowerCase().trim();
+    if (h == 'localhost' || h == '::1' || h == '0.0.0.0' || h.endsWith('.local')) return true;
+    final ip = InternetAddress.tryParse(h);
+    if (ip == null) return false;
+    if (ip.isLoopback || ip.isLinkLocal || ip.isMulticast) return true;
+    if (ip.type == InternetAddressType.IPv4) {
+      final b = ip.rawAddress;
+      if (b[0] == 10) return true;
+      if (b[0] == 127) return true;
+      if (b[0] == 169 && b[1] == 254) return true;
+      if (b[0] == 172 && b[1] >= 16 && b[1] <= 31) return true;
+      if (b[0] == 192 && b[1] == 168) return true;
+      if (b[0] == 100 && b[1] >= 64 && b[1] <= 127) return true;
+      if (b[0] == 0) return true;
+    } else {
+      final b = ip.rawAddress;
+      if ((b[0] & 0xfe) == 0xfc) return true;
+    }
+    return false;
+  }
+
+  static bool _isAllowedAudioUri(Uri? uri) {
+    if (uri == null) return false;
+    if (uri.scheme != 'http' && uri.scheme != 'https') return false;
+    final host = uri.host.toLowerCase();
+    if (host.isEmpty) return false;
+    if (host == '127.0.0.1' && uri.port == 8080 && uri.path.startsWith('/api/')) {
+      return true;
+    }
+    if (_isPrivateOrLoopbackHost(host)) return false;
+    for (final suffix in _allowedAudioHostSuffixes) {
+      if (host == suffix || host.endsWith('.$suffix')) return true;
+    }
+    return false;
+  }
+
+  void _applyTunaHeaders(HttpClientRequest req, String url) {
+    if (url.contains('tuna.free') || url.contains('tuna.am')) {
+      req.headers.set('X-Tuna-Skip-Browser-Warning', 'true');
+      req.headers.set('tuna-skip-browser-warning', 'true');
+    }
+  }
 
   List<String> _orderedUpstreams() {
     final backup = bestTunnelBase == tunaBase ? cloudPubBase : tunaBase;
@@ -91,13 +168,46 @@ class LocalWwwServer {
     } catch (_) {}
     // Постоянный порт 47891 гарантирует единый origin (http://127.0.0.1:47891):
     // localStorage (аккаунт, плейлисты), IndexedDB (оффлайн-треки) и Keychain/Password Manager сохраняются между запусками!
-    try {
-      _server = await HttpServer.bind(InternetAddress.loopbackIPv4, preferredPort, shared: true);
-    } catch (_) {
-      _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    await _bindServer(preferredPort);
+  }
+
+  Future<void> _bindServer(int targetPort) async {
+    HttpServer? srv;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        srv = await HttpServer.bind(InternetAddress.loopbackIPv4, targetPort);
+        break;
+      } catch (_) {
+        if (attempt == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+        }
+      }
     }
-    _port = _server!.port;
-    _server!.listen(_handleRequest, onError: (_) {});
+    srv ??= await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _server = srv;
+    _port = srv.port;
+    srv.listen(_handleRequest, onError: (_) {});
+  }
+
+  /// Проверяет, жив ли локальный сокет после долгого сна iOS; при обрыве переподнимает сервер на том же порту.
+  Future<void> ensureRunning() async {
+    if (_server != null && _port > 0) {
+      try {
+        final sock = await Socket.connect(
+          InternetAddress.loopbackIPv4,
+          _port,
+          timeout: const Duration(milliseconds: 600),
+        );
+        sock.destroy();
+        return;
+      } catch (_) {
+        try {
+          await _server?.close(force: true);
+        } catch (_) {}
+        _server = null;
+      }
+    }
+    await _bindServer(_port > 0 ? _port : preferredPort);
   }
 
   /// Превращает локальный или относительный URL в реальный upstream URL (без петель на самого себя).
@@ -124,10 +234,12 @@ class LocalWwwServer {
   String buildNativeStreamUrl(String rawUrl) {
     final trimmed = rawUrl.trim();
     if (trimmed.startsWith('/_nox_off/')) {
-      return '$originUrl$trimmed';
+      final sep = trimmed.contains('?') ? '&' : '?';
+      return trimmed.contains('t=') ? '$originUrl$trimmed' : '$originUrl$trimmed${sep}t=$_streamToken';
     }
     if (_port > 0 && trimmed.startsWith('$originUrl/_nox_off/')) {
-      return trimmed;
+      final sep = trimmed.contains('?') ? '&' : '?';
+      return trimmed.contains('t=') ? trimmed : '$trimmed${sep}t=$_streamToken';
     }
     final upstream = resolveUpstreamUrl(rawUrl);
     if (upstream.isEmpty) return '';
@@ -164,11 +276,13 @@ class LocalWwwServer {
       ],
     ];
 
-    for (final c in clients) {
+    var timedOutCount = 0;
+    Future<_YtDirectEntry?> tryClient(List<dynamic> c) async {
+      HttpClientRequest? req;
       try {
-        final req = await _http
+        req = await _http
             .postUrl(Uri.parse('https://www.youtube.com/youtubei/v1/player?prettyPrint=false'))
-            .timeout(const Duration(milliseconds: 2200));
+            .timeout(const Duration(milliseconds: 1800));
         req.headers.set('User-Agent', c[2] as String);
         req.headers.set('Content-Type', 'application/json');
         req.headers.set('Origin', 'https://www.youtube.com');
@@ -188,20 +302,20 @@ class LocalWwwServer {
           },
         });
         req.add(utf8.encode(payload));
-        final resp = await req.close().timeout(const Duration(milliseconds: 2400));
+        final resp = await req.close().timeout(const Duration(milliseconds: 1800));
         if (resp.statusCode != 200) {
           await resp.drain<void>();
-          continue;
+          return null;
         }
-        final txt = await utf8.decodeStream(resp).timeout(const Duration(milliseconds: 2400));
+        final txt = await utf8.decodeStream(resp).timeout(const Duration(milliseconds: 1800));
         final data = jsonDecode(txt);
-        if (data is! Map<String, dynamic>) continue;
+        if (data is! Map<String, dynamic>) return null;
         final ps = data['playabilityStatus'];
-        if (ps is! Map || ps['status'] != 'OK') continue;
+        if (ps is! Map || ps['status'] != 'OK') return null;
         final sd = data['streamingData'];
-        if (sd is! Map) continue;
+        if (sd is! Map) return null;
         final af = sd['adaptiveFormats'];
-        if (af is! List) continue;
+        if (af is! List) return null;
 
         String? bestUrl;
         for (final f in af) {
@@ -220,18 +334,42 @@ class LocalWwwServer {
             .firstOrNull;
 
         if (bestUrl != null && bestUrl.startsWith('https://')) {
-          final entry = _YtDirectEntry(
+          return _YtDirectEntry(
             bestUrl,
             c[2] as String,
             DateTime.now().add(const Duration(minutes: 20)),
           );
-          if (_ytDirectCache.length > 60) {
-            _ytDirectCache.remove(_ytDirectCache.keys.first);
-          }
-          _ytDirectCache[vid] = entry;
-          return entry;
         }
-      } catch (_) {}
+      } on TimeoutException {
+        timedOutCount++;
+        try {
+          req?.abort();
+        } catch (_) {}
+      } on SocketException {
+        timedOutCount++;
+        try {
+          req?.abort();
+        } catch (_) {}
+      } catch (_) {
+        try {
+          req?.abort();
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    final results = await Future.wait(clients.map(tryClient));
+    for (final entry in results) {
+      if (entry != null) {
+        if (_ytDirectCache.length > 60) {
+          _ytDirectCache.remove(_ytDirectCache.keys.first);
+        }
+        _ytDirectCache[vid] = entry;
+        return entry;
+      }
+    }
+    if (timedOutCount >= clients.length) {
+      vpnOn = false;
     }
     return null;
   }
@@ -253,9 +391,7 @@ class LocalWwwServer {
       req.headers.set('User-Agent', _ua);
       req.headers.set('accept-encoding', 'identity');
       req.headers.set('Range', 'bytes=0-65535');
-      if (upstream.contains('tuna.free') || upstream.contains('tuna.am')) {
-        req.headers.set('X-Tuna-Skip-Browser-Warning', 'true');
-      }
+      _applyTunaHeaders(req, upstream);
       if (upstream.contains('hitmotop') || upstream.contains('deliciouspeaches') || upstream.contains('hitmcdn')) {
         req.headers.set('Referer', 'https://rus.hitmotop.com/');
       }
@@ -349,7 +485,7 @@ class LocalWwwServer {
     _setCors(req.response);
     req.response.headers.set('Content-Type', 'application/json; charset=utf-8');
     final origin = (req.headers.value('origin') ?? '').trim();
-    if (origin.isNotEmpty && origin != originUrl) {
+    if (!_hasValidLocalToken(req) || (origin.isNotEmpty && origin != originUrl)) {
       req.response.statusCode = HttpStatus.forbidden;
       req.response.write('{"ok":false,"error":"forbidden_origin"}');
       await req.response.close();
@@ -392,7 +528,7 @@ class LocalWwwServer {
     _setCors(req.response);
     req.response.headers.set('Content-Type', 'application/json; charset=utf-8');
     final origin = (req.headers.value('origin') ?? '').trim();
-    if (origin.isNotEmpty && origin != originUrl) {
+    if (!_hasValidLocalToken(req) || (origin.isNotEmpty && origin != originUrl)) {
       req.response.statusCode = HttpStatus.forbidden;
       req.response.write('{"ok":false}');
       await req.response.close();
@@ -424,11 +560,20 @@ class LocalWwwServer {
     }
     if (req.method == 'POST') {
       try {
-        final raw = await utf8.decoder.bind(req).join();
-        if (raw.length > 8192) {
-          req.response.statusCode = HttpStatus.requestEntityTooLarge;
-          req.response.write('{"ok":false}');
-        } else if (raw.trim().isEmpty || raw.trim() == 'null' || raw.trim() == '{}') {
+        final builder = BytesBuilder(copy: false);
+        var total = 0;
+        await for (final chunk in req) {
+          total += chunk.length;
+          if (total > _maxAccBodyBytes) {
+            req.response.statusCode = HttpStatus.requestEntityTooLarge;
+            req.response.write('{"ok":false}');
+            await req.response.close();
+            return;
+          }
+          builder.add(chunk);
+        }
+        final raw = utf8.decode(builder.takeBytes(), allowMalformed: false);
+        if (raw.trim().isEmpty || raw.trim() == 'null' || raw.trim() == '{}') {
           if (await f.exists()) await f.delete();
           req.response.statusCode = HttpStatus.ok;
           req.response.write('{"ok":true}');
@@ -451,8 +596,8 @@ class LocalWwwServer {
   void _setCors(HttpResponse res) {
     res.headers.set('Access-Control-Allow-Origin', originUrl);
     res.headers.set('Vary', 'Origin');
-    res.headers.set('Access-Control-Allow-Methods', 'GET, POST, HEAD, OPTIONS');
-    res.headers.set('Access-Control-Allow-Headers', 'Content-Type, X-Nox-Session, X-Tg-Init-Data, Range');
+    res.headers.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, HEAD, OPTIONS');
+    res.headers.set('Access-Control-Allow-Headers', 'Content-Type, X-Nox-Session, X-Tg-Init-Data, X-Nox-Local-Token, Range');
     res.headers.set(
       'Access-Control-Expose-Headers',
       'Content-Range, Content-Length, Accept-Ranges, X-Nox-Corrected-Query, X-Nox-Lyrics-Match',
@@ -480,19 +625,19 @@ class LocalWwwServer {
     }
 
     final candidates = _orderedUpstreams();
+    final canRetry = req.method == 'GET' || req.method == 'HEAD';
     HttpClientResponse? upResp;
     for (var i = 0; i < candidates.length; i++) {
       final base = candidates[i];
       final isLast = i == candidates.length - 1;
+      HttpClientRequest? upReq;
       try {
         final targetUri = Uri.parse('$base$pathAndQuery');
         final connMs = base == localTermuxBase ? 900 : (isLast ? 10000 : 3500);
-        final upReq = await _http.openUrl(req.method, targetUri).timeout(Duration(milliseconds: connMs));
+        upReq = await _http.openUrl(req.method, targetUri).timeout(Duration(milliseconds: connMs));
         upReq.followRedirects = true;
         upReq.headers.set('User-Agent', _ua);
-        if (base.contains('tuna.free') || base.contains('tuna.am')) {
-          upReq.headers.set('X-Tuna-Skip-Browser-Warning', 'true');
-        }
+        _applyTunaHeaders(upReq, base);
         final clientAe = (req.headers.value('accept-encoding') ?? '').toLowerCase();
         upReq.headers.set('accept-encoding', clientAe.contains('gzip') ? 'gzip' : 'identity');
         for (final h in const [
@@ -515,9 +660,10 @@ class LocalWwwServer {
         final respTimeout = base == localTermuxBase ? 12000 : (isLast ? 15000 : 6500);
         final resp = await upReq.close().timeout(Duration(milliseconds: respTimeout));
         final ct = (resp.headers.value('content-type') ?? '').toLowerCase();
-        if (!isLast && (resp.statusCode >= 502 || ct.contains('text/html'))) {
+        if (ct.contains('text/html') || (!isLast && canRetry && resp.statusCode >= 502)) {
           await resp.drain<void>();
-          continue;
+          if (!isLast && canRetry) continue;
+          break;
         }
         if (base == tunaBase || base == cloudPubBase) {
           bestTunnelBase = base;
@@ -525,9 +671,13 @@ class LocalWwwServer {
         upResp = resp;
         break;
       } catch (_) {
+        try {
+          upReq?.abort();
+        } catch (_) {}
         if (base == localTermuxBase) {
           useLocalTermux = false;
         }
+        if (!canRetry) break;
       }
     }
 
@@ -585,8 +735,9 @@ class LocalWwwServer {
     }
     final rawTarget = req.uri.queryParameters['u'] ?? '';
     final target = resolveUpstreamUrl(rawTarget);
-    if (target.isEmpty || !target.startsWith('http')) {
-      req.response.statusCode = HttpStatus.badRequest;
+    final parsedTarget = Uri.tryParse(target);
+    if (target.isEmpty || !_isAllowedAudioUri(parsedTarget)) {
+      req.response.statusCode = HttpStatus.forbidden;
       await req.response.close();
       return;
     }
@@ -595,7 +746,6 @@ class LocalWwwServer {
     // 1) При включённом VPN для YouTube — прямой googlevideo.com (0 прыжков через РФ!)
     // 2) Если это наш серверный /api/stream — failover между самым быстрым туннелем и резервным!
     final attempts = <Map<String, String>>[];
-    final parsedTarget = Uri.tryParse(target);
     if (vpnOn &&
         !useLocalTermux &&
         parsedTarget != null &&
@@ -623,25 +773,46 @@ class LocalWwwServer {
     HttpClientResponse? upResp;
     for (var i = 0; i < attempts.length; i++) {
       final att = attempts[i];
-      final attUrl = att['url']!;
+      var currentUri = Uri.tryParse(att['url'] ?? '');
+      if (!_isAllowedAudioUri(currentUri)) continue;
       final isLast = i == attempts.length - 1;
+      HttpClientRequest? upReq;
       try {
         final timeoutSec = isLast ? 14 : 4;
-        final upReq = await _http.openUrl(req.method, Uri.parse(attUrl)).timeout(Duration(seconds: timeoutSec));
-        upReq.followRedirects = true;
-        upReq.headers.set('User-Agent', att['ua'] ?? _ua);
-        upReq.headers.set('accept-encoding', 'identity');
-        final range = req.headers.value('range');
-        if (range != null && range.isNotEmpty) {
-          upReq.headers.set('Range', range);
+        HttpClientResponse? resp;
+        for (var hop = 0; hop < 4; hop++) {
+          if (!_isAllowedAudioUri(currentUri)) {
+            resp = null;
+            break;
+          }
+          final attUrl = currentUri!.toString();
+          upReq = await _http.openUrl(req.method, currentUri).timeout(Duration(seconds: timeoutSec));
+          upReq.followRedirects = false;
+          upReq.headers.set('User-Agent', att['ua'] ?? _ua);
+          upReq.headers.set('accept-encoding', 'identity');
+          final range = req.headers.value('range');
+          if (range != null && range.isNotEmpty) {
+            upReq.headers.set('Range', range);
+          }
+          _applyTunaHeaders(upReq, attUrl);
+          if (attUrl.contains('hitmotop') || attUrl.contains('deliciouspeaches') || attUrl.contains('hitmcdn')) {
+            upReq.headers.set('Referer', 'https://rus.hitmotop.com/');
+          }
+          final r = await upReq.close().timeout(Duration(seconds: isLast ? 16 : 6));
+          if (r.statusCode >= 300 && r.statusCode < 400) {
+            final loc = r.headers.value(HttpHeaders.locationHeader);
+            await r.drain<void>();
+            if (loc == null || loc.isEmpty || hop == 3) {
+              resp = null;
+              break;
+            }
+            currentUri = currentUri.resolve(loc);
+            continue;
+          }
+          resp = r;
+          break;
         }
-        if (attUrl.contains('tuna.free') || attUrl.contains('tuna.am')) {
-          upReq.headers.set('X-Tuna-Skip-Browser-Warning', 'true');
-        }
-        if (attUrl.contains('hitmotop') || attUrl.contains('deliciouspeaches') || attUrl.contains('hitmcdn')) {
-          upReq.headers.set('Referer', 'https://rus.hitmotop.com/');
-        }
-        final resp = await upReq.close().timeout(Duration(seconds: isLast ? 16 : 6));
+        if (resp == null) continue;
         final upCt = (resp.headers.value('content-type') ?? '').toLowerCase();
         if (upCt.contains('text/html') || resp.statusCode >= 500 || (att['direct'] == '1' && resp.statusCode == 403)) {
           if (att['direct'] == '1' && att['vid'] != null) {
@@ -661,6 +832,9 @@ class LocalWwwServer {
         upResp = resp;
         break;
       } catch (_) {
+        try {
+          upReq?.abort();
+        } catch (_) {}
         if (att['base'] == localTermuxBase) {
           useLocalTermux = false;
         }
@@ -773,6 +947,12 @@ class LocalWwwServer {
   /// с поддержкой Range (206 Partial Content) для нативного iOS AVPlayer / ExoPlayer.
   Future<void> _handleOfflineAudio(HttpRequest req) async {
     _setCors(req.response);
+    final allowQuery = req.method == 'GET' || req.method == 'HEAD';
+    if (!_hasValidLocalToken(req, allowQuery: allowQuery)) {
+      req.response.statusCode = HttpStatus.forbidden;
+      await req.response.close();
+      return;
+    }
     final dir = _offlineDir;
     if (dir == null) {
       req.response.statusCode = HttpStatus.serviceUnavailable;
@@ -780,6 +960,28 @@ class LocalWwwServer {
       return;
     }
     final name = req.uri.path.substring('/_nox_off/'.length);
+    if (name == '_list' && req.method == 'GET') {
+      try {
+        final files = <String>[];
+        await for (final ent in dir.list(followLinks: false)) {
+          if (ent is File) {
+            final base = ent.uri.pathSegments.isNotEmpty ? ent.uri.pathSegments.last : '';
+            if (_offlineNameRe.hasMatch(base) && await ent.length() > 10000) {
+              files.add(base);
+            }
+          }
+        }
+        req.response.statusCode = HttpStatus.ok;
+        req.response.headers.set('Content-Type', 'application/json; charset=utf-8');
+        req.response.write(jsonEncode({'ok': true, 'files': files}));
+      } catch (_) {
+        req.response.statusCode = HttpStatus.ok;
+        req.response.headers.set('Content-Type', 'application/json; charset=utf-8');
+        req.response.write('{"ok":true,"files":[]}');
+      }
+      await req.response.close();
+      return;
+    }
     if (!_offlineNameRe.hasMatch(name)) {
       req.response.statusCode = HttpStatus.badRequest;
       await req.response.close();
@@ -790,29 +992,44 @@ class LocalWwwServer {
       if (req.method == 'POST') {
         if (await file.exists() && await file.length() > 10000) {
           req.response.statusCode = HttpStatus.ok;
+          req.response.headers.set('Content-Type', 'application/json');
           req.response.write('{"ok":true,"cached":true}');
           await req.response.close();
           return;
         }
-        final builder = BytesBuilder(copy: false);
+        final tmp = File('${file.path}.tmp.${DateTime.now().microsecondsSinceEpoch}');
+        final sink = tmp.openWrite();
         var total = 0;
-        await for (final chunk in req) {
-          total += chunk.length;
-          if (total > _maxOfflineBodyBytes) {
-            req.response.statusCode = HttpStatus.requestEntityTooLarge;
-            await req.response.close();
-            return;
+        var aborted = false;
+        try {
+          await for (final chunk in req) {
+            total += chunk.length;
+            if (total > _maxOfflineBodyBytes) {
+              aborted = true;
+              break;
+            }
+            sink.add(chunk);
           }
-          builder.add(chunk);
+          await sink.flush();
+        } finally {
+          await sink.close();
         }
-        final bytes = builder.takeBytes();
-        if (bytes.length < 10000) {
+        if (aborted) {
+          try {
+            if (await tmp.exists()) await tmp.delete();
+          } catch (_) {}
+          req.response.statusCode = HttpStatus.requestEntityTooLarge;
+          await req.response.close();
+          return;
+        }
+        if (total < 10000) {
+          try {
+            if (await tmp.exists()) await tmp.delete();
+          } catch (_) {}
           req.response.statusCode = HttpStatus.badRequest;
           await req.response.close();
           return;
         }
-        final tmp = File('${file.path}.tmp');
-        await tmp.writeAsBytes(bytes, flush: true);
         await tmp.rename(file.path);
         req.response.statusCode = HttpStatus.ok;
         req.response.headers.set('Content-Type', 'application/json');
@@ -833,6 +1050,11 @@ class LocalWwwServer {
           return;
         }
         final len = await file.length();
+        if (len <= 0) {
+          req.response.statusCode = HttpStatus.notFound;
+          await req.response.close();
+          return;
+        }
         final mime = name.endsWith('.m4a') ? 'audio/mp4' : 'audio/mpeg';
         req.response.headers.set('Content-Type', mime);
         req.response.headers.set('Accept-Ranges', 'bytes');
@@ -847,13 +1069,24 @@ class LocalWwwServer {
             final s = int.tryParse(parts[0].trim());
             final e = int.tryParse(parts[1].trim());
             if (s != null) {
-              start = s.clamp(0, len - 1);
-              end = (e != null ? e : len - 1).clamp(start, len - 1);
+              if (s < 0 || s >= len || (e != null && e < s)) {
+                req.response.statusCode = HttpStatus.requestedRangeNotSatisfiable;
+                req.response.headers.set(HttpHeaders.contentRangeHeader, 'bytes */$len');
+                await req.response.close();
+                return;
+              }
+              start = s;
+              end = (e != null && e < len) ? e : len - 1;
               partial = true;
             } else if (e != null && e > 0) {
               start = (len - e).clamp(0, len - 1);
               end = len - 1;
               partial = true;
+            } else {
+              req.response.statusCode = HttpStatus.requestedRangeNotSatisfiable;
+              req.response.headers.set(HttpHeaders.contentRangeHeader, 'bytes */$len');
+              await req.response.close();
+              return;
             }
           }
         }

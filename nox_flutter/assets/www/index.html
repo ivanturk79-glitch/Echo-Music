@@ -1055,6 +1055,10 @@ html.is-android #nav,html.is-android #mini,html.is-android #lyrCtl,html.is-andro
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  background:var(--lg-bg),rgba(15,15,21,.94)!important;
 }
+/* Ensure OLED & Eco theme overrides win over base glass tokens without altering default Liquid Glass look */
+body.theme-oled{--bg:#000000;--glass-bg:rgba(0,0,0,.92);--lg-bg:rgba(0,0,0,.92);background:#000000!important}
+body.theme-eco #nav,body.theme-eco #mini,body.theme-eco .pn,body.theme-eco .sh-bar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media (min-width:820px){.sheet{z-index:40}}
 </style></head>
 <body data-s="flow">
 <div id="noxSplash" aria-hidden="true"><div class="sp-mark"><i></i><i></i><i></i></div><div class="sp-title">NOX</div></div>
@@ -1332,10 +1336,19 @@ const _IS_LOCAL_PROXY=(location.protocol==='http:'&&location.hostname==='127.0.0
 window._NOX_PROXY_ORIGIN=_IS_LOCAL_PROXY?location.origin:'';
 window._NOX_VPN_ON=false;
 window._NOX_LOCAL_OK=false;
+window._NOX_LOCAL_TOKEN='';
+window._NOX_NATIVE_BUILD=0;
+function _localHeaders(extra={}){
+ const h={...extra};
+ if(window._NOX_LOCAL_TOKEN)h['X-Nox-Local-Token']=window._NOX_LOCAL_TOKEN;
+ return h;
+}
 window._setNoxNetEnv=function(env){
  if(!env||typeof env!=='object')return;
  window._NOX_VPN_ON=!!env.vpnOn;
  window._NOX_LOCAL_OK=!!env.localServer;
+ if(env.localToken)window._NOX_LOCAL_TOKEN=String(env.localToken);
+ if(env.nativeBuild)window._NOX_NATIVE_BUILD=Number(env.nativeBuild)||0;
  if(env.proxyOrigin){
   window._NOX_PROXY_ORIGIN=String(env.proxyOrigin);
   NOX_API=window._NOX_PROXY_ORIGIN;
@@ -1344,6 +1357,11 @@ window._setNoxNetEnv=function(env){
   NOX_API='http://127.0.0.1:8080';
   _noxAlive=true;_noxDeadUntil=0;
  }
+ if(_IS_LOCAL_PROXY&&window._NOX_LOCAL_TOKEN){
+  if(typeof _syncAllOfflineToLocalServer==='function')_syncAllOfflineToLocalServer().catch(()=>{});
+  if(typeof _restoreAccNativeOnce==='function')_restoreAccNativeOnce();
+ }
+ if(USE_NAT_AV()&&typeof _syncNativeMode==='function')_syncNativeMode();
 };
 if(!_IS_LOCAL_PROXY){
  const _probeVpnWeb=()=>{
@@ -1371,13 +1389,19 @@ function postNative(payload){
 }
 function haptic(style='light'){postNative({type:'haptic',style})}
 // === Нативный аудио-адаптер (Flutter ExoPlayer/AVPlayer + iOS Swift AVPlayer) ===
-const USE_NAT_AV=()=>!!((window.NoxBridge&&typeof window.NoxBridge.postMessage==='function')||(IS_NATIVE&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.noxNative));
+const IS_FLUTTER=()=>!!(window.NoxBridge&&typeof window.NoxBridge.postMessage==='function');
+const USE_NAT_AV=()=>!!(IS_FLUTTER()||(IS_NATIVE&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.noxNative));
 const IS_ANDROID_APP=()=>!!(IS_NATIVE&&!USE_NAT_AV());
 const NOX_CLOUDPUB_URL='https://jointly-endorsing-grison.cloudpub.ru';
 const _isTunaHost=u=>/\.tuna\.(?:free|am)|\.2na\.am/i.test(String(u||''));
 const _nat={paused:true,ended:false,buffering:false,t:0,tTs:0,d:0};
-let _natActive=false;
+let _natActive=false,_natReqSeq=0,_activeNatReqId=0;
 const _isNatPlaying=()=>USE_NAT_AV()&&_natActive;
+function _syncNativeMode(){
+ if(!USE_NAT_AV())return;
+ const m=(typeof S!=='undefined'&&S.mode==='repeat-one')?'one':((typeof S!=='undefined'&&S.mode==='shuffle')?'shuf':'all');
+ postNative({type:'avSetMode',mode:m,sleepEndOfTrack:!!_sleepEndOfTrack});
+}
 function pCurTime(){
  if(_isNatPlaying()){
   if(_nat.paused||_nat.buffering)return _nat.t||0;
@@ -1395,15 +1419,36 @@ function pDur(){
 }
 function pPaused(){return _isNatPlaying()?_nat.paused:audio.paused}
 function pEnded(){return _isNatPlaying()?_nat.ended:audio.ended}
-function pPause(){
+function pPause(silent=false){
+ if(typeof _castDevice!=='undefined'&&_castDevice){
+  if(!silent){S.play=false;upd()}
+  postNative({type:'castPause'});
+  return;
+ }
+ if(typeof _connectTarget!=='undefined'&&_connectTarget){
+  if(!silent){S.play=false;upd()}
+  if(typeof sendConnectCmd==='function')sendConnectCmd({cmd:'pause',t:pCurTime()});
+  return;
+ }
  if(_isNatPlaying()){
   _nat.t=pCurTime();_nat.paused=true;
   postNative({type:'avPause'});
-  S.play=false;upd();return;
+  if(!silent){S.play=false;upd()}
+  return;
  }
  try{audio.pause()}catch(e){}
 }
 function pResume(){
+ if(typeof _castDevice!=='undefined'&&_castDevice){
+  S.play=true;upd();
+  postNative({type:'castPlay'});
+  return;
+ }
+ if(typeof _connectTarget!=='undefined'&&_connectTarget){
+  S.play=true;upd();
+  if(typeof sendConnectCmd==='function')sendConnectCmd({cmd:'resume',t:pCurTime()});
+  return;
+ }
  if(_isNatPlaying()){
   _nat.paused=false;_nat.ended=false;_nat.tTs=performance.now();
   postNative({type:'avResume'});
@@ -1413,6 +1458,14 @@ function pResume(){
 }
 function pSeek(sec){
  const s=Math.max(0,Number(sec)||0);
+ if(typeof _castDevice!=='undefined'&&_castDevice){
+  postNative({type:'castSeek',time:s});
+  bars();return;
+ }
+ if(typeof _connectTarget!=='undefined'&&_connectTarget){
+  if(typeof sendConnectCmd==='function')sendConnectCmd({cmd:'seek',t:s});
+  bars();return;
+ }
  if(_isNatPlaying()){
   _nat.t=s;_nat.tTs=performance.now();
   postNative({type:'avSeek',time:s});
@@ -1494,7 +1547,9 @@ function pLoad(src,tr,autoplay){
   _nat.t=0;_nat.tTs=performance.now();_nat.d=(tr&&tr.d)||0;_nat.ended=false;_nat.paused=!autoplay;_nat.buffering=!!autoplay;
   S.play=!!autoplay;
   const art=_artworkUrlForSystem(tr);
-  _lastNatArt={k:tr?_sKey(tr):'',u:art};
+  const tKey=tr?_sKey(tr):'';
+  _lastNatArt={k:tKey,u:art};
+  _activeNatReqId=++_natReqSeq;
   postNative({
    type:'avLoad',
    url:src,
@@ -1505,8 +1560,11 @@ function pLoad(src,tr,autoplay){
    maxDuration:(tr&&tr.studioD>45)?tr.studioD+1.5:0,
    rate:spd,
    pitchMode:pm,
-   autoplay:!!autoplay
+   autoplay:!!autoplay,
+   reqId:_activeNatReqId,
+   trackKey:tKey
   });
+  _syncNativeMode();
   upd();
   return;
  }
@@ -1537,7 +1595,10 @@ function _effDur(tr,rawD){
 }
 window._onNativeAudio=function(ev){
  if(!ev||!ev.event)return;
+ const evReqId=Number(ev.reqId||0);
+ const isStale=evReqId>0&&_activeNatReqId>0&&evReqId!==_activeNatReqId;
  if(ev.event==='time'){
+  if(isStale)return;
   _nat.t=Number(ev.t||0);_nat.tTs=performance.now();
   const tr=S.cur>=0?T[S.cur]:null;
   const rawD=Number(ev.d||0);
@@ -1547,53 +1608,65 @@ window._onNativeAudio=function(ev){
   if(!document.hidden){bars();syncLyricsHighlight()}
   if(tr&&_nat.d>0)_saveResumePos(tr,_nat.t,_nat.d);
   if(S.cur>=0&&_histRecordedCur!==S.cur&&_nat.t>=10){_histRecordedCur=S.cur;addHist(S.cur)}
-  if(!_sleepEndOfTrack)_tryCrossfadeNext(_nat.t,_nat.d);
-  // Проактивный переход в фоне за 1.2с до конца, пока AVPlayer активен и iOS не усыпил WebView!
-  if(document.hidden&&_nat.d>15&&(_nat.d-_nat.t)<=1.2&&(_nat.d-_nat.t)>0&&_endedGuard!==S.cur){
-   _endedGuard=S.cur;
-   _handleTrackEnded();
-   return;
-  }
-  // Системная защита от хвостовой тишины (10-50с тишины в перезаливах SoundCloud / YouTube)
+  if(!_sleepEndOfTrack&&!document.hidden)_tryCrossfadeNext(_nat.t,_nat.d);
+  // Системная защита от хвостовой тишины (только в foreground; в фоне управляет нативный движок)
   const hardEnd=(tr&&tr.studioD>45)?tr.studioD+1.5:((tr&&tr.full&&tr.origD>45)?tr.origD+2:0);
-  if(hardEnd>0&&_nat.t>=hardEnd&&_endedGuard!==S.cur){
+  if(!document.hidden&&hardEnd>0&&_nat.t>=hardEnd&&_endedGuard!==S.cur){
    _endedGuard=S.cur;
    _handleTrackEnded();
   }
  }else if(ev.event==='meta'){
+  if(isStale)return;
   const tr=S.cur>=0?T[S.cur]:null;
   const rawD=Number(ev.d||0);
   if(rawD>0){_nat.d=_effDur(tr,rawD);_consumeResumePos(tr,_nat.d)}
   bars();
  }else if(ev.event==='play'){
+  if(isStale)return;
   _natActive=true;
   _nat.paused=false;_nat.ended=false;_nat.tTs=performance.now();
   if(_endedGuard!==S.cur)_endedGuard=-1;
   S.play=true;upd();
  }else if(ev.event==='pause'){
+  if(isStale||S.loading)return;
   _nat.t=pCurTime();_nat.paused=true;
   S.play=false;upd();
+ }else if(ev.event==='sleepStop'){
+  _sleepEndOfTrack=false;
+  setSleepTimer(0,true);
+  _nat.paused=true;S.play=false;upd();
+  toast('Таймер сна: трек завершён, музыка остановлена');
  }else if(ev.event==='ended'){
+  if(isStale||document.hidden)return;
   _nat.paused=true;_nat.ended=true;
+  if(_endedGuard===S.cur)return;
+  _endedGuard=S.cur;
   _handleTrackEnded();
  }else if(ev.event==='sync'){
+  if(evReqId>0)_activeNatReqId=evReqId;
   _nat.t=Number(ev.t||0);_nat.tTs=performance.now();
   const rawD=Number(ev.d||0);
   if(rawD>0)_nat.d=rawD;
   if(ev.playing||rawD>0)_natActive=true;
   _nat.paused=!ev.playing;_nat.ended=false;_nat.buffering=false;
   S.play=!!ev.playing;S.loading=false;
-  // Если WKWebView перезагрузился после iOS Jetsam, пока AVPlayer играл — подхватываем активный трек без прерывания звука!
-  if(ev.title&&T.length){
-   const nt=String(ev.title||'').trim().toLowerCase(),na=String(ev.artist||'').trim().toLowerCase();
-   const curT=S.cur>=0?T[S.cur]:null;
-   if(!curT||String(curT.n||'').trim().toLowerCase()!==nt){
-    const hit=T.findIndex(x=>String(x.n||'').trim().toLowerCase()===nt&&(!na||String(x.a||'').trim().toLowerCase()===na));
-    if(hit>=0){S.cur=hit;_loadedCur=hit}
-   }else{_loadedCur=S.cur}
+  // Подхватываем активный трек (после фонового автоперехода или iOS Jetsam) по trackKey или title+artist:
+  if(T.length){
+   const tk=String(ev.trackKey||'').trim();
+   let hit=-1;
+   if(tk)hit=T.findIndex(x=>_sKey(x)===tk);
+   if(hit<0&&ev.title){
+    const nt=String(ev.title||'').trim().toLowerCase(),na=String(ev.artist||'').trim().toLowerCase();
+    const curT=S.cur>=0?T[S.cur]:null;
+    if(!curT||String(curT.n||'').trim().toLowerCase()!==nt){
+     hit=T.findIndex(x=>String(x.n||'').trim().toLowerCase()===nt&&(!na||String(x.a||'').trim().toLowerCase()===na));
+    }else{hit=S.cur}
+   }
+   if(hit>=0){S.cur=hit;_loadedCur=hit;_endedGuard=-1}
   }
   if(!document.hidden){upd();bars();syncLyricsHighlight()}
  }else if(ev.event==='error'){
+  if(isStale)return;
   const seq=_playSeq;
   if(S.loading)return;
   if(S.cur>=0&&_retryGuard!==S.cur){
@@ -1625,7 +1698,7 @@ const S={cur:-1,play:false,loading:false,t:0,mood:'Все',liked:new Set(),favAr
 const STORE='echo-player-v1';
 const fmt=s=>{if(!Number.isFinite(s)||s<0)return '0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
 const translitMap={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'i','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
-const norm=s=>String(s||'').toLowerCase().replace(/[а-яё]/g,c=>translitMap[c]??c).replace(/[^a-z0-9]+/g,' ').trim();
+const norm=s=>String(s||'').toLowerCase().replace(/[а-яё]/g,c=>translitMap[c]??c).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 function editDistance(a,b){if(Math.abs(a.length-b.length)>3)return 99;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(q[j-1]+1,p[j]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q;}return p[b.length]}
 function fuzzyMatch(query,track){const q=norm(query);if(!q)return true;const hay=norm([track.n,track.a,track.file].join(' '));if(hay.includes(q)||hay.replace(/\s/g,'').includes(q.replace(/\s/g,'')))return true;const words=hay.split(/\s+/),parts=q.split(/\s+/);return parts.every(part=>words.some(w=>w.includes(part)||editDistance(part,w)<=Math.max(2,Math.min(3,Math.ceil(part.length*.4))))||editDistance(part,hay.replace(/\s/g,''))<=3)}
 function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -1798,7 +1871,7 @@ function _paintTrackCover(t){
   updateMediaSession(t,S.loading?S.play:(!pPaused()&&!pEnded()));
  }
 }
-function paintCovers(){T.forEach((t,i)=>{document.querySelectorAll(`[data-track-cover="${i}"]`).forEach(el=>applyCover(el,t))});['fcov','mcov','pcov'].forEach(id=>{const el=$(id);if(S.cur>=0)applyCover(el,T[S.cur])})}
+function paintCovers(){document.querySelectorAll('[data-track-cover]').forEach(el=>{const idx=Number(el.getAttribute('data-track-cover'));if(idx>=0&&T[idx])applyCover(el,T[idx])});['fcov','mcov','pcov'].forEach(id=>{const el=$(id);if(S.cur>=0&&T[S.cur])applyCover(el,T[S.cur])})}
 async function findCover(t){
  if(!t||!t.n)return null;
  const sk=_sKey(t);
@@ -1837,6 +1910,7 @@ async function findCover(t){
    return safe;
   };
   const tryDeezer=async()=>{
+   if(!IS_NATIVE)return null;
    const dz=await fetchJsonAny('https://api.deezer.com/search/track?'+new URLSearchParams({q:term,limit:'6'}),2600);
    let bestDz=null,scDz=0;
    for(const x of ((dz&&dz.data)||[])){
@@ -1940,7 +2014,10 @@ const queue=()=>S.queue.length?S.queue:T.map((_,i)=>i);
 const _VOLATILE_CDN_RE=/(?:googlevideo\.com|cf-media\.sndcdn\.com|deliciouspeaches\.com|deliciousoranges\.com)/i;
 function _canonicalTrackUrl(t){
  if(!t)return '';
- const u=String(t.url||'');
+ let u=String(t.url||'');
+ if(u&&u.includes('tok=')){
+  try{const pu=new URL(u,location.origin);pu.searchParams.delete('tok');u=u.startsWith('http')?pu.toString():(pu.pathname+pu.search)}catch(e){}
+ }
  if(t.vid&&(t.src==='YTMusic'||!u||_VOLATILE_CDN_RE.test(u)))return '/api/stream?src=yt&id='+encodeURIComponent(t.vid);
  if(t.mp3_url&&(!u||_VOLATILE_CDN_RE.test(u)))return 'mp3-direct:'+t.mp3_url;
  if(t.sc_url&&(!u||_VOLATILE_CDN_RE.test(u)))return 'sc-direct:'+t.sc_url;
@@ -2035,8 +2112,9 @@ function restore(){
  if(Array.isArray(x.histTracks)){
   S.hist=x.histTracks.map(_restTrack).filter(i=>i>=0);
  }else{
-  S.hist=Array.isArray(x.hist)?x.hist:[];
+  S.hist=Array.isArray(x.hist)?x.hist.filter(i=>typeof i==='number'&&i>=0&&i<T.length):[];
  }
+ if(S.cur<0&&S.hist.length&&T[S.hist[0]])S.cur=S.hist[0];
  S.rec=Array.isArray(x.rec)?x.rec.filter(s=>typeof s==='string'):[];
  S.favArtists=new Set(Array.isArray(x.favArtists)?x.favArtists.filter(s=>typeof s==='string'&&s.trim()):[]);
  S.blockedArtists=new Set(Array.isArray(x.blockedArtists)?x.blockedArtists.filter(s=>typeof s==='string'&&s.trim()).map(s=>s.toLowerCase()):[]);
@@ -2066,7 +2144,7 @@ function setCrossfade(sec){
  toast(_cfSec?`Плавный переход: ${_cfSec} сек`:'Плавный переход выключен');
 }
 async function _tryCrossfadeNext(ct,dur){
- if(!_cfSec||_cfBusy||S.mode==='repeat-one'||_castDevice||_connectTarget)return;
+ if(document.hidden||!_cfSec||_cfBusy||S.mode==='repeat-one'||_castDevice||_connectTarget)return;
  if(dur<35)return;
  const rem=dur-ct;
  const q=queue(),p=q.indexOf(S.cur);
@@ -2087,49 +2165,59 @@ async function _tryCrossfadeNext(ct,dur){
   return;
  }
  if(_cfLock===S.cur||rem>_cfSec+0.8||rem<0.5)return;
+ const cfPlaySeq=_playSeq;
  _cfLock=S.cur;_cfBusy=true;
  try{
   const offSrc=await getOfflineBlobUrl(nt);
+  if(cfPlaySeq!==_playSeq||document.hidden)return;
   let src=offSrc;
   if(!src){
    if(!nt.cover&&!coverCache[nt.file])findCover(nt).catch(()=>{});
    if(IS_NATIVE&&(nt.sc_trans_url||(nt.url&&nt.url.startsWith('sc-direct:'))))await scDirectResolve(nt).catch(()=>{});
    if(IS_NATIVE&&(nt.mp3_url||(nt.url&&nt.url.startsWith('mp3-direct:'))))await mp3DirectResolve(nt).catch(()=>{});
    if(!nt.full||!nt.url||nt.url.startsWith('sc-direct:')||nt.url.startsWith('mp3-direct:'))await resolveFullStream(nt).catch(()=>{});
+   if(cfPlaySeq!==_playSeq||document.hidden)return;
    src=fixNoxUrl(nt.url);
   }
-  if(!src||src.startsWith('sc-direct:')||src.startsWith('mp3-direct:')){_cfBusy=false;return}
+  if(!src||src.startsWith('sc-direct:')||src.startsWith('mp3-direct:'))return;
+  const spd=(typeof _curSpeed==='number'&&_curSpeed>0)?_curSpeed:1;
   if(USE_NAT_AV()&&!src.startsWith('blob:')){
    _natActive=true;
    try{audio.pause()}catch(e){}
-   S.cur=ni;S.t=0;_retryGuard=-1;_endedGuard=-1;_histRecordedCur=-1;
+   S.cur=ni;_loadedCur=ni;S.t=0;_retryGuard=-1;_endedGuard=-1;_histRecordedCur=-1;
    _nat.t=0;_nat.tTs=performance.now();_nat.d=nt.d||0;_nat.ended=false;_nat.paused=false;_nat.buffering=true;
    const cfArt=_artworkUrlForSystem(nt);
-   _lastNatArt={k:_sKey(nt),u:cfArt};
+   const cfKey=_sKey(nt);
+   _lastNatArt={k:cfKey,u:cfArt};
+   _activeNatReqId=++_natReqSeq;
    postNative({
     type:'avCrossfade',url:src,title:nt.n||'Nox',artist:nt.a||'Исполнитель',
     artwork:cfArt,duration:nt.d||0,
-    maxDuration:(nt.studioD>45)?nt.studioD+1.5:0,fadeSec:_cfSec
+    maxDuration:(nt.studioD>45)?nt.studioD+1.5:0,rate:spd,fadeSec:_cfSec,
+    reqId:_activeNatReqId,trackKey:cfKey
    });
    upd();prefetchNext(ni);
   }else{
    // Настоящий двухдековый Equal-Power кроссфейд для Android / Веб!
    _stopWebFade();
+   const targetVol=_deskMuted?0:Math.max(0,Math.min(1,_deskVol));
    const oldA=audio,newA=audioB;
-   newA.volume=0;newA.src=src;newA.load();
+   newA.volume=0;
+   try{newA.defaultPlaybackRate=spd;newA.playbackRate=spd;newA.preservesPitch=(_pitchMode!=='varispeed')}catch(e){}
+   newA.src=src;newA.load();
    const started=await newA.play().then(()=>true).catch(()=>false);
-   if(!started){newA.volume=1;_cfBusy=false;return}
+   if(!started||cfPlaySeq!==_playSeq){newA.volume=targetVol;try{newA.pause()}catch(e){}return}
    audio=newA;audioB=oldA;
-   S.cur=ni;S.t=0;_retryGuard=-1;_endedGuard=-1;_histRecordedCur=-1;S.play=true;
+   S.cur=ni;_loadedCur=ni;S.t=0;_retryGuard=-1;_endedGuard=-1;_histRecordedCur=-1;S.play=true;
    upd();prefetchNext(ni);
    const fadeMs=_cfSec*1000,t0=performance.now();
    _webFadeTimer=setInterval(()=>{
     const k=Math.min(1,(performance.now()-t0)/fadeMs);
-    const outV=Math.cos(k*Math.PI*0.5),inV=Math.sin(k*Math.PI*0.5);
-    try{oldA.volume=Math.max(0,outV);newA.volume=Math.min(1,inV)}catch(e){}
+    const outV=Math.cos(k*Math.PI*0.5)*targetVol,inV=Math.sin(k*Math.PI*0.5)*targetVol;
+    try{oldA.volume=Math.max(0,outV);newA.volume=Math.min(targetVol,inV)}catch(e){}
     if(k>=1){
      clearInterval(_webFadeTimer);_webFadeTimer=null;
-     try{oldA.pause();oldA.volume=1;newA.volume=1}catch(e){}
+     try{oldA.pause();oldA.volume=targetVol;newA.volume=targetVol}catch(e){}
     }
    },35);
   }
@@ -2396,12 +2484,18 @@ async function cacheAudioUrl(url){
   }
  }catch(e){}
 }
+let _lastCachedBlobUrl='';
 async function getCachedAudioSrc(url){
  if(!('caches' in window)||!url||url.startsWith('blob:'))return url;
  try{
   const c=await caches.open(AUDIO_CACHE);
   const m=await c.match(url);
-  if(m){const b=await m.blob();return URL.createObjectURL(b)}
+  if(m){
+   const b=await m.blob();
+   if(_lastCachedBlobUrl){try{URL.revokeObjectURL(_lastCachedBlobUrl)}catch(e){}}
+   _lastCachedBlobUrl=URL.createObjectURL(b);
+   return _lastCachedBlobUrl;
+  }
  }catch(e){}
  return url;
 }
@@ -2424,11 +2518,8 @@ function preresolveNoxTrack(nt){
 function _resolveQueueTrackUrl(nt){
  if(!nt)return '';
  const k=_offKey(nt);
- if(_IS_LOCAL_PROXY&&k&&offlineIndex[k]){
-  const ext=(offlineIndex[k].mime||'').includes('mp4')?'m4a':'mp3';
-  const fname=`nox_${_safeFileId(k)}.${ext}`;
-  if(_offNativeUrls[k])return _offNativeUrls[k];
-  return location.origin+'/_nox_off/'+fname;
+ if(_IS_LOCAL_PROXY&&k&&offlineIndex[k]&&_offNativeUrls[k]){
+  return _offNativeUrls[k];
  }
  let u=String(nt.url||'').trim();
  if(!u||u.startsWith('sc-direct:')||u.startsWith('mp3-direct:')||_VOLATILE_CDN_RE.test(u)){
@@ -2448,12 +2539,19 @@ function _syncNativeQueue(curIdx){
  if(p<0||q.length<2){postNative({type:'avSetQueue',items:[]});return}
  const items=[];
  const limit=Math.min(40,q.length-1);
- for(let stepK=1;stepK<=limit;stepK++){
-  const ni=q[(p+stepK)%q.length];
+ let upcoming=[];
+ if(S.mode==='shuffle'){
+  upcoming=q.filter(x=>x!==curIdx);
+  for(let k=upcoming.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[upcoming[k],upcoming[j]]=[upcoming[j],upcoming[k]]}
+  upcoming=upcoming.slice(0,limit);
+ }else{
+  for(let stepK=1;stepK<=limit;stepK++)upcoming.push(q[(p+stepK)%q.length]);
+ }
+ for(const ni of upcoming){
   const nt=T[ni];if(!nt)continue;
   const u=_resolveQueueTrackUrl(nt);
   if(!u)continue;
-  items.push({url:u,title:nt.n||'Nox',artist:nt.a||'',artwork:_artworkUrlForSystem(nt),duration:nt.d||0});
+  items.push({url:u,title:nt.n||'Nox',artist:nt.a||'',artwork:_artworkUrlForSystem(nt),duration:nt.d||0,trackKey:_sKey(nt)});
  }
  postNative({type:'avSetQueue',items});
 }
@@ -2490,7 +2588,7 @@ function prefetchNext(curIdx){
     preresolveNoxTrack(nt);
     if(ni===nextIndices[0]){
      if(USE_NAT_AV()){
-      postNative({type:'avPreload',url:resolvedU,title:nt.n||'Nox',artist:nt.a||'',artwork:_artworkUrlForSystem(nt),duration:nt.d||0});
+      postNative({type:'avPreload',url:resolvedU,title:nt.n||'Nox',artist:nt.a||'',artwork:_artworkUrlForSystem(nt),duration:nt.d||0,trackKey:_sKey(nt)});
      }else if(/^https?:\/\//i.test(resolvedU)&&(resolvedU.includes('src=mp3')||!resolvedU.startsWith(NOX_API+'/api/stream'))){
       _preAudio.src=resolvedU;_preAudio.load();
       if(!IS_NATIVE)cacheAudioUrl(resolvedU);
@@ -2504,18 +2602,19 @@ function prefetchNext(curIdx){
 }
 let _playSeq=0,_flowFailStreak=0;
 async function go(i,autoplay=true,resOpts={}){
- if(!T.length||i<0||i>=T.length)return;
+ if(!T.length||!Number.isInteger(i)||i<0||i>=T.length)return;
+ if(USE_NAT_AV())postNative({type:'avAckSkip'});
  if(autoplay)_unlockWebAudio();
  const seq=++_playSeq;
  const forceResolve=!!(resOpts&&(resOpts.forceYt||resOpts.skipCache||resOpts.prefer));
  // Мгновенно останавливаем прошлый трек (но в фоне на iOS не ставим на паузу до готовности нового src, чтобы iOS не усыпил WebView!)
  const isBg=!!document.hidden;
  _stopWebFade();_cfLock=-1;_cfPrewarm=-1;_histRecordedCur=-1;
- // Выставляем loading/play ДО pPause(), чтобы событие pause не мигало body.playing и обложкой #pcov!
+ // Выставляем loading/play ДО pPause(true), чтобы событие pause не мигало body.playing и обложкой #pcov!
  S.loading=true;
  S.play=!!autoplay;
- S.cur=i;S.t=0;_retryGuard=-1;
- if(!isBg)pPause();
+ S.cur=i;S.t=0;_retryGuard=-1;_endedGuard=-1;
+ if(!isBg)pPause(true);
  upd();
  // Параллельно подтягиваем чистую квадратную обложку ДО старта нативного плеера, чтобы экран блокировки сразу получил её!
  const covProm=(_isWeakCover(_getBestCoverRaw(T[i])))?findCover(T[i]).catch(()=>null):null;
@@ -2643,13 +2742,14 @@ function step(d,auto=false){
   if(!auto&&d>0&&ct>1&&ct<15)recordWaveFeedback(T[S.cur],-3);
   else if(auto||(dur>20&&ct/dur>0.6))recordWaveFeedback(T[S.cur],2);
  }
- if(auto&&S.mode==='repeat-one'&&S.cur>=0){pSeek(0);pResume();return}
+ if(auto&&S.mode==='repeat-one'&&S.cur>=0){_endedGuard=-1;pSeek(0);pResume();return}
  if(S.mode==='shuffle'&&q.length>1){
   const pool=q.filter(x=>x!==S.cur);
   const pick=pool[Math.floor(Math.random()*pool.length)];
   go(pick,true);return;
  }
- let p=q.indexOf(S.cur);if(p<0)p=0;
+ const p=q.indexOf(S.cur);
+ if(p<0){go(d>=0?q[0]:q[q.length-1],true);return}
  if(S.playSource==='flow'&&q.length-p<=4)loadFlow(S.mood,false,true);
  if(auto&&d>0&&_autoWavePl&&S.playSource==='playlist'&&p>=q.length-1&&typeof startPlaylistWave==='function'){
   startPlaylistWave(activePlaylistIndex,true);
@@ -3422,7 +3522,8 @@ function shareTrack(idx){
 }
 const STATS_STORE='nox-stats-v1';
 let _stats=safeJsonParse(localStorage.getItem(STATS_STORE)||'{}',{plays:0,sec:0,tracks:{},artists:{}},v=>typeof v==='object'&&!Array.isArray(v));
-if(!_stats.tracks)_stats.tracks={};if(!_stats.artists)_stats.artists={};
+_stats.tracks=Object.assign(Object.create(null),(_stats.tracks&&typeof _stats.tracks==='object')?_stats.tracks:{});
+_stats.artists=Object.assign(Object.create(null),(_stats.artists&&typeof _stats.artists==='object')?_stats.artists:{});
 function recordListenStat(tr){
  if(!tr||!tr.n)return;
  _stats.plays=(_stats.plays||0)+1;
@@ -3466,7 +3567,7 @@ function openStatsSheet(){
  $('listTracks').innerHTML=html;
  open('listSheet');
 }
-let activePlaylistIndex=-1,_activeListIds=[],_batchDlActive=false,_batchDlStop=false;
+let activePlaylistIndex=-1,_activeListIds=[],_activeListKind='',_sheetSeq=0,_batchDlActive=false,_batchDlStop=false;
 function _renderPlaylistDlBar(ids){
  const valid=(ids||[]).filter(i=>T[i]);
  if(!valid.length)return '';
@@ -3476,11 +3577,10 @@ function _renderPlaylistDlBar(ids){
  return `<div style="display:flex;align-items:center;gap:10px;margin:4px 0 14px"><button class="big" style="width:46px;height:46px;color:#000" data-play="${valid[0]}" aria-label="Слушать">${IC.play}</button><button class="chip ${allDone?'on':''}" id="plDlAllBtn" data-act="dlplaylist" style="flex:1;height:46px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600">${lbl}</button></div>`;
 }
 function openTrackList(title,ids,kind,plIndex=-1){
- activePlaylistIndex=kind==='playlist'?plIndex:-1;const valid=ids.filter(i=>T[i]);_activeListIds=valid.slice();$('listTitle').textContent=title;
+ _sheetSeq++;
+ activePlaylistIndex=kind==='playlist'?plIndex:-1;const valid=ids.filter(i=>T[i]);_activeListIds=valid.slice();_activeListKind=kind||'other';$('listTitle').textContent=title;
  const plObj=(kind==='playlist'&&plIndex>=0)?S.pls[plIndex]:null;
  $('listActions').innerHTML=kind==='playlist'?`<div style="display:flex;gap:5px;flex-wrap:wrap"><button class="chip ${plObj&&plObj.pinned?'on':''}" style="padding:7px 9px;font-size:12px" data-pin-pl="${plIndex}" title="${plObj&&plObj.pinned?'Открепить':'Закрепить сверху'}">📌</button><button class="chip" style="padding:7px 9px;font-size:12px" data-wave-pl="${plIndex}" title="Волна по плейлисту">Волна</button><button class="chip" style="padding:7px 9px;font-size:12px" data-share-pl="${plIndex}" title="Поделиться ссылкой">Поделиться</button><button class="chip" style="padding:7px 9px;font-size:12px" data-rename-pl="${plIndex}" title="Переименовать">✎</button><button class="chip" style="padding:7px 9px;font-size:12px;color:#ff9a9a" data-delete-pl="${plIndex}">✕</button></div>`:'';
- S.queue=valid.slice();
- if(kind==='playlist')S.playSource='playlist';
  const topBar=(kind==='playlist'||kind==='liked')?_renderPlaylistDlBar(valid):'';
  const sortBar=(valid.length>2&&(kind==='playlist'||kind==='liked'))?`<div class="chips" style="margin:0 -22px 10px;padding:2px 22px"><button class="chip" style="padding:6px 11px;font-size:12px" data-sort-list="title">А→Я Название</button><button class="chip" style="padding:6px 11px;font-size:12px" data-sort-list="artist">А→Я Артист</button>${kind==='playlist'?`<button class="chip" style="padding:6px 11px;font-size:12px" data-dedupe-pl="${plIndex}">Убрать дубли</button>`:''}</div>`:'';
  const filterInp=(valid.length>6)?`<input class="list-filter" id="listFilter" type="search" placeholder="Найти в списке (${valid.length})..." autocomplete="off">`:'';
@@ -3566,12 +3666,13 @@ function fixWrongLayout(q){
  }
  return s;
 }
+const _PH_KEYS_SORTED=Object.keys(_PH).sort((a,b)=>b.length-a.length);
+const _PH_RES=_PH_KEYS_SORTED.map(k=>[new RegExp('(?<![а-яёa-z0-9])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![а-яёa-z0-9])','gi'),_PH[k]]);
 function fixArtistQuery(q){
  let low=fixWrongLayout(q).toLowerCase().trim();
- // Заменяем русские написания артистов на латиницу (майот -> mayot, дрэйк -> drake), сохраняя русские названия треков!
- const keys=Object.keys(_PH).sort((a,b)=>b.length-a.length);
- for(const k of keys){
-  if(low.includes(k))low=low.replaceAll(k,_PH[k]);
+ // Заменяем русские написания артистов на латиницу (майот -> mayot, дрэйк -> drake) строго по границам слов, чтобы «кишлак» не портился от «киш»!
+ for(const [re,val] of _PH_RES){
+  low=low.replace(re,val);
  }
  return low.replace(/\s+/g,' ').trim();
 }
@@ -3580,8 +3681,8 @@ const _FEAT_RE=/\b(feat\.?|ft\.?|при\s*уч\.?)\b|,| & | x /i;
 const _COLORS=[['#ff9a6b','#5a2941'],['#6c8cff','#29234e'],['#bd79d8','#42234f'],['#48b7a2','#183b43'],['#df718b','#4a203b']];
 function pickColor(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return _COLORS[h%_COLORS.length]}
 function ru2lat(s){
- let low=s.toLowerCase();
- for(const [k,v] of Object.entries(_PH))low=low.replaceAll(k,v);
+ let low=String(s||'').toLowerCase();
+ for(const [re,val] of _PH_RES)low=low.replace(re,val);
  return low.replace(/[а-яё]/g,c=>_TR[c]??c);
 }
 function cleanTitle(s){
@@ -5408,6 +5509,11 @@ async function loadFlow(mood='Все',autoplay=false,append=false){
    idxs.forEach(id=>{if(!curSet.has(id))S.queue.push(id)});
    upd();
   }else if(idxs.length){
+   // Не перезаписываем очередь пользователя, если пока грузилась стартовая волна он уже включил плейлист/поиск/избранное!
+   if(!autoplay&&S.playSource&&S.playSource!=='flow'&&S.queue.length){
+    renderLists();loadCovers();
+    return;
+   }
    S.playSource='flow';
    S.queue=idxs;
    if(S.cur<0||autoplay){
@@ -5734,6 +5840,7 @@ const topRow=(i,rank)=>{
 };
 let _artState={name:'',ids:[],showAll:false};
 async function openAlbumSheet(colId,title,cov,artistName){
+ const mySeq=++_sheetSeq;
  $('listTitle').textContent=title||'Альбом';
  $('listActions').innerHTML=artistName?`<button class="chip" style="padding:8px 12px;font-size:13px" data-art="${esc(artistName)}">← ${esc(artistName)}</button>`:'';
  $('listTracks').innerHTML=_vinylLoaderHtml('Открываем альбом…');
@@ -5741,7 +5848,7 @@ async function openAlbumSheet(colId,title,cov,artistName){
  try{
   let ids=[],yr='';
   const idStr=String(colId||'');
-  if(idStr.startsWith('dz:')){
+  if(idStr.startsWith('dz:')&&IS_NATIVE){
    const dzId=idStr.slice(3);
    const data=await fetchJsonAny('https://api.deezer.com/album/'+encodeURIComponent(dzId));
    if(data){
@@ -5776,16 +5883,18 @@ async function openAlbumSheet(colId,title,cov,artistName){
     return upsertTrack({n:x.trackName,a:x.artistName,file:'itunes:'+x.trackId,d:Math.round((x.trackTimeMillis||30000)/1000),origD:Math.round((x.trackTimeMillis||30000)/1000),url:x.previewUrl||'',cover:c,c:pickColor(x.artistName+x.trackName),m:'Все',src:'iTunes',full:false});
    });
   }
-  S.queue=ids.slice();_activeListIds=ids.slice();
+  if(mySeq!==_sheetSeq)return;
+  _activeListIds=ids.slice();_activeListKind='album';
   const covSafe=safeUrl(cov);
   const img=covSafe?`<img referrerpolicy="no-referrer" src="${esc(covSafe)}" data-orig="${esc(covSafe)}" style="width:92px;height:92px;border-radius:16px;object-fit:cover;border:1px solid var(--ln);flex:none" alt="">`:'';
   let html=`<div style="display:flex;align-items:center;gap:14px;margin:6px 0 18px">${img}<div style="min-width:0;flex:1"><b style="font-size:18px;display:block">${esc(title)}</b><small class="sub">${esc(artistName)}${yr?' · '+yr:''} · ${ids.length} трек.</small></div>${ids.length?`<button class="big" style="width:48px;height:48px;color:#000" data-play="${ids[0]}" aria-label="Слушать альбом">${IC.play}</button>`:''}</div>`;
   html+=ids.length?ids.map((id,k)=>topRow(id,k+1)).join(''):'<p class="sub">Треки альбома не найдены.</p>';
   $('listTracks').innerHTML=html;
   paintCovers();
- }catch(e){$('listTracks').innerHTML='<p class="sub">Не удалось загрузить альбом.</p>'}
+ }catch(e){if(mySeq===_sheetSeq)$('listTracks').innerHTML='<p class="sub">Не удалось загрузить альбом.</p>'}
 }
 async function openArtistSheet(artistName){
+ const mySeq=++_sheetSeq;
  $('listTitle').textContent='Исполнитель';
  $('listActions').innerHTML='';
  $('listTracks').innerHTML=_vinylLoaderHtml('Загружаем артиста…');
@@ -5798,12 +5907,13 @@ async function openArtistSheet(artistName){
 
   // 1. Параллельно опрашиваем Deezer (HD-фото, топ-50, все альбомы/синглы), iTunes KZ + US (musicArtist), SoundCloud (точные прослушивания + потоки)
   const [dzSearch,itArtKz,itArtUs,scArtTracks,noxArt]=await Promise.all([
-   fetchJsonAny('https://api.deezer.com/search/artist?q='+encodeURIComponent(qArt||artistName)+'&limit=6'),
+   IS_NATIVE?fetchJsonAny('https://api.deezer.com/search/artist?q='+encodeURIComponent(qArt||artistName)+'&limit=6'):Promise.resolve(null),
    fetchJsonAny('https://itunes.apple.com/search?'+new URLSearchParams({term:qArt||artistName,entity:'musicArtist',limit:'6',country:'KZ'})),
    fetchJsonAny('https://itunes.apple.com/search?'+new URLSearchParams({term:qArt||artistName,entity:'musicArtist',limit:'6',country:'US'})),
    IS_NATIVE?scDirectSearch(qArt||artistName,45).catch(()=>[]):Promise.resolve([]),
    NOX_API&&!IS_NATIVE?fetchJsonAny(NOX_API+'/api/artist?'+new URLSearchParams({name:artistName}),3500):Promise.resolve(null)
   ]);
+  if(mySeq!==_sheetSeq)return;
 
   // Выбираем точного канонического артиста в Deezer и iTunes
   const dzList=(dzSearch&&dzSearch.data)||[];
@@ -5979,8 +6089,9 @@ async function openArtistSheet(artistName){
    paintCovers();
   };
   _artState.render=renderArtistView;
+  if(mySeq!==_sheetSeq)return;
   renderArtistView();
- }catch(e){$('listTracks').innerHTML='<p class="sub">Не удалось загрузить карточку артиста.</p>'}
+ }catch(e){if(mySeq===_sheetSeq)$('listTracks').innerHTML='<p class="sub">Не удалось загрузить карточку артиста.</p>'}
 }
 const GENRE_TILES=[
  {t:'Хип-хоп',sub:'Рэп и трэп',q:'русский рэп хит',a:'#7c3aed',b:'#1e1b4b',ico:'🎤'},
@@ -6040,6 +6151,7 @@ function playDailyMix(mixIdx){
  }
 }
 async function loadReleaseRadar(){
+ if(!IS_NATIVE)return;
  const seeds=[...S.favArtists].slice(0,5);
  if(!seeds.length)return;
  try{
@@ -6063,16 +6175,17 @@ function renderHomeFeed(){
   html+=`<div class="sec" style="margin-top:14px"><h2>Новые релизы</h2></div><div class="rel-row">`+
    _releaseRadar.map(al=>{const cSafe=safeUrl(al.cover);return `<button class="rel-card" data-album-id="${esc(al.id)}" data-album-name="${esc(al.title)}" data-album-cov="${esc(cSafe)}" data-album-art="${esc(al.artist)}"><div class="cwrap">${cSafe?`<div class="cov has-cover" data-init="${esc(al.title[0]||'?')}"><img class="cov-img" referrerpolicy="no-referrer" src="${esc(cSafe)}" data-orig="${esc(cSafe)}" alt=""></div>`:`<div class="cov">${esc(al.title[0]||'?')}</div>`}</div><b>${esc(al.title)}</b><small>${esc(al.artist)}</small></button>`}).join('')+`</div>`;
  }else{
-  const showcaseIds=_homeChartIds.length?_homeChartIds.slice(0,12):T.map((_,idx)=>idx).filter(i=>i!==S.cur).slice(0,10);
+  const showcaseIds=(_homeChartIds.length?_homeChartIds.slice(0,12):T.map((_,idx)=>idx).filter(i=>i!==S.cur).slice(0,10)).filter(id=>T[id]);
   if(showcaseIds.length){
    html+=`<div class="sec" style="margin-top:14px"><h2>Новые релизы</h2></div><div class="rel-row" data-chart-list="1">`+
     showcaseIds.map(id=>`<button class="rel-card" data-play="${id}"><div class="cwrap">${cover(T[id],null,'',id)}${id===S.cur?'<span class="eq-ov" aria-hidden="true"><i></i><i></i><i></i></span>':''}</div><b>${esc(T[id].n)}</b><small>${esc(T[id].a)}</small></button>`).join('')+`</div>`;
   }
  }
  // 2. Топ-чарт сегодня (если выше уже показан Release Radar)
- if(_releaseRadar.length&&_homeChartIds.length){
+ const validChartIds=_homeChartIds.filter(id=>T[id]).slice(0,12);
+ if(_releaseRadar.length&&validChartIds.length){
   html+=`<div class="sec"><h2>Топ-чарт сегодня</h2></div><div class="rel-row" data-chart-list="1">`+
-   _homeChartIds.slice(0,12).map(id=>`<button class="rel-card" data-play="${id}"><div class="cwrap">${cover(T[id],null,'',id)}${id===S.cur?'<span class="eq-ov" aria-hidden="true"><i></i><i></i><i></i></span>':''}</div><b>${esc(T[id].n)}</b><small>${esc(T[id].a)}</small></button>`).join('')+`</div>`;
+   validChartIds.map(id=>`<button class="rel-card" data-play="${id}"><div class="cwrap">${cover(T[id],null,'',id)}${id===S.cur?'<span class="eq-ov" aria-hidden="true"><i></i><i></i><i></i></span>':''}</div><b>${esc(T[id].n)}</b><small>${esc(T[id].a)}</small></button>`).join('')+`</div>`;
  }
  // 3. Недавно слушали
  const recIds=S.hist.filter(i=>T[i]).slice(0,6);
@@ -6203,7 +6316,7 @@ document.addEventListener('click',e=>{
  if(b=g('[data-remove-song]')){
   const k=+b.dataset.plIndex,i=+b.dataset.removeSong,p=S.pls[k];if(!p)return;
   p.ids=p.ids.filter(x=>x!==i);if(activePlaylistIndex===k)S.queue=p.ids.slice();
-  save();openTrackList(p.n,p.ids,'playlist',k);toast('Песня удалена из плейлиста');return;
+  save();renderLists();openTrackList(p.n,p.ids,'playlist',k);toast('Песня удалена из плейлиста');return;
  }
  if(b=g('[data-delete-pl]')){
   const k=+b.dataset.deletePl,p=S.pls[k];if(!p)return;
@@ -6214,15 +6327,18 @@ document.addEventListener('click',e=>{
   haptic('light');
   const playIdx=+b.dataset.play;
   if(b.closest('[data-search-list]')&&_lastSearchIds.length){
-   S.queue=_lastSearchIds.slice();S.playSource='search';
+   activePlaylistIndex=-1;S.queue=_lastSearchIds.slice();S.playSource='search';
    if(S.searchSrc==='yt'||S.searchSrc==='sc'||S.searchSrc==='mp3'){
     const tr=T[playIdx];
     if(tr){delete streamCache[_sKey(tr)]}
    }
   }
-  else if(b.closest('[data-chart-list]')&&_homeChartIds.length){S.queue=_homeChartIds.slice();S.playSource='flow'}
-  else if(b.closest('#listTracks')&&activePlaylistIndex>=0){S.playSource='playlist'}
-  else{S.playSource=b.closest('#liked')||($('listTitle').textContent==='Мне нравится')?'liked':'other'}
+  else if(b.closest('[data-chart-list]')&&_homeChartIds.length){activePlaylistIndex=-1;S.queue=_homeChartIds.slice();S.playSource='flow'}
+  else if(b.closest('#listTracks')&&_activeListIds.length){
+   S.queue=_activeListIds.slice();
+   S.playSource=(activePlaylistIndex>=0)?'playlist':(_activeListKind||'other');
+  }
+  else{activePlaylistIndex=-1;S.playSource=b.closest('#liked')||($('listTitle').textContent==='Мне нравится')?'liked':'other'}
   go(playIdx,true);
   // Не закрываем открытый альбом / карточку артиста / плейлист — пользователь остаётся там, где был!
   return;
@@ -6323,12 +6439,17 @@ document.addEventListener('click',e=>{
   const tid=+b.dataset.qUp;
   if(!S.queue.length)S.queue=T.map((_,i)=>i);
   const idx=S.queue.indexOf(tid),curP=S.queue.indexOf(S.cur);
-  if(idx>0&&idx-1!==curP){
-   const tmp=S.queue[idx-1];S.queue[idx-1]=S.queue[idx];S.queue[idx]=tmp;
-   upd();openQueueSheet();
-  }else if(idx>0&&curP>=0&&idx>curP+1){
-   S.queue.splice(idx,1);S.queue.splice(curP+1,0,tid);
-   upd();openQueueSheet();
+  if(idx>=0&&idx!==curP){
+   if(curP>=0&&idx<curP){
+    S.queue.splice(idx,1);
+    const newCurP=S.queue.indexOf(S.cur);
+    S.queue.splice(newCurP+1,0,tid);
+   }else if(idx>0&&idx-1!==curP){
+    const tmp=S.queue[idx-1];S.queue[idx-1]=S.queue[idx];S.queue[idx]=tmp;
+   }else if(curP>=0&&idx>curP+1){
+    S.queue.splice(idx,1);S.queue.splice(curP+1,0,tid);
+   }
+   upd();_syncNativeQueue(S.cur);openQueueSheet();
   }
   return;
  }
@@ -6401,6 +6522,7 @@ document.addEventListener('click',e=>{
    const modes=['repeat-all','repeat-one','shuffle'];
    const labels={'repeat-all':'Повтор плейлиста','repeat-one':'Повтор трека','shuffle':'Случайный порядок'};
    S.mode=modes[(modes.indexOf(S.mode)+1)%modes.length];
+   _syncNativeMode();_syncNativeQueue(S.cur);
    upd();toast(labels[S.mode]);return;
   }
   case'addcur':return openAddToPlaylistSheet(S.cur);
@@ -6516,7 +6638,7 @@ document.addEventListener('click',e=>{
    const bx=$('sleepCustomBox');if(bx)bx.style.display='none';
    return;
   }
-  case'back10':audio.currentTime=Math.max(0,(audio.currentTime||0)-10);return bars();case'fwd10':audio.currentTime=Math.min(audio.duration||0,(audio.currentTime||0)+10);return bars();
+  case'back10':pSeek(Math.max(0,pCurTime()-10));return bars();case'fwd10':pSeek(Math.min(pDur()||0,pCurTime()+10));return bars();
   case'all':S.all=!S.all;return renderLists();case'clr':S.rec=[];save();return search();
   case'newpl':{b.outerHTML=`<div class="ni" style="grid-column:1/-1"><input id="npn" placeholder="Название плейлиста" maxlength="30"><button class="chip on" data-act="savepl">Создать</button></div>`;$('npn').focus();return}
   case'savepl':{const n=$('npn').value.trim();if(n){S.pls.push({n,ids:[]});save();renderLists()}else toast('Введите название');return}
@@ -6826,18 +6948,21 @@ function _setOutVol(v){
 function setSleepTimer(mins,silent=false){
  clearTimeout(_sleepTimer);clearInterval(_sleepTick);clearInterval(_sleepFadeIv);
  _sleepTimer=null;_sleepTick=null;_sleepFadeIv=null;_sleepEnd=0;_sleepEndOfTrack=false;
- _setOutVol(1);
+ const baseVol=_deskMuted?0:Math.max(0,Math.min(1,_deskVol));
+ _setOutVol(baseVol);
  document.querySelectorAll('[data-sleep]').forEach(x=>x.classList.toggle('on',+x.dataset.sleep===mins));
  const cb=$('sleepCustomBtn');if(cb)cb.classList.toggle('on',mins>0&&![15,30,45,60].includes(mins));
  const st=$('sleepStatus');
  if(mins===-1){
   _sleepEndOfTrack=true;
+  _syncNativeMode();
   if(st)st.textContent='Музыка остановится сразу после окончания текущего трека.';
   renderHomeHead();
   if(!silent)toast('Таймер сна: остановка в конце трека');
   return;
  }
- if(!mins){if(st)st.textContent='';renderHomeHead();if(!silent)toast('Таймер сна выключен');return}
+ if(!mins){_syncNativeMode();if(st)st.textContent='';renderHomeHead();if(!silent)toast('Таймер сна выключен');return}
+ _syncNativeMode();
  _sleepEnd=Date.now()+mins*60000;
  renderHomeHead();
  const updSleep=()=>{
@@ -6847,9 +6972,10 @@ function setSleepTimer(mins,silent=false){
   renderHomeHead();
   if(leftMs<=15000&&!_sleepFadeIv){
    const t0=Date.now(),dur=Math.max(2000,leftMs);
+   const startV=_deskMuted?0:Math.max(0,Math.min(1,_deskVol));
    _sleepFadeIv=setInterval(()=>{
     const k=Math.min(1,(Date.now()-t0)/dur);
-    _setOutVol(Math.cos(k*Math.PI*0.5));
+    _setOutVol(Math.cos(k*Math.PI*0.5)*startV);
     if(k>=1){clearInterval(_sleepFadeIv);_sleepFadeIv=null}
    },120);
   }
@@ -6858,8 +6984,8 @@ function setSleepTimer(mins,silent=false){
  _sleepTick=setInterval(updSleep,4000);
  _sleepTimer=setTimeout(()=>{
   pPause();
-  setTimeout(()=>_setOutVol(1),300);
-  setSleepTimer(0);
+  setTimeout(()=>_setOutVol(_deskMuted?0:Math.max(0,Math.min(1,_deskVol))),300);
+  setSleepTimer(0,true);
   toast('Таймер сна: воспроизведение плавно остановлено');
  },mins*60000);
  toast(`Таймер сна: ${mins} мин (с плавным затуханием)`);
@@ -6897,10 +7023,11 @@ function pushFavToServer(tr,liked){
   :{uid,initData,action:'remove',id:tr.id||tr.file||'',file:tr.file||''};
  fetch(NOX_API+'/api/favs',{method:'POST',headers:noxHeaders({'Content-Type':'application/json','X-Tg-Init-Data':initData}),body:JSON.stringify(payload)}).catch(()=>{});
 }
-let _endedGuard=-1,_retryGuard=-1;
+let _endedGuard=-1,_retryGuard=-1,_retryCount=0;
 async function recoverBrokenTrack(idx,seq){
- if(idx<0||!T[idx]||_retryGuard===idx||seq!==_playSeq)return false;
- _retryGuard=idx;
+ if(idx<0||!T[idx]||seq!==_playSeq)return false;
+ if(_retryGuard===idx&&_retryCount>=2)return false;
+ if(_retryGuard!==idx){_retryGuard=idx;_retryCount=1}else{_retryCount++}
  const tr=T[idx];
  delete streamCache[_sKey(tr)];
  try{localStorage.setItem(STREAM_STORE,JSON.stringify(streamCache))}catch(e){}
@@ -7052,6 +7179,7 @@ function _showVolHud(pct){
 }
 function _applyDeskVol(showHud=false){
  const v=_deskMuted?0:_deskVol;
+ if(USE_NAT_AV())postNative({type:'avSetVolume',volume:v});
  try{audio.volume=v;audioB.volume=v}catch(e){}
  const sl=$('deskVol');if(sl)sl.value=String(Math.round(v*100));
  const mb=$('deskMuteBtn');
@@ -7363,16 +7491,43 @@ if($('deskVol')){
 // === Оффлайн-скачивание треков (в iOS .ipa — нативные .mp3 файлы через Capacitor Filesystem; в браузере — IndexedDB) ===
 const OFFLINE_DB_NAME='nox-offline-v2',OFFLINE_STORE='tracks',NATIVE_OFF_STORE='nox-native-offline-v1';
 let _offDbPromise=null,offlineIndex={},_offBlobUrls={},_offNativeUrls={},_dlBusy=false;
+let _offSyncStarted=false;
 async function _mirrorOfflineToLocalServer(k,buf,mime){
  if(!_IS_LOCAL_PROXY||!k||!buf)return '';
  const ext=(String(mime||'').includes('mp4'))?'m4a':'mp3';
  const fname=`nox_${_safeFileId(k)}.${ext}`;
  const url=location.origin+'/_nox_off/'+fname;
  try{
-  const r=await fetch(url,{method:'POST',body:buf});
+  const r=await fetch(url,{method:'POST',headers:_localHeaders(),body:buf});
   if(r&&r.ok){_offNativeUrls[k]=url;return url}
  }catch(e){}
  return '';
+}
+async function _syncAllOfflineToLocalServer(){
+ if(!_IS_LOCAL_PROXY||!window._NOX_LOCAL_TOKEN||_offSyncStarted)return;
+ _offSyncStarted=true;
+ try{
+  const lr=await fetch(location.origin+'/_nox_off/_list',{headers:_localHeaders()}).catch(()=>null);
+  const existing=new Set();
+  if(lr&&lr.ok){
+   const d=await lr.json().catch(()=>null);
+   if(d&&Array.isArray(d.files))d.files.forEach(f=>existing.add(f));
+  }
+  const db=await openOfflineDb();
+  if(!db)return;
+  const recs=await new Promise(res=>{
+   try{const rq=db.transaction(OFFLINE_STORE,'readonly').objectStore(OFFLINE_STORE).getAll();rq.onsuccess=()=>res(rq.result||[]);rq.onerror=()=>res([])}
+   catch(e){res([])}
+  });
+  for(const rec of recs){
+   if(!rec||!rec.key)continue;
+   const ext=(String(rec.mime||'').includes('mp4'))?'m4a':'mp3';
+   const fname=`nox_${_safeFileId(rec.key)}.${ext}`;
+   const url=location.origin+'/_nox_off/'+fname;
+   if(existing.has(fname)){_offNativeUrls[rec.key]=url;continue}
+   if(rec.buf)await _mirrorOfflineToLocalServer(rec.key,rec.buf,rec.mime);
+  }
+ }catch(e){}
 }
 function _offKey(t){return t?(norm(ru2lat(t.a||''))+'|'+norm(ru2lat(cleanTitle(t.n||'')))):''}
 function _safeFileId(k){let h=0;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return 'trk_'+h.toString(36)+'_'+k.replace(/[^a-z0-9]/g,'').slice(0,18)}
@@ -7866,7 +8021,7 @@ async function deleteOfflineByKey(k){
  if(_offBlobUrls[k]){try{URL.revokeObjectURL(_offBlobUrls[k])}catch(e){} delete _offBlobUrls[k]}
  if(_IS_LOCAL_PROXY){
   const ext=(offlineIndex[k]&&String(offlineIndex[k].mime||'').includes('mp4'))?'m4a':'mp3';
-  fetch(location.origin+'/_nox_off/nox_'+_safeFileId(k)+'.'+ext,{method:'DELETE'}).catch(()=>{});
+  fetch(location.origin+'/_nox_off/nox_'+_safeFileId(k)+'.'+ext,{method:'DELETE',headers:_localHeaders()}).catch(()=>{});
   delete _offNativeUrls[k];
  }
  if(IS_NATIVE&&CAP_FS&&offlineIndex[k]&&offlineIndex[k].path){
@@ -7887,12 +8042,6 @@ async function deleteOfflineByKey(k){
     tx.oncomplete=resolve;tx.onerror=resolve;
    }catch(e){resolve()}
   });
- }
- if(_offBlobUrls[k]){try{URL.revokeObjectURL(_offBlobUrls[k])}catch(e){} delete _offBlobUrls[k]}
- if(_IS_LOCAL_PROXY){
-  const ext=(offlineIndex[k]&&String(offlineIndex[k].mime||'').includes('mp4'))?'m4a':'mp3';
-  fetch(location.origin+'/_nox_off/nox_'+_safeFileId(k)+'.'+ext,{method:'DELETE'}).catch(()=>{});
-  delete _offNativeUrls[k];
  }
  delete offlineIndex[k];
  renderOfflineCard();upd();
@@ -7967,7 +8116,7 @@ function _hasAcc(){return !!(_acc&&_acc.login&&(_acc.acc_token||_acc.pin))}
 function _accAuthPayload(){return _acc&&_acc.acc_token?{login:_acc.login,acc_token:_acc.acc_token}:{login:_acc.login,pin:_acc.pin}}
 function _backupAccNative(obj){
  if(!_IS_LOCAL_PROXY)return;
- fetch('/_nox_acc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj||null)}).catch(()=>{});
+ fetch('/_nox_acc',{method:'POST',headers:_localHeaders({'Content-Type':'application/json'}),body:JSON.stringify(obj||null)}).catch(()=>{});
 }
 function _persistAccToken(login,tok){
  if(!login||!tok)return;
@@ -7975,10 +8124,11 @@ function _persistAccToken(login,tok){
  try{localStorage.setItem(ACC_STORE,JSON.stringify(_acc))}catch(e){}
  _backupAccNative(_acc);
 }
-if(!_acc&&_IS_LOCAL_PROXY){
- fetch('/_nox_acc').then(r=>r.ok?r.json():null).then(d=>{
-  if(d&&d.login&&(d.acc_token||d.pin)&&!_acc){
-   _acc=d;
+function _restoreAccNativeOnce(){
+ if(_acc||!_IS_LOCAL_PROXY||!window._NOX_LOCAL_TOKEN)return;
+ fetch('/_nox_acc',{headers:_localHeaders()}).then(r=>r.ok?r.json():null).then(d=>{
+  if(d&&d.login&&d.acc_token&&!_acc){
+   _acc={login:d.login,acc_token:d.acc_token};
    try{localStorage.setItem(ACC_STORE,JSON.stringify(_acc))}catch(e){}
    renderAccountBox();renderHomeHead();
    accountAutoSync().catch(()=>{});
@@ -8020,7 +8170,7 @@ async function accountLogin(){
    }
   }catch(e){}
   if(res.acc_token)_persistAccToken(login,res.acc_token);
-  else{_acc={login,pin};try{localStorage.setItem(ACC_STORE,JSON.stringify(_acc))}catch(e){}}
+  else{throw new Error('Сервер не вернул токен сессии')}
   _mergeCloudData(res.data);
   await _postAccount({..._accAuthPayload(),action:'push',data:_buildCloudPayload()}).catch(()=>{});
   save();renderAccountBox();renderHomeHead();
@@ -8414,6 +8564,7 @@ function setTheme(name){
  else if(name==='eco')document.body.classList.add('theme-eco');
  try{localStorage.setItem('nox-theme',name)}catch(e){}
  document.querySelectorAll('[data-theme]').forEach(x=>x.classList.toggle('on',x.dataset.theme===name));
+ if(typeof window._syncFestiveLoop==='function')window._syncFestiveLoop();
 }
 let _autoOffOn=localStorage.getItem('nox-auto-off')==='1';
 let _festiveOn=localStorage.getItem('nox-festive')!=='0';
@@ -8423,6 +8574,7 @@ function toggleFestiveMode(){
  document.body.classList.toggle('festive-off',!_festiveOn);
  try{localStorage.setItem('nox-festive',_festiveOn?'1':'0')}catch(e){}
  _updSmartBtns();
+ if(typeof window._syncFestiveLoop==='function')window._syncFestiveLoop();
  toast(_festiveOn?'Новогодний режим включён':'Новогодний режим выключен');
 }
 function _updSmartBtns(){
@@ -8651,17 +8803,17 @@ function _startJamPoll(){
  },2000);
 }
 function createJamRoom(){
- _jamCode=String(Math.floor(1000+Math.random()*9000));_connectTarget=_jamCode;_jamSeq=0;
+ _jamCode=String(Math.floor(1000+Math.random()*9000));_jamSeq=0;
  _startJamPoll();openJamSheet();toast('Комната Nox Jam создана: '+_jamCode);
 }
 function joinJamRoom(){
  const code=($('jamCodeInp')&&$('jamCodeInp').value||'').replace(/\D/g,'').slice(0,4);
  if(code.length!==4){toast('Введите 4 цифры кода');return}
- _jamCode=code;_connectTarget=code;_jamSeq=0;
+ _jamCode=code;_jamSeq=0;
  _startJamPoll();openJamSheet();toast('Подключено к комнате '+code);
 }
 function leaveJamRoom(){
- clearInterval(_jamPoll);_jamPoll=null;_jamCode='';_connectTarget='';
+ clearInterval(_jamPoll);_jamPoll=null;_jamCode='';
  shut('listSheet');toast('Вы вышли из Nox Jam');
 }
 function exportBackupJson(){
@@ -8676,9 +8828,10 @@ const _bfi=$('backupFileInp');
 if(_bfi)_bfi.addEventListener('change',async e=>{
  const f=e.target.files&&e.target.files[0];if(!f)return;
  try{
+  if(f.size>5*1024*1024)throw new Error('Файл слишком большой');
   const txt=await f.text();
-  const d=safeJsonParse(txt,null,v=>v&&typeof v==='object');
-  if(!d)throw new Error('bad json');
+  const d=safeJsonParse(txt,null,v=>v&&typeof v==='object'&&!Array.isArray(v));
+  if(!d||(!Array.isArray(d.likedTracks)&&!Array.isArray(d.plsData)&&!Array.isArray(d.histTracks)))throw new Error('bad json');
   _mergeCloudData(d);save();
   toast('Резервная копия восстановлена!');
  }catch(err){toast('Не удалось прочитать файл копии')}
@@ -8772,7 +8925,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.17.0',APP_BUILD=801,NATIVE_BUILD=550;
+const APP_VERSION='7.18.0',APP_BUILD=802,NATIVE_BUILD=380;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -8788,7 +8941,7 @@ function sendAppPing(){
  if(!isAllowedNoxUrl(NOX_API)||Date.now()<_noxDeadUntil)return;
  const isIos=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const isAnd=/Android/i.test(navigator.userAgent);
- const platform=IS_NATIVE?(isIos?'ios':(isAnd?'android':'web')):'web';
+ const platform=(IS_NATIVE||IS_FLUTTER())?(isIos?'ios':(isAnd?'android':'web')):'web';
  fetch(NOX_API+'/api/ping',{
   method:'POST',
   headers:{...noxHeaders(),'Content-Type':'application/json'},
@@ -8811,8 +8964,11 @@ async function checkAppUpdate(manual=false){
  const lbl=$('otaStatusLbl');
  if(manual&&lbl)lbl.textContent='Проверяем обновления...';
  try{
-  const r=await fetchWithTimeout(OTA_VERSION_URL+'?t='+Date.now(),5000);
-  if(!r.ok)throw new Error('HTTP '+r.status);
+  let r=await fetchWithTimeout(OTA_VERSION_URL+'?t='+Date.now(),4500).catch(()=>null);
+  if((!r||!r.ok)&&isAllowedNoxUrl(NOX_API)){
+   r=await fetchWithTimeout(NOX_API+'/api/ota_version?t='+Date.now(),5000,{headers:noxHeaders()}).catch(()=>null);
+  }
+  if(!r||!r.ok)throw new Error('HTTP '+(r?r.status:'offline'));
   const d=await r.json();
   if(!d||typeof d.build!=='number'||!d.bundleUrl)throw new Error('bad format');
   if(d.build<=APP_BUILD){
@@ -8821,7 +8977,8 @@ async function checkAppUpdate(manual=false){
    return;
   }
   _otaInfo=d;
-  const needNative=(Number(d.minNative||0)>NATIVE_BUILD);
+  const curNatBuild=window._NOX_NATIVE_BUILD||NATIVE_BUILD;
+  const needNative=(Number(d.minNative||0)>curNatBuild);
   const canOta=!needNative&&(USE_NAT_AV()||!!(window.NoxAndroidOTA&&window.NoxAndroidOTA.otaApply));
   $('otaTitle').textContent=`Доступно обновление v${d.version||d.build}`;
   $('otaNotes').textContent=needNative?'Требуется новая сборка .ipa / .apk через бота':(d.notes||'Исправления и улучшения');
@@ -8836,7 +8993,8 @@ async function checkAppUpdate(manual=false){
 }
 async function applyOtaUpdate(){
  if(_otaBusy||!_otaInfo)return;
- if(Number(_otaInfo.minNative||0)>NATIVE_BUILD){
+ const curNatBuild=window._NOX_NATIVE_BUILD||NATIVE_BUILD;
+ if(Number(_otaInfo.minNative||0)>curNatBuild){
   toast('Для этой версии скачайте новый файл через Telegram-бота (/download)');
   return;
  }
@@ -8851,21 +9009,20 @@ async function applyOtaUpdate(){
  try{
   const url=String(_otaInfo.bundleUrl||'');
   if(!url.startsWith('https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/'))throw new Error('Недопустимый источник обновления');
+  if(!_otaInfo.sha256||String(_otaInfo.sha256).length!==64)throw new Error('Отсутствует контрольная сумма SHA-256');
   const r=await fetchWithTimeout(url+'?t='+Date.now(),18000);
   if(!r.ok)throw new Error('Ошибка загрузки ('+r.status+')');
   const html=await r.text();
   if(!html||html.length<10000||!html.includes('<html'))throw new Error('Повреждённый файл обновления');
-  if(_otaInfo.sha256){
-   const got=await _sha256Hex(html);
-   if(!got||got.toLowerCase()!==String(_otaInfo.sha256).toLowerCase())throw new Error('Не удалось проверить контрольную сумму SHA-256');
-  }
+  const got=await _sha256Hex(html);
+  if(!got||got.toLowerCase()!==String(_otaInfo.sha256).toLowerCase())throw new Error('Не удалось проверить контрольную сумму SHA-256');
   if(btn)btn.textContent='Применяю...';
   toast('Обновление загружено! Перезапускаю Nox...');
   if(_IS_LOCAL_PROXY){
    try{
     const ur=await fetchWithTimeout('/_nox_ota',8000,undefined,{
      method:'POST',
-     headers:{'Content-Type':'text/html; charset=utf-8'},
+     headers:_localHeaders({'Content-Type':'text/html; charset=utf-8'}),
      body:html
     });
     if(ur&&ur.ok){
@@ -8890,7 +9047,6 @@ async function applyOtaUpdate(){
   if(btn)btn.textContent='Обновить';
  }finally{_otaBusy=false}
 }
-_confirmOtaBoot();
 const _vl=$('appVerLbl');if(_vl)_vl.textContent='Nox v'+APP_VERSION;
 const _onbInp=$('onbAddInp');
 if(_onbInp){
@@ -9242,9 +9398,12 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   ctx.restore();
  }
 
+ function _shouldSnowRun(){
+  return !document.hidden&&!document.body.classList.contains('theme-eco')&&!document.body.classList.contains('bg-hidden')&&!document.body.classList.contains('festive-off');
+ }
  function tick(now){
+  if(!_shouldSnowRun()){raf=0;lastT=0;return}
   raf=requestAnimationFrame(tick);
-  if(document.hidden||document.body.classList.contains('theme-eco')||document.body.classList.contains('bg-hidden')||document.body.classList.contains('festive-off'))return;
   const dt=Math.min(0.05,(now-(lastT||now))/1000);lastT=now;
 
   // Smooth gyroscope tilt + damped spring pendulum update for the 3D baubles
@@ -9325,8 +9484,17 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   }
  }
 
+ function _syncFestiveLoop(){
+  const on=_shouldSnowRun();
+  postNative({type:'festiveState',enabled:!document.body.classList.contains('festive-off')&&!document.body.classList.contains('theme-eco')});
+  if(on&&!raf){lastT=0;raf=requestAnimationFrame(tick)}
+  else if(!on&&raf){cancelAnimationFrame(raf);raf=0;lastT=0}
+ }
+ window._syncFestiveLoop=_syncFestiveLoop;
+ document.addEventListener('visibilitychange',_syncFestiveLoop);
+
  resize();
- raf=requestAnimationFrame(tick);
+ _syncFestiveLoop();
 })();
 (()=>{
  const sp=$('noxSplash');
@@ -9338,6 +9506,7 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
 })();
 setTimeout(()=>checkAppUpdate(false),2800);
 restore();upd();tab('flow');renderHomeFeed();renderStatsCard();loadHomeChart();loadReleaseRadar();
+_confirmOtaBoot();
 if(USE_NAT_AV())setTimeout(()=>postNative({type:'avSync'}),350);
 setTimeout(()=>loadArtistAvatars([...S.favArtists,...STARTER_ARTISTS.slice(0,12)]),1200);
 if(!localStorage.getItem(ONBOARD_STORE)&&!S.favArtists.size&&!S.liked.size)setTimeout(openOnboarding,1400);

@@ -29,11 +29,16 @@ class VpnProbeService {
 
   final http.Client _client = http.Client();
   bool _disposed = false;
+  Future<NoxNetEnv>? _inFlight;
 
-  Future<NoxNetEnv> probe() async {
+  Future<NoxNetEnv> probe() {
     if (_disposed) {
-      return const NoxNetEnv(localServer: false, vpnOn: false, bestTunnelBase: tunaBase);
+      return Future.value(const NoxNetEnv(localServer: false, vpnOn: false, bestTunnelBase: tunaBase));
     }
+    return _inFlight ??= _runProbe().whenComplete(() => _inFlight = null);
+  }
+
+  Future<NoxNetEnv> _runProbe() async {
     final localFut = _probeLocalTermux();
     final vpnFut = _probeVpnDirect();
     final tunaMsFut = _probeTunnelMs(tunaBase);
@@ -87,27 +92,26 @@ class VpnProbeService {
   }
 
   Future<bool> _probeVpnDirect() async {
-    try {
-      final r = await _client
-          .get(
-            Uri.parse('https://www.youtube.com/generate_204'),
-            headers: const {'User-Agent': 'Mozilla/5.0'},
-          )
-          .timeout(const Duration(milliseconds: 1200));
-      if (r.statusCode == 204 || r.statusCode == 200) return true;
-    } catch (_) {}
+    final ytFut = _client
+        .get(
+          Uri.parse('https://www.youtube.com/generate_204'),
+          headers: const {'User-Agent': 'Mozilla/5.0'},
+        )
+        .timeout(const Duration(milliseconds: 1200))
+        .then((r) => r.statusCode == 204 || r.statusCode == 200)
+        .catchError((_) => false);
 
-    try {
-      final r = await _client
-          .head(
-            Uri.parse('https://soundcloud.com/'),
-            headers: const {'User-Agent': 'Mozilla/5.0'},
-          )
-          .timeout(const Duration(milliseconds: 1100));
-      return r.statusCode >= 200 && r.statusCode < 400;
-    } catch (_) {
-      return false;
-    }
+    final scFut = _client
+        .head(
+          Uri.parse('https://soundcloud.com/'),
+          headers: const {'User-Agent': 'Mozilla/5.0'},
+        )
+        .timeout(const Duration(milliseconds: 1200))
+        .then((r) => r.statusCode >= 200 && r.statusCode < 400)
+        .catchError((_) => false);
+
+    final results = await Future.wait<bool>([ytFut, scFut]);
+    return results[0] || results[1];
   }
 
   void dispose() {

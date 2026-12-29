@@ -27,6 +27,8 @@ class NoxWebViewScreen extends StatefulWidget {
 }
 
 class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBindingObserver {
+  static const int nativeBuild = 380;
+
   late final WebViewController _ctrl;
   bool _pageReady = false;
   bool _loadFailed = false;
@@ -34,7 +36,9 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
   Timer? _otaBootWatchdog;
   StreamSubscription<AccelerometerEvent>? _accelSub;
   int _lastGyroMs = 0;
+  int _lastShakeMs = 0;
   bool _appActive = true;
+  bool _festiveEnabled = true;
 
   @override
   void initState() {
@@ -49,6 +53,9 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFF000000))
       ..addJavaScriptChannel('NoxBridge', onMessageReceived: _onJsMessage)
+      ..setOnJavaScriptAlertDialog(_onJsAlert)
+      ..setOnJavaScriptConfirmDialog(_onJsConfirm)
+      ..setOnJavaScriptTextInputDialog(_onJsPrompt)
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageStarted: (_) {
@@ -82,12 +89,97 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
     _startTiltStream();
   }
 
+  Future<void> _onJsAlert(JavaScriptAlertDialogRequest req) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF18181B),
+        content: Text(req.message, style: const TextStyle(color: Colors.white)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<bool> _onJsConfirm(JavaScriptConfirmDialogRequest req) async {
+    if (!mounted) return false;
+    final res = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF18181B),
+        content: Text(req.message, style: const TextStyle(color: Colors.white)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Отмена', style: TextStyle(color: Colors.white70)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('OK', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    return res ?? false;
+  }
+
+  Future<String> _onJsPrompt(JavaScriptTextInputDialogRequest req) async {
+    if (!mounted) return '';
+    final tc = TextEditingController(text: req.defaultText ?? '');
+    final res = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF18181B),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(req.message, style: const TextStyle(color: Colors.white)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: tc,
+              autofocus: true,
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(
+                enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.white38)),
+                focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.white)),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(''),
+            child: const Text('Отмена', style: TextStyle(color: Colors.white70)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(tc.text),
+            child: const Text('OK', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    tc.dispose();
+    return res ?? '';
+  }
+
   void _startTiltStream() {
     try {
       _accelSub = accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen(
         (ev) {
           if (!_pageReady || !_appActive) return;
           final now = DateTime.now().millisecondsSinceEpoch;
+          final mag = math.sqrt(ev.x * ev.x + ev.y * ev.y + ev.z * ev.z);
+          if (mag > 26.0 && now - _lastShakeMs > 1600) {
+            _lastShakeMs = now;
+            _runJs('if(window._onNativeShake)window._onNativeShake();');
+          }
+          if (!_festiveEnabled) return;
           if (now - _lastGyroMs < 32) return;
           _lastGyroMs = now;
           final denom = math.sqrt(ev.y * ev.y + ev.z * ev.z);
@@ -149,9 +241,20 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appActive = (state == AppLifecycleState.resumed);
+    widget.audio.isInBackground = !_appActive;
     if (_appActive) {
-      unawaited(_refreshNetEnv());
-      widget.audio.sendSync();
+      if (_accelSub?.isPaused == true) {
+        _accelSub?.resume();
+      }
+      unawaited(() async {
+        await widget.server.ensureRunning();
+        await _refreshNetEnv();
+        widget.audio.sendSync();
+      }());
+    } else {
+      if (_accelSub?.isPaused == false) {
+        _accelSub?.pause();
+      }
     }
   }
 
@@ -170,6 +273,8 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
     final map = {
       ...env.toJson(),
       'proxyOrigin': widget.server.originUrl,
+      'localToken': widget.server.localToken,
+      'nativeBuild': nativeBuild,
     };
     final jsonEnv = jsonEncode(map);
     _runJs('if(window._setNoxNetEnv)window._setNoxNetEnv($jsonEnv);');
@@ -177,6 +282,7 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
 
   void _sendAudioEvent(Map<String, dynamic> ev) {
     if (!_pageReady) return;
+    if (!_appActive && ev['event'] == 'time') return;
     final payload = jsonEncode(ev);
     _runJs('if(window._onNativeAudio)window._onNativeAudio($payload);');
   }
@@ -214,6 +320,8 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
             maxDuration: (map['maxDuration'] is num) ? (map['maxDuration'] as num).toDouble() : 0.0,
             rate: (map['rate'] is num) ? (map['rate'] as num).toDouble() : 1.0,
             autoplay: map['autoplay'] != false,
+            reqId: (map['reqId'] is num) ? (map['reqId'] as num).toInt() : 0,
+            trackKey: (map['trackKey'] ?? '').toString(),
           ));
           break;
         case 'avCrossfade':
@@ -228,6 +336,8 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
             maxDuration: (map['maxDuration'] is num) ? (map['maxDuration'] as num).toDouble() : 0.0,
             rate: (map['rate'] is num) ? (map['rate'] as num).toDouble() : 1.0,
             fadeSec: (map['fadeSec'] is num) ? (map['fadeSec'] as num).toDouble() : 2.0,
+            reqId: (map['reqId'] is num) ? (map['reqId'] as num).toInt() : 0,
+            trackKey: (map['trackKey'] ?? '').toString(),
           ));
           break;
         case 'avPreload':
@@ -239,8 +349,21 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
               artist: (map['artist'] ?? '').toString(),
               artwork: (map['artwork'] ?? '').toString(),
               duration: (map['duration'] is num) ? (map['duration'] as num).toDouble() : 0.0,
+              trackKey: (map['trackKey'] ?? '').toString(),
             );
           }
+          break;
+        case 'avSetMode':
+          widget.audio.setMode(
+            mode: map['mode']?.toString(),
+            sleepEndOfTrack: map['sleepEndOfTrack'] is bool ? map['sleepEndOfTrack'] as bool : null,
+          );
+          break;
+        case 'avAckSkip':
+          widget.audio.ackSkip();
+          break;
+        case 'festiveState':
+          _festiveEnabled = map['enabled'] != false;
           break;
         case 'avUpdateArtwork':
           final art = (map['artwork'] ?? '').toString();
