@@ -1205,7 +1205,18 @@ function pLoad(src,tr,autoplay){
    if(autoplay)audio.play().catch(e=>{if(e.name==='NotAllowedError'){S.play=false;upd();toast('Нажмите ▶ ещё раз')}});
   });
   hls.on(window.Hls.Events.ERROR,(_,d)=>{
-   if(d&&d.fatal){try{hls.destroy()}catch(e){}window._noxHls=null;audio.dispatchEvent(new Event('error'))}
+   if(d&&d.fatal){
+    const seq=_playSeq;
+    try{hls.destroy()}catch(e){}
+    window._noxHls=null;
+    if(S.cur>=0&&typeof recoverBrokenTrack==='function'){
+     recoverBrokenTrack(S.cur,seq).then(ok=>{
+      if(!ok&&seq===_playSeq){S.play=false;upd();toast('Не удалось открыть аудиопоток')}
+     });
+    }else{
+     audio.dispatchEvent(new Event('error'));
+    }
+   }
   });
   upd();
  }else{
@@ -1596,7 +1607,10 @@ const queue=()=>S.queue.length?S.queue:T.map((_,i)=>i);
 const _VOLATILE_CDN_RE=/(?:googlevideo\.com|cf-media\.sndcdn\.com|deliciouspeaches\.com|deliciousoranges\.com)/i;
 function _canonicalTrackUrl(t){
  if(!t)return '';
- const u=String(t.url||'');
+ let u=String(t.url||'');
+ if(u&&u.includes('tok=')){
+  try{const pu=new URL(u,location.origin);pu.searchParams.delete('tok');u=u.startsWith('http')?pu.toString():(pu.pathname+pu.search)}catch(e){}
+ }
  if(t.vid&&(t.src==='YTMusic'||!u||_VOLATILE_CDN_RE.test(u)))return '/api/stream?src=yt&id='+encodeURIComponent(t.vid);
  if(t.mp3_url&&(!u||_VOLATILE_CDN_RE.test(u)))return 'mp3-direct:'+t.mp3_url;
  if(t.sc_url&&(!u||_VOLATILE_CDN_RE.test(u)))return 'sc-direct:'+t.sc_url;
@@ -7224,18 +7238,18 @@ async function sendTrackToTgDm(idx){
     toast('✅ Трек отправлен в личку от бота!');
     return;
    }
-   if(d.link){
+   if(d.link&&/^https:\/\/t\.me\//i.test(String(d.link))){
     toast(needStart?'Откройте чат с ботом и нажмите Start!':'✅ Трек готов — открываю чат с ботом!');
     if(TG_WA&&typeof TG_WA.openTelegramLink==='function')TG_WA.openTelegramLink(d.link);
-    else window.open(d.link,'_blank');
+    else window.open(d.link,'_blank','noopener,noreferrer');
     return;
    }
   }
-  if(res.ok&&d.ok&&d.via_bot&&d.link){
+  if(res.ok&&d.ok&&d.via_bot&&d.link&&/^https:\/\/t\.me\//i.test(String(d.link))){
    try{if(TG_WA&&TG_WA.HapticFeedback)TG_WA.HapticFeedback.notificationOccurred('success')}catch(e){}
    toast('✅ Трек готов — открываю чат с ботом!');
    if(TG_WA&&typeof TG_WA.openTelegramLink==='function')TG_WA.openTelegramLink(d.link);
-   else window.open(d.link,'_blank');
+   else window.open(d.link,'_blank','noopener,noreferrer');
   }else if(res.ok&&d.ok){
    try{if(TG_WA&&TG_WA.HapticFeedback)TG_WA.HapticFeedback.notificationOccurred('success')}catch(e){}
    toast('✅ Трек отправлен в личку от бота!');
