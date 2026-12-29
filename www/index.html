@@ -8965,7 +8965,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.21.0',APP_BUILD=805,NATIVE_BUILD=390;
+const APP_VERSION='7.22.0',APP_BUILD=806,NATIVE_BUILD=390;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -9196,9 +9196,10 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
  const BINS=56;
  const ledgeMap=new Map();
  let ledgesByTab={flow:[],search:[],lib:[]};
- let activeLedges=[],ledgeTick=0,ledgeDirty=true;
- const markLedgesDirty=()=>{ledgeDirty=true};
- document.querySelectorAll('.scr').forEach(sc=>sc.addEventListener('scroll',markLedgesDirty,{passive:true}));
+ let activeLedges=[],ledgeTick=0,ledgeDirty=true,syncUntil=0;
+ const markLedgesDirty=(ms=480)=>{ledgeDirty=true;syncUntil=Math.max(syncUntil,performance.now()+ms)};
+ document.querySelectorAll('.scr').forEach(sc=>sc.addEventListener('scroll',()=>markLedgesDirty(360),{passive:true}));
+ document.addEventListener('click',()=>markLedgesDirty(520),{passive:true});
 
  // Pre-render a soft powdery snowflake sprite once for silky 60-120fps realistic flakes
  const flakeSprite=document.createElement('canvas');
@@ -9305,7 +9306,8 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
     }
    }
    lg.left=newLeft;lg.right=newRight;lg.width=Math.max(1,newRight-newLeft);lg.top=newTop;
-   lg.visible=(r.width>=80&&newRight>10&&newLeft<W-10&&newTop>46&&newTop<H-8);
+   const minTop=(lg.key==='fcov')?78:54;
+   lg.visible=(r.width>=80&&newRight>10&&newLeft<W-10&&newTop>=minTop&&newTop<H-8);
   }
  }
 
@@ -9381,6 +9383,7 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
 
  window.addEventListener('pointerdown',e=>{
   ptr.x=e.clientX;ptr.y=e.clientY;ptr.lastX=e.clientX;ptr.lastY=e.clientY;ptr.active=1;
+  markLedgesDirty(480);
   scatterAt(e.clientX,e.clientY,0,-24,96,135);
  },{passive:true});
  window.addEventListener('pointermove',e=>{
@@ -9388,11 +9391,12 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
   ptr.vx=Math.max(-260,Math.min(260,dx*8.5));
   ptr.vy=Math.max(-260,Math.min(260,dy*8.5));
   ptr.x=e.clientX;ptr.y=e.clientY;ptr.lastX=e.clientX;ptr.lastY=e.clientY;ptr.active=1;
+  markLedgesDirty(420);
   if(Math.hypot(dx,dy)>2)scatterAt(e.clientX,e.clientY,ptr.vx,ptr.vy,78,56);
  },{passive:true});
- window.addEventListener('pointerup',()=>{ptr.active=0;ledgeDirty=true},{passive:true});
- window.addEventListener('pointercancel',()=>{ptr.active=0;ledgeDirty=true},{passive:true});
- window.addEventListener('resize',()=>{resize();ledgeDirty=true},{passive:true});
+ window.addEventListener('pointerup',()=>{ptr.active=0;markLedgesDirty(520)},{passive:true});
+ window.addEventListener('pointercancel',()=>{ptr.active=0;markLedgesDirty(520)},{passive:true});
+ window.addEventListener('resize',()=>{resize();markLedgesDirty(300)},{passive:true});
 
  function drawPowderyDrift(lg,dt,now){
   const {pile,tgt,rough,maxH,seed}=lg.st;
@@ -9496,7 +9500,7 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
    activeLedges=(ledgesByTab[curTabKey]&&ledgesByTab[curTabKey].length)?ledgesByTab[curTabKey]:scanLedges();
    ledgeDirty=false;
   }
-  if(ledgeDirty||ptr.active){
+  if(ledgeDirty||ptr.active||now<syncUntil){
    syncLedgeRects();
    ledgeDirty=false;
   }
