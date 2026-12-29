@@ -803,11 +803,240 @@ html.is-android body.sheet-open #app{transform:none!important;opacity:1!importan
 html.is-android .cov-side,html.is-android .fcov-side,html.is-android #fcovTrack{will-change:auto!important}
 html.is-android .ib svg,html.is-android .nav-b svg,html.is-android #fplay svg{filter:none!important}
 html.is-android .row{contain:layout style paint}
+/* === Nox v7.13.0: Authentic Apple Liquid Glass, Even Ambient Lighting & Interactive Snow === */
+:root{
+ --lg-bg:linear-gradient(158deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.045) 46%,rgba(255,255,255,.02) 100%);
+ --lg-tint:rgba(15,15,21,.56);
+ --lg-rim:linear-gradient(135deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.08) 36%,rgba(255,255,255,.02) 64%,rgba(255,255,255,.22) 100%);
+ --lg-shadow:inset 0 1px .5px rgba(255,255,255,.22),inset 0 -1px 1px rgba(0,0,0,.32),0 14px 36px rgba(0,0,0,.52),0 2px 8px rgba(0,0,0,.30);
+ --lg-blur:blur(26px) saturate(185%) brightness(1.06);
+ --card-bg:rgba(255,255,255,.038);
+ --card-ln:rgba(255,255,255,.075);
+}
+
+/* 1. Even, Centered Ambient Lighting (zero clipped boxes, zero lopsided blobs) */
+#bg{background:#040407!important;opacity:.92!important;filter:none!important;transition:opacity .65s ease!important}
+body:not(.playing):not(.loading-track) #bg{filter:none!important;opacity:.46!important}
+body.playing #bg{filter:none!important;opacity:.95!important}
+#bg::before{
+ left:50%!important;top:-14%!important;margin-left:0!important;
+ width:min(130vw,720px)!important;height:min(130vw,720px)!important;
+ max-width:none!important;max-height:none!important;
+ transform:translate3d(-50%,0,0);
+ background:radial-gradient(circle at 50% 50%,rgba(var(--cov-rgb,98,136,214),.28) 0%,rgba(var(--cov-rgb,98,136,214),.11) 36%,rgba(var(--cov-rgb,98,136,214),.03) 58%,rgba(4,4,7,0) 76%)!important;
+ animation:bgBreathA 24s ease-in-out infinite alternate!important;
+}
+#bg::after{
+ left:50%!important;right:auto!important;top:auto!important;bottom:-22%!important;margin-left:0!important;
+ width:min(120vw,660px)!important;height:min(120vw,660px)!important;
+ max-width:none!important;max-height:none!important;
+ transform:translate3d(-50%,0,0);
+ background:radial-gradient(circle at 50% 50%,rgba(var(--cov-rgb,98,136,214),.14) 0%,rgba(var(--cov-rgb,98,136,214),.04) 44%,rgba(4,4,7,0) 72%)!important;
+ animation:bgBreathB 30s ease-in-out infinite alternate!important;
+}
+@keyframes bgBreathA{0%{transform:translate3d(-50%,0,0) scale(1)}100%{transform:translate3d(-50%,3%,0) scale(1.07)}}
+@keyframes bgBreathB{0%{transform:translate3d(-50%,0,0) scale(1)}100%{transform:translate3d(-50%,-3%,0) scale(1.06)}}
+
+/* Fix clipped glow & clipped cover shadow on Home/Flow */
+.flow-hero{position:relative!important;overflow:visible!important}
+.flow-hero::before{
+ content:"";position:absolute;left:50%;top:34%;width:min(96vw,440px);height:min(96vw,440px);
+ transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;
+ background:radial-gradient(circle,rgba(var(--cov-rgb,98,136,214),.26) 0%,rgba(var(--cov-rgb,98,136,214),.10) 40%,rgba(0,0,0,0) 72%);
+ transition:opacity .6s ease;
+}
+body.theme-oled .flow-hero::before{opacity:0!important}
+.fl-main{overflow:hidden;padding:42px 0 56px!important;margin:-42px -20px -34px!important}
+.fl-main::before{display:none!important}
+#fcov{border:1px solid rgba(255,255,255,.12)!important;box-shadow:0 20px 44px -14px rgba(var(--cov-rgb,98,136,214),.32),0 14px 28px rgba(0,0,0,.64)!important}
+body.playing #fcov{box-shadow:0 22px 48px -12px rgba(var(--cov-rgb,98,136,214),.40),0 16px 32px rgba(0,0,0,.70)!important}
+.fl-status{display:none!important}
+.fl-track-btn{margin-top:0!important}
+
+/* Fix Full-Screen Player opaque base so nothing behind ever bleeds through */
+#pl .pn{
+ background:
+  radial-gradient(ellipse 110% 56% at 50% 24%,rgba(var(--cov-rgb,98,136,214),.28) 0%,rgba(var(--cov-rgb,98,136,214),.09) 42%,rgba(5,5,8,0) 72%),
+  #050508!important;
+}
+#pcov,.cov-side{border:1px solid rgba(255,255,255,.12)!important;box-shadow:0 28px 64px -12px rgba(var(--cov-rgb,98,136,214),.32),0 18px 38px rgba(0,0,0,.76)!important}
+body.playing #pcov{box-shadow:0 32px 72px -10px rgba(var(--cov-rgb,98,136,214),.42),0 20px 44px rgba(0,0,0,.82)!important}
+
+/* Remove harsh neon halos on progress bars & icons */
+#fseek #fbar,#pbi,.bar i{box-shadow:none!important}
+#pbThumb{box-shadow:0 2px 6px rgba(0,0,0,.45)!important}
+.ib.on{filter:none!important}
+.fl-ctl .hl.on,#plike.on{filter:none!important;color:#ff5c87!important}
+.fl-ctl .big,#pl .ctl .big{box-shadow:0 10px 26px rgba(0,0,0,.48),0 2px 8px rgba(var(--cov-rgb,98,136,214),.20)!important}
+
+/* 2. Authentic Apple Liquid Glass Chrome (floating nav, mini-player, pills, toasts, island) */
+#nav,#mini,#lyrCtl,#noxIsland,#toast,#otaBanner,#netBar,#pl .hd .ib,.seek-tip,.sr-suggest{
+ position:fixed;
+}
+#pl .hd .ib,.seek-tip,.sr-suggest{position:relative}
+.seek-tip{position:absolute}
+
+/* Shared Liquid Glass directional specular rim via mask-composite */
+#nav::before,#mini::before,#lyrCtl::before,#noxIsland::before,#toast::before,#otaBanner::before,#netBar::before,#pl .hd .ib::before{
+ content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
+ background:var(--lg-rim);
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ -webkit-mask-composite:xor;
+ mask-composite:exclude;
+ pointer-events:none;z-index:3;
+}
+
+/* Mobile Floating Liquid Glass Navigation Pill */
+#nav{
+ left:50%;transform:translateX(-50%);
+ bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;
+ width:calc(100% - 28px)!important;max-width:452px!important;
+ height:58px!important;padding:5px!important;border-radius:99px!important;
+ background:var(--lg-bg),var(--lg-tint)!important;
+ -webkit-backdrop-filter:var(--lg-blur)!important;
+ backdrop-filter:var(--lg-blur)!important;
+ border:0!important;box-shadow:var(--lg-shadow)!important;
+ overflow:hidden;
+}
+#navPill{
+ display:block!important;position:absolute;left:5px;top:5px;bottom:5px;
+ width:calc((100% - 10px)/3);border-radius:99px;
+ background:linear-gradient(160deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.10) 100%)!important;
+ box-shadow:inset 0 1px .5px rgba(255,255,255,.32),0 4px 14px rgba(0,0,0,.28)!important;
+ transform:translate3d(calc(var(--tab-i,0) * 100%),0,0);
+ transition:transform .38s var(--ease-ios);pointer-events:none;z-index:0;
+}
+#nav button{position:relative;z-index:1;color:rgba(255,255,255,.52)!important;font-size:10.5px!important;font-weight:500!important;border-radius:99px!important}
+#nav button.on{background:transparent!important;color:#ffffff!important;font-weight:600!important}
+
+/* Mobile Floating Liquid Glass Mini-Player */
+#mini{
+ bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;
+ width:calc(100% - 28px)!important;max-width:452px!important;
+ height:58px!important;border-radius:22px!important;padding:7px 10px 7px 8px!important;
+ background:var(--lg-bg),var(--lg-tint)!important;
+ -webkit-backdrop-filter:var(--lg-blur)!important;
+ backdrop-filter:var(--lg-blur)!important;
+ border:0!important;box-shadow:var(--lg-shadow)!important;
+}
+#mini .cov{width:42px!important;height:42px!important;border-radius:12px!important}
+#mini .pb{left:16px!important;right:16px!important;width:calc(100% - 32px)!important;bottom:2px!important;height:2px!important;opacity:.75!important}
+
+/* Circular Liquid Glass Header Buttons in Player */
+#pl .hd .ib{
+ width:40px!important;height:40px!important;border-radius:50%!important;
+ background:var(--lg-bg),rgba(255,255,255,.04)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(160%)!important;
+ backdrop-filter:blur(18px) saturate(160%)!important;
+ border:0!important;box-shadow:inset 0 1px .5px rgba(255,255,255,.20),0 6px 18px rgba(0,0,0,.32)!important;
+ color:rgba(255,255,255,.88)!important;
+}
+
+/* Liquid Glass Floating Controls: Lyrics pill, Toast, OTA banner, Net bar, Island */
+#lyrCtl,#noxIsland,#toast,#otaBanner,#netBar{
+ background:var(--lg-bg),rgba(14,14,20,.68)!important;
+ -webkit-backdrop-filter:var(--lg-blur)!important;
+ backdrop-filter:var(--lg-blur)!important;
+ border:0!important;box-shadow:var(--lg-shadow)!important;
+}
+
+/* Subtle Tinted Glass Active Chips (no lopsided purple blob glow) */
+.chip{
+ background:rgba(255,255,255,.05)!important;
+ border:1px solid rgba(255,255,255,.085)!important;
+ color:rgba(255,255,255,.68)!important;
+ box-shadow:none!important;
+}
+.chip.on{
+ background:linear-gradient(155deg,rgba(var(--cov-rgb,98,136,214),.34),rgba(var(--cov-rgb,98,136,214),.18))!important;
+ border-color:rgba(var(--cov-rgb,98,136,214),.50)!important;
+ color:#ffffff!important;
+ box-shadow:inset 0 1px .5px rgba(255,255,255,.24)!important;
+}
+#onboard .ni .chip.on{
+ background:#ffffff!important;color:#000000!important;border-color:#ffffff!important;box-shadow:none!important;
+}
+
+/* 3. Clean, Unified Content Surfaces (no fake top-line glass on content cards) */
+.hub-card,.stat-card,.act-group,.act-tile,.smart-pill,.top-hit-card,.rec-card{
+ border-radius:18px!important;
+ border:1px solid var(--card-ln)!important;
+ box-shadow:none!important;
+}
+.hub-card{background:linear-gradient(148deg,color-mix(in srgb,var(--ha,rgba(255,255,255,.08)) 65%,rgba(16,16,22,.9)),rgba(13,13,18,.88) 74%)!important}
+.stat-card,.act-group,.act-tile,.smart-pill{background:var(--card-bg)!important}
+.sf,.lib-search,.list-filter{border-radius:15px!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.09)!important;box-shadow:none!important}
+.sf:focus-within,.lib-search:focus,.list-filter:focus{border-color:rgba(255,255,255,.26)!important;background:rgba(255,255,255,.07)!important;box-shadow:none!important}
+#s-flow{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+#s-lib{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))!important}
+
+/* 4. Desktop (>=820px) Alignment & Liquid Glass Polish */
+@media (min-width:820px){
+ #nav{
+  left:16px!important;right:auto!important;top:16px!important;bottom:98px!important;
+  width:72px!important;height:auto!important;transform:none!important;
+  border-radius:26px!important;padding:14px 8px!important;
+  background:var(--lg-bg),rgba(14,14,20,.62)!important;
+  -webkit-backdrop-filter:var(--lg-blur)!important;
+  backdrop-filter:var(--lg-blur)!important;
+  box-shadow:var(--lg-shadow)!important;
+ }
+ #navPill{display:none!important}
+ #nav button{border-radius:16px!important}
+ #nav button.on{background:rgba(255,255,255,.14)!important;box-shadow:inset 0 1px .5px rgba(255,255,255,.22)!important}
+ #app{
+  left:102px!important;bottom:98px!important;border-radius:26px!important;
+  background:rgba(9,9,13,.76)!important;border:1px solid rgba(255,255,255,.075)!important;
+  box-shadow:0 24px 64px rgba(0,0,0,.52)!important;
+ }
+ .flow-hero{
+  border-radius:26px!important;
+  background:linear-gradient(155deg,rgba(255,255,255,.045),rgba(255,255,255,.018))!important;
+  border:1px solid rgba(255,255,255,.08)!important;
+  box-shadow:none!important;overflow:hidden!important;
+ }
+ .flow-hero::before{left:140px!important;top:50%!important;width:360px!important;height:360px!important;opacity:.85}
+ .fl-main{padding:10px 0!important;margin:0!important;overflow:visible!important}
+ .fcov-side{display:none!important}
+ .fl-track-btn{align-items:flex-start!important;text-align:left!important;max-width:none!important;padding:0!important;margin-top:0!important}
+ body[data-s="flow"] #mini,body[data-s="search"] #mini,body[data-s="lib"] #mini,#mini{
+  left:16px!important;right:16px!important;bottom:14px!important;
+  width:auto!important;max-width:none!important;height:72px!important;
+  border-radius:24px!important;padding:0 18px!important;
+  background:var(--lg-bg),rgba(14,14,20,.66)!important;
+  -webkit-backdrop-filter:var(--lg-blur)!important;
+  backdrop-filter:var(--lg-blur)!important;
+  box-shadow:var(--lg-shadow)!important;
+ }
+ #fart:hover,#pa:hover,#ma:hover{color:#ffffff!important}
+ #mini #mcov::after{display:none!important}
+ #mini #mcov:hover{transform:scale(1.04);transition:transform .2s var(--ease-ios)}
+ #listSheet .pn{
+  border-radius:26px!important;
+  background:var(--lg-bg),rgba(12,12,18,.84)!important;
+  -webkit-backdrop-filter:var(--lg-blur)!important;
+  backdrop-filter:var(--lg-blur)!important;
+  border:1px solid rgba(255,255,255,.10)!important;
+  box-shadow:-16px 0 48px rgba(0,0,0,.62)!important;
+ }
+}
+
+/* 5. Interactive Physics Snow Layer (Claude-style interactive snowfall + panel accumulation) */
+#snowLayer{position:fixed;inset:0;pointer-events:none;z-index:7;overflow:hidden;opacity:1!important;transition:opacity .5s ease}
+#snowCanvas{display:block;width:100%;height:100%;pointer-events:none}
+body.theme-eco #snowLayer,body.bg-hidden #snowLayer{display:none!important}
+@media (prefers-reduced-motion:reduce){#snowLayer{display:none!important}}
+
+/* Android GPU-friendly Liquid Glass fallback (keeps specular rim, drops heavy backdrop-filter) */
+html.is-android #nav,html.is-android #mini,html.is-android #lyrCtl,html.is-android #noxIsland,html.is-android #toast,html.is-android #otaBanner,html.is-android #netBar,html.is-android #pl .hd .ib{
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ background:var(--lg-bg),rgba(15,15,21,.94)!important;
+}
 </style></head>
 <body data-s="flow">
 <div id="noxSplash" aria-hidden="true"><div class="sp-mark"><i></i><i></i><i></i></div><div class="sp-title">NOX</div></div>
 <div id="bg" aria-hidden="true"></div>
-<div id="snowLayer" aria-hidden="true"></div>
+<div id="snowLayer" aria-hidden="true"><canvas id="snowCanvas"></canvas></div>
 <main id="app">
  <section id="s-flow" class="scr on">
   <div class="home-head" id="homeHead"><div><h1 id="homeGreeting">Моя волна</h1><small id="homeSub">Персональный поток Nox</small></div><div class="home-acts"><span id="homeSleepPill" class="sleep-pill" style="display:none" data-act="set"></span><button class="ib" data-act="gosearch" aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button class="home-av" id="homeAvBtn" data-act="set" aria-label="Настройки и аккаунт">Nox</button></div></div>
@@ -8369,7 +8598,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.12.0',APP_BUILD=795,NATIVE_BUILD=550;
+const APP_VERSION='7.13.0',APP_BUILD=796,NATIVE_BUILD=550;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -8505,15 +8734,191 @@ if(localStorage.getItem('nox-vinyl')==='1'){document.body.classList.add('vinyl')
 _updSmartBtns();
 document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dataset.cf===_cfSec));
 (()=>{
- const sl=$('snowLayer');if(!sl)return;
- const frag=document.createDocumentFragment();
- for(let i=0;i<22;i++){
-  const f=document.createElement('i');f.className='snf';
-  const sz=(2+((i*17)%26)/10).toFixed(1);
-  f.style.cssText=`left:${(i*4.6+((i*13)%4)).toFixed(1)}%;width:${sz}px;height:${sz}px;opacity:${(0.18+((i*19)%38)/100).toFixed(2)};--sd:${(9+(i*7)%10)}s;--sdel:-${((i*3.7)%16).toFixed(1)}s;--sx:${((i%2?1:-1)*(10+(i*5)%14))}px`;
-  frag.appendChild(f);
+ const cv=$('snowCanvas');if(!cv)return;
+ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const ctx=cv.getContext('2d',{alpha:true});if(!ctx)return;
+ const isAnd=document.documentElement.classList.contains('is-android');
+ let W=0,H=0,DPR=1,flakes=[],bursts=[],raf=0,lastT=0,wind=0.14,windTgt=0.14,nextWind=0;
+ let ptr={x:-999,y:-999,vx:0,vy:0,active:0,lastX:0,lastY:0};
+ const BINS=64;
+ let ledge=null,pile=new Float32Array(BINS),pileTgt=new Float32Array(BINS),ledgeTick=0;
+
+ function pickLedge(){
+  const desk=W>=820;
+  const ids=desk?['mini']:['mini','nav'];
+  for(const id of ids){
+   const el=$(id);if(!el)continue;
+   const cs=getComputedStyle(el);
+   if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)<0.4)continue;
+   const r=el.getBoundingClientRect();
+   if(r.width>120&&r.top>120&&r.top<H-8){
+    return {left:r.left+14,right:r.right-14,width:Math.max(1,r.width-28),top:r.top};
+   }
+  }
+  return null;
  }
- sl.appendChild(frag);
+
+ function makeFlake(randomY){
+  const depth=Math.random();
+  return {
+   x:Math.random()*W,
+   y:randomY?Math.random()*H:-10-Math.random()*40,
+   r:0.85+depth*1.85,
+   vy:22+depth*34,
+   vx:(Math.random()-0.5)*14,
+   phase:Math.random()*6.283,
+   freq:0.8+Math.random()*1.1,
+   alpha:0.18+depth*0.36
+  };
+ }
+
+ function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,isAnd?1.5:2);
+  W=window.innerWidth;H=window.innerHeight;
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const count=isAnd?26:(W>=820?64:44);
+  if(flakes.length<count){while(flakes.length<count)flakes.push(makeFlake(true))}
+  else if(flakes.length>count){flakes.length=count}
+  ledge=pickLedge();
+ }
+
+ function scatterAt(x,y,vx,vy,rad,power){
+  const r2=rad*rad;
+  for(let i=0;i<flakes.length;i++){
+   const f=flakes[i],dx=f.x-x,dy=f.y-y,d2=dx*dx+dy*dy;
+   if(d2<r2&&d2>0.1){
+    const d=Math.sqrt(d2),k=(1-d/rad)*power;
+    f.vx+=(dx/d)*k+vx*0.22;
+    f.vy+=(dy/d)*k*0.7+vy*0.16-14*(1-d/rad);
+   }
+  }
+  if(ledge&&Math.abs(y-ledge.top)<54&&x>=ledge.left-24&&x<=ledge.right+24){
+   const bw=ledge.width/BINS;
+   const cIdx=Math.floor((x-ledge.left)/bw);
+   const span=Math.max(2,Math.ceil(rad/bw));
+   for(let b=Math.max(0,cIdx-span);b<=Math.min(BINS-1,cIdx+span);b++){
+    const h=pileTgt[b];
+    if(h>0.35){
+     const bx=ledge.left+(b+0.5)*bw;
+     const dist=Math.abs(bx-x);
+     const f=Math.max(0,1-dist/(rad*1.1));
+     if(f>0){
+      const knocked=h*Math.min(0.95,f*0.85+0.2);
+      pileTgt[b]=Math.max(0,h-knocked);
+      if(bursts.length<48&&knocked>0.4){
+       bursts.push({
+        x:bx+(Math.random()-0.5)*bw,y:ledge.top-h*0.6,
+        vx:(bx-x)*1.8+vx*0.35+(Math.random()-0.5)*50,
+        vy:-40-Math.random()*75-knocked*9,
+        r:1.1+Math.random()*1.6,life:1
+       });
+      }
+     }
+    }
+   }
+  }
+ }
+
+ window.addEventListener('pointerdown',e=>{
+  ptr.x=e.clientX;ptr.y=e.clientY;ptr.lastX=e.clientX;ptr.lastY=e.clientY;ptr.active=1;
+  scatterAt(e.clientX,e.clientY,0,-20,92,125);
+ },{passive:true});
+ window.addEventListener('pointermove',e=>{
+  const dx=e.clientX-(ptr.lastX||e.clientX),dy=e.clientY-(ptr.lastY||e.clientY);
+  ptr.vx=Math.max(-240,Math.min(240,dx*8));
+  ptr.vy=Math.max(-240,Math.min(240,dy*8));
+  ptr.x=e.clientX;ptr.y=e.clientY;ptr.lastX=e.clientX;ptr.lastY=e.clientY;ptr.active=1;
+  if(Math.hypot(dx,dy)>2)scatterAt(e.clientX,e.clientY,ptr.vx,ptr.vy,74,52);
+ },{passive:true});
+ window.addEventListener('pointerup',()=>{ptr.active=0},{passive:true});
+ window.addEventListener('pointercancel',()=>{ptr.active=0},{passive:true});
+ window.addEventListener('resize',resize,{passive:true});
+
+ function tick(now){
+  raf=requestAnimationFrame(tick);
+  if(document.hidden||document.body.classList.contains('theme-eco')||document.body.classList.contains('bg-hidden'))return;
+  const dt=Math.min(0.05,(now-(lastT||now))/1000);lastT=now;
+  if(now>nextWind){windTgt=(Math.random()-0.45)*26;nextWind=now+4500+Math.random()*5500}
+  wind+=(windTgt-wind)*dt*0.4;
+  if(++ledgeTick%18===0)ledge=pickLedge();
+  ctx.clearRect(0,0,W,H);
+  const inSheet=document.body.classList.contains('sheet-open');
+  const alphaMul=inSheet?0.55:1;
+
+  for(let i=0;i<flakes.length;i++){
+   const f=flakes[i];
+   f.phase+=dt*f.freq;
+   const targetVx=wind+Math.sin(f.phase)*16;
+   f.vx+=(targetVx-f.vx)*dt*1.9;
+   const baseVy=22+f.r*14;
+   f.vy+=(baseVy-f.vy)*dt*1.6;
+   f.x+=f.vx*dt;f.y+=f.vy*dt;
+
+   if(!inSheet&&ledge&&f.y>=ledge.top-2&&f.y<=ledge.top+12&&f.x>=ledge.left&&f.x<=ledge.right&&f.vy>0){
+    const b=Math.min(BINS-1,Math.max(0,Math.floor(((f.x-ledge.left)/ledge.width)*BINS)));
+    if(pileTgt[b]<6.5){
+     pileTgt[b]=Math.min(6.5,pileTgt[b]+0.38+f.r*0.18);
+     if(b>0)pileTgt[b-1]=Math.min(6.5,pileTgt[b-1]+0.16);
+     if(b<BINS-1)pileTgt[b+1]=Math.min(6.5,pileTgt[b+1]+0.16);
+    }
+    flakes[i]=makeFlake(false);
+    continue;
+   }
+   if(f.y>H+12){flakes[i]=makeFlake(false);continue}
+   if(f.x<-16)f.x=W+12;else if(f.x>W+16)f.x=-12;
+
+   ctx.beginPath();
+   ctx.fillStyle=`rgba(255,255,255,${(f.alpha*alphaMul).toFixed(3)})`;
+   ctx.arc(f.x,f.y,f.r,0,6.283);
+   ctx.fill();
+  }
+
+  for(let i=bursts.length-1;i>=0;i--){
+   const p=bursts[i];
+   p.vy+=170*dt;p.vx*=0.98;
+   p.x+=p.vx*dt;p.y+=p.vy*dt;
+   p.life-=dt*1.25;
+   if(p.life<=0){bursts.splice(i,1);continue}
+   ctx.beginPath();
+   ctx.fillStyle=`rgba(255,255,255,${(p.life*0.78).toFixed(3)})`;
+   ctx.arc(p.x,p.y,p.r,0,6.283);
+   ctx.fill();
+  }
+
+  if(!inSheet&&ledge){
+   let maxH=0;
+   for(let b=0;b<BINS;b++){
+    pileTgt[b]=Math.max(0,pileTgt[b]-dt*0.045);
+    pile[b]+=(pileTgt[b]-pile[b])*Math.min(1,dt*6);
+    if(pile[b]>maxH)maxH=pile[b];
+   }
+   if(maxH>0.2){
+    const bw=ledge.width/BINS;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(ledge.left,ledge.top+1);
+    for(let b=0;b<BINS;b++){
+     const x=ledge.left+(b+0.5)*bw;
+     const edgeFade=Math.min(1,Math.min(b,BINS-1-b)/5);
+     const h=pile[b]*edgeFade;
+     ctx.lineTo(x,ledge.top-h);
+    }
+    ctx.lineTo(ledge.right,ledge.top+1);
+    ctx.closePath();
+    const g=ctx.createLinearGradient(0,ledge.top-7,0,ledge.top+2);
+    g.addColorStop(0,'rgba(255,255,255,0.82)');
+    g.addColorStop(0.55,'rgba(232,242,255,0.44)');
+    g.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=g;
+    ctx.fill();
+    ctx.restore();
+   }
+  }
+ }
+
+ resize();
+ raf=requestAnimationFrame(tick);
 })();
 (()=>{
  const sp=$('noxSplash');

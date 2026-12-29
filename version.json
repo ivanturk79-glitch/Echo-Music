@@ -1,8 +1,8 @@
 {
-  "version": "7.12.0",
-  "build": 795,
+  "version": "7.13.0",
+  "build": 796,
   "minNative": 550,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "0e9979e47313b4be7aa396b93fde0b2be3097b000274a31af632da8c1c90ff92",
-  "notes": "Быстрая оффлайн-загрузка (3 трека параллельно + Edge HLS в 8 потоков), мгновенная остановка загрузки (AbortController), автозаполнение паролей (current-password), подготовка к сохранению аккаунта и фоновому авто-переключению"
+  "sha256": "a597d79c6856f50f28d0c2df1f76f374eef65eb3e7bd2f793c86122fce6b0928",
+  "notes": "Настоящий Apple Liquid Glass (направленный specular rim, плавающая капсула навигации и мини-плеера), равномерное центрированное свечение без обрезки, непрозрачный полноэкранный плеер и интерактивный физический снег с оседанием на панели"
 }
