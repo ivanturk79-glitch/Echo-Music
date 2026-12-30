@@ -813,7 +813,10 @@ html.is-android body.playing #bg{opacity:.92!important}
 html.is-android body.sheet-open #app{transform:none!important;opacity:1!important;will-change:auto!important;border-radius:0!important}
 html.is-android .cov-side,html.is-android .fcov-side,html.is-android #fcovTrack{will-change:auto!important}
 html.is-android .ib svg,html.is-android .nav-b svg,html.is-android #fplay svg{filter:none!important}
-html.is-android .row{contain:layout style paint}
+html.is-android .row{contain:layout style paint;content-visibility:auto;contain-intrinsic-size:auto 66px}
+html.is-android .cov-snowcap{filter:none!important}
+html.is-android #noxFestive .fb-a,html.is-android #noxFestive .fb-b,html.is-android #noxFestive .fb-c{animation:none!important}
+html.is-android #fcov,html.is-android #pcov,html.is-android body.playing #fcov,html.is-android body.playing #pcov{box-shadow:0 12px 24px rgba(0,0,0,.55)!important}
 body.kbd-open #nav,body.kbd-open #mini{opacity:0!important;pointer-events:none!important;transform:translate3d(-50%,120px,0)!important}
 /* === Nox v7.21.0: True Apple iOS 26 Liquid Glass (Snell Refraction + Fresnel Optics) & Instant Snow === */
 :root{
@@ -904,8 +907,8 @@ body.playing #pcov{box-shadow:0 32px 72px -10px rgba(var(--cov-rgb,98,136,214),.
   radial-gradient(120% 60% at 50% -10%,rgba(255,255,255,.24) 0%,rgba(255,255,255,.04) 48%,transparent 72%),
   radial-gradient(90% 45% at 50% 112%,rgba(200,228,255,.16) 0%,transparent 68%);
 }
-/* Real Snell's Law SVG refraction on Chromium/Android/Desktop (iOS Safari keeps pure Metal -webkit-backdrop-filter) */
-html.has-svg-backdrop #nav,html.has-svg-backdrop #mini,html.has-svg-backdrop #pl .hd .ib,html.has-svg-backdrop #pl .bot{
+/* Real Snell's Law SVG refraction on Desktop Chromium (disabled on Android WebView for 60 FPS) */
+html.has-svg-backdrop:not(.is-android) #nav,html.has-svg-backdrop:not(.is-android) #mini,html.has-svg-backdrop:not(.is-android) #pl .hd .ib,html.has-svg-backdrop:not(.is-android) #pl .bot{
  backdrop-filter:url(#noxLgLens) blur(10px) saturate(210%) brightness(1.12) contrast(1.04)!important;
 }
 
@@ -10581,7 +10584,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.33.0',APP_BUILD=817,NATIVE_BUILD=390;
+const APP_VERSION='7.34.0',APP_BUILD=818,NATIVE_BUILD=391;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -11026,11 +11029,11 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
  }
 
  function resize(){
-  DPR=isAnd?1:Math.min(window.devicePixelRatio||1,2);
+  DPR=isAnd?0.75:Math.min(window.devicePixelRatio||1,2);
   W=window.innerWidth;H=window.innerHeight;
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  const count=isAnd?28:(W>=820?92:66);
+  const count=isAnd?20:(W>=820?92:66);
   if(flakes.length<count){while(flakes.length<count)flakes.push(makeFlake(true))}
   else if(flakes.length>count){flakes.length=count}
   prewarmAllLedges();
@@ -11204,11 +11207,11 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
  function tick(now){
   if(!_shouldSnowRun()){raf=0;lastT=0;return}
   raf=requestAnimationFrame(tick);
-  // Android: 30fps cap + yield during active scroll/sheet so scrolling stays silky 60fps!
-  const minFrameMs=isAnd?33:24;
+  // Android: 24fps cap + instant yield during touch/scroll/sheet so UI stays locked at 60/120fps!
+  const minFrameMs=isAnd?42:24;
   if(now-lastDraw<minFrameMs)return;
   const inSheet=document.body.classList.contains('sheet-open');
-  if(isAnd&&(now<_scrollingUntil||inSheet))return;
+  if(isAnd&&(now<_scrollingUntil||inSheet||ptr.active))return;
   lastDraw=now;
   const dt=Math.min(0.05,(now-(lastT||now))/1000);lastT=now;
 
@@ -11339,7 +11342,8 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
 // === Snell's Law Optical Refraction Map (n1=1.0 -> n2=1.52) for Apple Liquid Glass on Chromium ===
 (()=>{
  try{
-  const isChromium=!!window.chrome||/Chrome|Edg|Android/i.test(navigator.userAgent);
+  const isAndroid=/Android/i.test(navigator.userAgent);
+  const isChromium=(!!window.chrome||/Chrome|Edg/i.test(navigator.userAgent))&&!isAndroid;
   const isSafari=/Safari/i.test(navigator.userAgent)&&!/Chrome|CriOS|Edg|Android/i.test(navigator.userAgent);
   const mapEl=$('noxLgMapImg');
   if(!mapEl||!isChromium||isSafari)return;

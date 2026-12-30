@@ -1,8 +1,8 @@
 {
-  "version": "7.33.0",
-  "build": 817,
+  "version": "7.34.0",
+  "build": 818,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "75801b255fe3ce749f34515e0dddb1809cea58521b1d40491aa4616e9bf0349b",
-  "notes": "Критическая оптимизация Android: Instant Fast-Path старта аудио (0ms до avLoad), O(1) подсветка треков без перерисовки DOM, DPR=1/30fps + пауза снега при скролле и открытии шторок, снятие backdrop-filter на шторках Android, и адаптивные пропорции clamp() для мобильных экранов (360px-450px)"
+  "sha256": "fccdb71d0138c43710fb576f66eb4456f3f163da8940ea7daad1e535d2af4802",
+  "notes": "Устранение лагов Android: отключён тяжёлый SVG feDisplacementMap (#noxLgLens) на Android, добавлен content-visibility:auto для списков треков, снят drop-shadow и бесконечный перерендер лампочек/снега во время касания и скролла, подготовлен Flutter v3.9.1 с Hybrid Composition WebView"
 }
