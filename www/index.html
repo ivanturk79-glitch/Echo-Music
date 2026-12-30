@@ -6596,10 +6596,73 @@ async function fetchJsonAny(url,ms=6000){
 }
 const topRow=(i,rank)=>{
  const t=T[i];
- const pl=fmtPlays(t.plays);
- return `<div class="row ${i===S.cur?'on':''}" data-row-txt="${esc((t.a+' '+t.n).toLowerCase())}"><span class="rk">${rank}</span><button class="row" style="flex:1;padding:0;min-width:0;background:none;box-shadow:none" data-play="${i}">${cover(t,null,'',i)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}${pl?' · '+pl:''}</small></span>${_rowMeta(t)}<span class="eq-ico" aria-hidden="true"><i></i><i></i><i></i></span></button><button class="ib ${S.liked.has(i)?'on':''}" data-like="${i}" aria-label="Нравится">${IC.heart}</button><button class="more-btn" data-more="${i}" aria-label="Действия">⋯</button></div>`;
+ let statTxt='';
+ if(t&&t.playStats&&t.playStats.plays>0&&t.playStats.platform){
+  const f=t.playStats.formatted||fmtPlays(t.playStats.plays);
+  if(f)statTxt=` · ${esc(f)} (${esc(t.playStats.platform)})`;
+ }
+ return `<div class="row ${i===S.cur?'on':''}" data-row-txt="${esc((t.a+' '+t.n).toLowerCase())}"><span class="rk">${rank}</span><button class="row" style="flex:1;padding:0;min-width:0;background:none;box-shadow:none" data-play="${i}">${cover(t,null,'',i)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}${statTxt}</small></span>${_rowMeta(t)}<span class="eq-ico" aria-hidden="true"><i></i><i></i><i></i></span></button><button class="ib ${S.liked.has(i)?'on':''}" data-like="${i}" aria-label="Нравится">${IC.heart}</button><button class="more-btn" data-more="${i}" aria-label="Действия">⋯</button></div>`;
 };
 let _artState={name:'',ids:[],showAll:false};
+const ARTIST_PROF_STORE='nox-artist-profiles-v2';
+const _ARTIST_PROF_MEM=new Map();
+const _ARTIST_PROF_INFLIGHT=new Map();
+let _artProfDisk=safeJsonParse(localStorage.getItem(ARTIST_PROF_STORE)||'{}',{},v=>v&&typeof v==='object'&&!Array.isArray(v));
+function _saveArtProfDisk(){
+ try{
+  const ks=Object.keys(_artProfDisk);
+  if(ks.length>25)ks.sort((a,b)=>(_artProfDisk[a]._ts||0)-(_artProfDisk[b]._ts||0)).slice(0,ks.length-25).forEach(k=>delete _artProfDisk[k]);
+  localStorage.setItem(ARTIST_PROF_STORE,JSON.stringify(_artProfDisk));
+ }catch(e){}
+}
+function _fmtUpdatedAt(iso){
+ if(!iso)return '';
+ const d=new Date(iso);
+ if(Number.isNaN(d.getTime()))return '';
+ const now=new Date();
+ const sameDay=d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate();
+ const hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0');
+ if(sameDay)return `сегодня в ${hh}:${mm}`;
+ const dd=String(d.getDate()).padStart(2,'0'),mo=String(d.getMonth()+1).padStart(2,'0');
+ return `${dd}.${mo}.${d.getFullYear()}`;
+}
+function _artistIdentityScore(queryName,candName){
+ if(!candName)return -100;
+ if(isReuploaderTrack({a:candName,src:'SoundCloud'})||isTributeOrCoverTrack({a:candName}))return -200;
+ const qEff=fixArtistQuery(queryName)||queryName;
+ const cEff=fixArtistQuery(candName)||candName;
+ const qn=normalizeMusicText(qEff),cn=normalizeMusicText(cEff);
+ const qc=qn.replace(/\s+/g,''),cc=cn.replace(/\s+/g,'');
+ const qp=phoneticMusicText(qEff),cp=phoneticMusicText(cEff);
+ if(!qn||!cn)return -100;
+ if(qn===cn||qc===cc)return 100;
+ if(qp&&qp===cp)return 94;
+ if(qc.length>=5&&cc.length>=5&&damerauDist(qc,cc,1)<=1)return 84;
+ const qt=qn.split(' '),ct=cn.split(' ');
+ if(qt.length===ct.length&&qt.length>=2){
+  const cph=ct.map(t=>phoneticMusicText(t));
+  if(qt.every((w,idx)=>_matchTokenScore(w,[ct[idx]],[cph[idx]])>=0.80))return 82;
+ }
+ return -50;
+}
+const _WIKI_ARTIST_RE=/(musician|rapper|singer|songwriter|record\s+producer|recording\s+artist|hip[\s-]*hop|band|rock\s+group|musical\s+duo|vocalist|composer|dj\b|рэпер|репер|музыкант|певец|певица|исполнител|хип[\s-]*хоп|группа|рок[\s-]*группа|композитор|автор\s+песен|продюсер|диджей|артист)/i;
+async function _fetchClientVerifiedWikiBio(displayName,qCanon){
+ const names=[...new Set([String(displayName||'').trim(),String(qCanon||'').trim()].filter(Boolean))];
+ for(const lang of ['ru','en']){
+  for(const nm of names){
+   try{
+    const u=`https://${lang}.wikipedia.org/api/rest_v1/page/summary/`+encodeURIComponent(nm.replace(/\s+/g,'_'));
+    const d=await fetchJsonAny(u,2200);
+    if(!d||d.type==='disambiguation'||!d.extract||d.extract.length<40)continue;
+    if(!_WIKI_ARTIST_RE.test((d.description||'')+' '+d.extract.slice(0,240)))continue;
+    let bio=d.extract.slice(0,340);
+    if(d.extract.length>340){const cut=bio.lastIndexOf('.');bio=cut>=120?bio.slice(0,cut+1):bio.trim()+'…'}
+    return {bio,source:`Wikipedia (${lang.toUpperCase()})`,url:(d.content_urls&&d.content_urls.desktop&&d.content_urls.desktop.page)||''};
+   }catch(e){}
+  }
+ }
+ return null;
+}
 async function openAlbumSheet(colId,title,cov,artistName){
  const mySeq=++_sheetSeq;
  $('listTitle').textContent=title||'Альбом';
@@ -6658,45 +6721,17 @@ async function openArtistSheet(artistName){
  const mySeq=++_sheetSeq;
  $('listTitle').textContent='Исполнитель';
  $('listActions').innerHTML='';
- $('listTracks').innerHTML=_vinylLoaderHtml('Загружаем артиста…');
  open('listSheet');
- try{
-  const qArt=fixArtistQuery(artistName);
-  const q=ru2lat(qArt||artistName);
-  const na=norm(artistName),naA=norm(qArt),naLat=norm(q);
-  const matchA=a=>{const x=norm(a);return x===na||x===naA||x===naLat||x.includes(na)||na.includes(x)||x.includes(naA)||naA.includes(x)||x.includes(naLat)||naLat.includes(x)};
 
-  // 1. Параллельно опрашиваем Deezer (HD-фото, топ-50, все альбомы/синглы), iTunes KZ + US (musicArtist), SoundCloud (точные прослушивания + потоки)
-  const [dzSearch,itArtKz,itArtUs,scArtTracks,noxArt]=await Promise.all([
-   IS_NATIVE?fetchJsonAny('https://api.deezer.com/search/artist?q='+encodeURIComponent(qArt||artistName)+'&limit=6'):Promise.resolve(null),
-   fetchJsonAny('https://itunes.apple.com/search?'+new URLSearchParams({term:qArt||artistName,entity:'musicArtist',limit:'6',country:'KZ'})),
-   fetchJsonAny('https://itunes.apple.com/search?'+new URLSearchParams({term:qArt||artistName,entity:'musicArtist',limit:'6',country:'US'})),
-   IS_NATIVE?scDirectSearch(qArt||artistName,45).catch(()=>[]):Promise.resolve([]),
-   NOX_API&&!IS_NATIVE?fetchJsonAny(NOX_API+'/api/artist?'+new URLSearchParams({name:artistName}),3500):Promise.resolve(null)
-  ]);
-  if(mySeq!==_sheetSeq)return;
+ const parsedA=parseSearchQuery(artistName);
+ const qCanon=(parsedA.intent==='artist_only'&&parsedA.detectedArtist)?parsedA.detectedArtist:(fixArtistQuery(artistName)||artistName);
+ const profKey=normalizeMusicText(qCanon)||String(artistName||'').trim().toLowerCase();
 
-  // Выбираем точного канонического артиста в Deezer и iTunes
-  const dzList=(dzSearch&&dzSearch.data)||[];
-  const dzArt=dzList.find(x=>norm(x.name)===naA||norm(x.name)===na)||dzList.find(x=>matchA(x.name))||null;
-  const pickItArtist=(res)=>{
-   const arr=(res&&res.results)||[];
-   return arr.find(x=>norm(x.artistName)===naA||norm(x.artistName)===na)||arr.find(x=>matchA(x.artistName))||null;
-  };
-  const itKz=pickItArtist(itArtKz),itUs=pickItArtist(itArtUs);
-
-  // 2. Двойная перепроверка полной дискографии (limit=200 в Deezer + iTunes KZ + iTunes US!)
-  const [dzAlbsRes,dzTopRes,itKzAlbs,itUsAlbs,itSongsRes]=await Promise.all([
-   dzArt?fetchJsonAny(`https://api.deezer.com/artist/${dzArt.id}/albums?limit=200`):Promise.resolve(null),
-   dzArt?fetchJsonAny(`https://api.deezer.com/artist/${dzArt.id}/top?limit=50`):Promise.resolve(null),
-   itKz?fetchJsonAny('https://itunes.apple.com/lookup?'+new URLSearchParams({id:String(itKz.artistId),entity:'album',limit:'200',country:'KZ'})):Promise.resolve(null),
-   itUs?fetchJsonAny('https://itunes.apple.com/lookup?'+new URLSearchParams({id:String(itUs.artistId),entity:'album',limit:'200',country:'US'})):Promise.resolve(null),
-   fetchJsonAny('https://itunes.apple.com/search?'+new URLSearchParams({term:qArt||artistName,entity:'song',limit:'50',country:'KZ'}))
-  ]);
-
-  const displayName=(dzArt&&dzArt.name)||(itKz&&itKz.artistName)||(itUs&&itUs.artistName)||artistName;
-  const fans=Number((dzArt&&dzArt.nb_fan)||0);
-  let avatar=(dzArt&&(dzArt.picture_xl||dzArt.picture_big))||(noxArt&&noxArt.avatar)||'';
+ const renderFromProfile=(prof,isStale=false)=>{
+  if(mySeq!==_sheetSeq||!prof)return;
+  const displayName=prof.name||artistName;
+  const avatar=prof.avatar||'';
+  const banner=avatar;
   if(_isRealArtistPic(avatar)){
    artistAvCache[_artAvKey(artistName)]=safeUrl(avatar);
    artistAvCache[_artAvKey(displayName)]=safeUrl(avatar);
@@ -6704,118 +6739,31 @@ async function openArtistSheet(artistName){
    _paintArtistAvatar(artistName,avatar);
    _paintArtistAvatar(displayName,avatar);
   }
-  let banner=avatar;
-
-  // 3. Собираем и перепроверяем ВСЕ альбомы, EP и синглы (без обрезки!)
-  const canonAlbKey=s=>norm(ru2lat(String(s||'').replace(/\s*[-–—]\s*(?:single|ep)\s*$/i,'').replace(/\s*[\(\[](?:deluxe|explicit|clean|edition|version|expanded|bonus|remastered|special)[^\)\]]*[\)\]]/gi,'')));
-  const relMap=new Map();
-  const addRel=(rel)=>{
-   const k=canonAlbKey(rel.title);
-   if(!k)return;
-   const prev=relMap.get(k);
-   if(!prev){relMap.set(k,rel)}
-   else{
-    // Apple CDN (mzstatic.com) всегда стабильнее и быстрее в РФ, чем dzcdn.net!
-    if(rel.cover&&(!prev.cover||(rel.cover.includes('mzstatic.com')&&!prev.cover.includes('mzstatic.com'))))prev.cover=rel.cover;
-    if(!prev.date&&rel.date)prev.date=rel.date;
-    if(rel.kind==='album'&&prev.kind!=='album')prev.kind='album';
-    if(rel.trackCount>(prev.trackCount||0))prev.trackCount=rel.trackCount;
-   }
-  };
-  ((dzAlbsRes&&dzAlbsRes.data)||[]).forEach(al=>{
-   if(!al||!al.id||!al.title)return;
-   const rt=String(al.record_type||'').toLowerCase();
-   addRel({
-    id:'dz:'+al.id,title:al.title,
-    cover:al.cover_xl||al.cover_big||al.cover_medium||'',
-    date:al.release_date||'',
-    kind:(rt==='album'||rt==='ep')?rt:'single',
-    trackCount:rt==='album'?10:(rt==='ep'?4:1)
-   });
-  });
-  const addItAlbs=(res,expectedArtId)=>{
-   ((res&&res.results)||[]).forEach(al=>{
-    if(!al||al.wrapperType!=='collection'||!al.collectionId||!al.collectionName)return;
-    if(expectedArtId&&al.artistId&&String(al.artistId)!==String(expectedArtId))return;
-    if(/various\s+artists/i.test(String(al.artistName||''))||String(al.collectionType||'').toLowerCase()==='compilation')return;
-    if(al.artistName&&!matchA(al.artistName))return;
-    const tc=Number(al.trackCount||0);
-    const isSingle=/\s*-\s*Single\s*$/i.test(al.collectionName)||tc<=2;
-    const isEp=/\s*-\s*EP\s*$/i.test(al.collectionName)||(tc>=3&&tc<=6);
-    addRel({
-     id:String(al.collectionId),
-     title:al.collectionName.replace(/\s*-\s*(?:Single|EP)\s*$/i,'').trim(),
-     cover:al.artworkUrl100?al.artworkUrl100.replace('100x100bb','600x600bb'):'',
-     date:al.releaseDate?String(al.releaseDate).slice(0,10):'',
-     kind:isSingle?'single':(isEp?'ep':'album'),
-     trackCount:tc
-    });
-   });
-  };
-  addItAlbs(itKzAlbs,itKz&&itKz.artistId);
-  addItAlbs(itUsAlbs,itUs&&itUs.artistId);
-  ((noxArt&&noxArt.albums)||[]).forEach(al=>{
-   if(!al||!al.id)return;
-   addRel({id:'yt:'+al.id,title:al.title||'',cover:al.cover||'',date:al.year?String(al.year)+'-01-01':'',kind:'album',trackCount:8});
-  });
-
-  const allReleases=[...relMap.values()].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  const allReleases=Array.isArray(prof.albums)?prof.albums:[];
   const studioAlbums=allReleases.filter(r=>r.kind==='album'||r.kind==='ep');
   const singlesList=allReleases.filter(r=>r.kind==='single');
 
-  // 4. Собираем популярные треки: склеиваем Deezer Top-50 (реальный порядок популярности!) + SoundCloud (точные прослушивания + мгновенный поток!) + iTunes KZ
-  const scClean=scArtTracks.filter(t=>matchA(t.a)&&!_REMIX_RE.test(t.n));
-  const scByTitle=new Map();
-  scClean.forEach(t=>{
-   const k=norm(ru2lat(cleanTitle(t.n)));
-   const ex=scByTitle.get(k);
-   if(!ex||(t.plays||0)>(ex.plays||0))scByTitle.set(k,t);
-  });
-
-  const dzTracks=((dzTopRes&&dzTopRes.data)||[]).filter(x=>x&&x.title&&!_REMIX_RE.test(x.title)).map(x=>{
-   const k=norm(ru2lat(cleanTitle(x.title)));
-   const scHit=scByTitle.get(k);
-   const cov=(x.album&&(x.album.cover_xl||x.album.cover_big||x.album.cover_medium))||(scHit&&scHit.cover)||'';
-   if(scHit){
-    return {...scHit,n:x.title.trim(),a:(x.artist&&x.artist.name)||displayName,cover:cov||scHit.cover,plays:scHit.plays||0};
-   }
-   return {
-    n:x.title.trim(),a:(x.artist&&x.artist.name)||displayName,file:'dz:'+x.id,
-    d:Number(x.duration||0),origD:Number(x.duration||0),url:x.preview||'',
-    cover:cov,c:pickColor(displayName+x.title),m:'Все',src:'Deezer',full:false,plays:0
-   };
-  });
-
-  const rawItSongs=((itSongsRes&&itSongsRes.results)||[]).filter(x=>x&&x.trackName&&x.artistName&&matchA(x.artistName)&&!_REMIX_RE.test(x.trackName));
-  const iTracks=rawItSongs.map(x=>{
-   const k=norm(ru2lat(cleanTitle(x.trackName)));
-   const scHit=scByTitle.get(k);
-   const cov=x.artworkUrl100?x.artworkUrl100.replace('100x100bb','600x600bb'):'';
-   if(scHit)return {...scHit,n:x.trackName.trim(),a:x.artistName.trim(),cover:cov||scHit.cover,plays:scHit.plays||0};
-   return {
-    n:x.trackName.trim(),a:x.artistName.trim(),file:'itunes:'+x.trackId,
-    d:Math.round((x.trackTimeMillis||30000)/1000),origD:Math.round((x.trackTimeMillis||30000)/1000),
-    url:x.previewUrl||'',cover:cov,c:pickColor(x.artistName+x.trackName),m:'Все',src:'iTunes',full:false,plays:0
-   };
-  });
-
-  const noxSongs=((noxArt&&noxArt.songs)||[]).map(x=>({...x,file:x.id||('nox:'+x.n),c:pickColor((x.a||'')+x.n),m:'Все',full:true}));
-  const all=[...dzTracks,...scClean.slice().sort((a,b)=>(b.plays||0)-(a.plays||0)),...noxSongs,...iTracks];
-  if(!avatar){const w=all.find(t=>t.cover);if(w)avatar=w.cover}
-  if(!banner)banner=avatar;
   const solo=[],feats=[],seen=new Set();
-  all.forEach(t=>{
-   const k=norm(ru2lat(cleanTitle(t.n)));if(!k||seen.has(k))return;
+  (prof.songs||[]).forEach(rawT=>{
+   const k=canonTrackTitle(rawT).replace(/\s+/g,'');
+   if(!k||seen.has(k))return;
    seen.add(k);
-   const idx=upsertTrack(t);
-   if(t.plays&&(!T[idx].plays||t.plays>T[idx].plays))T[idx].plays=t.plays;
-   if(_FEAT_RE.test(t.n)||_FEAT_RE.test(t.a))feats.push(idx);else solo.push(idx);
+   const tObj={
+    ...rawT,
+    file:rawT.file||rawT.id||('art:'+k),
+    c:rawT.c||pickColor((rawT.a||displayName)+rawT.n),
+    m:'Все'
+   };
+   const idx=upsertTrack(tObj);
+   if(rawT.playStats&&rawT.playStats.plays>0)T[idx].playStats=rawT.playStats;
+   if(rawT.isFeat||(!rawT.isPrimary&&rawT.isPrimary!==undefined))feats.push(idx);else solo.push(idx);
   });
   const topIds=[...solo,...feats];
   _artState={name:displayName,ids:topIds,showAll:false};
   activePlaylistIndex=-1;_activeListIds=topIds.slice();_activeListKind='artist';
+
   const relCard=al=>{
-   const yr=al.date?al.date.slice(0,4):'';
+   const yr=al.year||(al.date?al.date.slice(0,4):'');
    const kindLbl=al.kind==='ep'?'EP':(al.kind==='single'?'Сингл':'Альбом');
    const cSafe=safeUrl(al.cover);
    return `<button class="alb" data-album-id="${esc(al.id)}" data-album-name="${esc(al.title)}" data-album-cov="${esc(cSafe)}" data-album-art="${esc(displayName)}">${cSafe?`<div class="cov has-cover" style="width:138px;height:138px;border-radius:16px;margin-bottom:8px" data-init="${esc(al.title[0]||'?')}"><img class="cov-img" referrerpolicy="no-referrer" src="${esc(cSafe)}" data-orig="${esc(cSafe)}" alt=""></div>`:`<div class="cov">${esc(al.title[0]||'?')}</div>`}<b>${esc(al.title)}</b><small>${yr?yr+' · ':''}${kindLbl}</small></button>`;
@@ -6825,15 +6773,38 @@ async function openArtistSheet(artistName){
    const bSafe=safeUrl(banner),aSafe=safeUrl(avatar);
    const heroBg=bSafe?`<img class="bg" referrerpolicy="no-referrer" src="${esc(bSafe)}" data-orig="${esc(bSafe)}" alt="">`:'';
    const heroAv=aSafe?`<img class="av" referrerpolicy="no-referrer" src="${esc(aSafe)}" data-orig="${esc(aSafe)}" alt="">`:'';
-   const fanStr=fans?` · ${fmtPlays(fans)} фанов`:'';
+   const locParts=[prof.country,prof.region].filter(Boolean);
+   const metaBits=[];
+   if(locParts.length)metaBits.push(locParts.join(' · '));
+   if(Array.isArray(prof.genres)&&prof.genres.length)metaBits.push(prof.genres.slice(0,3).join(', '));
+   const metaLine=metaBits.length?`<div style="font-size:12px;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(metaBits.join(' • '))}</div>`:'';
+   const statsArr=Array.isArray(prof.stats)?prof.stats:[];
+   const statsHtml=statsArr.length
+    ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px">${statsArr.map(st=>`<span style="font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--ln);color:var(--tx)"><b>${esc(st.formatted||fmtPlays(st.value))}</b> <span style="color:var(--mu)">${esc(st.metric)} · ${esc(st.platform)}</span></span>`).join('')}</div>`
+    : '';
+   const bioHtml=prof.bio
+    ? `<div style="margin:2px 0 14px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--ln);font-size:13px;line-height:1.45;color:var(--mu)"><div>${esc(prof.bio)}</div>${prof.bioSource?`<div style="margin-top:6px;font-size:11px;opacity:.7">Источник: ${esc(prof.bioSource)}</div>`:''}</div>`
+    : '';
+   const linksArr=(Array.isArray(prof.links)?prof.links:[]).filter(l=>l&&safeUrl(l.url));
+   const linksHtml=linksArr.length
+    ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px">${linksArr.map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer" class="chip" style="padding:5px 10px;font-size:12px;text-decoration:none">${esc(l.platform)} ↗</a>`).join('')}</div>`
+    : '';
+   const updStr=_fmtUpdatedAt(prof.updatedAt);
+   const staleTag=isStale?' · обновляем…':'';
+   const statsNote=prof.hasVerifiedPlays
+    ? `Прослушивания: ${esc((prof.playsPlatforms||[]).join(', '))}${updStr?' · обновлено '+esc(updStr):''}${staleTag}`
+    : `Порядок: ${esc(prof.topOrderSource||'официальный каталог')} · точные прослушивания: нет достоверных данных${updStr?' · обновлено '+esc(updStr):''}${staleTag}`;
+   const verifiedTag=prof.ids&&Object.keys(prof.ids).length?'● Подтверждённый исполнитель':'● Исполнитель';
+
    let html=`
-    <div class="art-hero">${heroBg}<div class="in">${heroAv}<div style="min-width:0"><div class="tag">● Исполнитель</div><h2>${esc(displayName)}</h2><small class="sub">${studioAlbums.length} альб. · ${singlesList.length} синглов${fanStr}</small></div></div></div>
+    <div class="art-hero">${heroBg}<div class="in">${heroAv}<div style="min-width:0"><div class="tag">${verifiedTag}</div><h2>${esc(displayName)}</h2>${metaLine}<small class="sub">${studioAlbums.length} альб. · ${singlesList.length} синглов</small></div></div></div>
     <div class="art-bar">
      ${topIds.length?`<button class="big" style="color:#000" data-art-play aria-label="Слушать">${IC.play}</button><button class="chip" data-art-shuf style="display:inline-flex;align-items:center;gap:6px">${IC.shuffle}Перемешать</button>`:''}
      <button class="chip ${isArtistFav(displayName)?'on':''}" data-fav-art="${esc(displayName)}">${isArtistFav(displayName)?'♥ В любимых':'♡ В любимые'}</button>
-    </div>`;
+    </div>
+    ${statsHtml}${bioHtml}${linksHtml}`;
    if(topIds.length){
-    html+=`<div class="sec" style="margin-top:8px"><h2>Популярные треки</h2></div>`+topShow.map((id,k)=>topRow(id,k+1)).join('');
+    html+=`<div class="sec" style="margin-top:4px"><h2>Популярные треки</h2></div><div class="sub" style="font-size:11.5px;margin:-4px 0 8px;opacity:.75">${statsNote}</div>`+topShow.map((id,k)=>topRow(id,k+1)).join('');
     if(topIds.length>8)html+=`<button class="link" style="margin:10px 0 4px" data-art-more>${_artState.showAll?'Свернуть':'Показать все ('+topIds.length+')'}</button>`;
    }
    if(studioAlbums.length){
@@ -6850,9 +6821,179 @@ async function openArtistSheet(artistName){
    paintCovers();
   };
   _artState.render=renderArtistView;
-  if(mySeq!==_sheetSeq)return;
   renderArtistView();
- }catch(e){if(mySeq===_sheetSeq)$('listTracks').innerHTML='<p class="sub">Не удалось загрузить карточку артиста.</p>'}
+ };
+
+ // 1. Мгновенно (0мс) показываем кэшированную карточку (stale-while-revalidate!)
+ const memHit=_ARTIST_PROF_MEM.get(profKey)||_artProfDisk[profKey]||null;
+ const nowMs=Date.now();
+ if(memHit&&memHit.name){
+  const ageMs=nowMs-(memHit._ts||0);
+  if(ageMs<30*60*1000){
+   renderFromProfile(memHit,false);
+   return;
+  }
+  renderFromProfile(memHit,true);
+ }else{
+  $('listTracks').innerHTML=_vinylLoaderHtml('Загружаем артиста…');
+ }
+
+ // 2. Защита от повторных параллельных запросов для одного артиста
+ const fetchFresh=async()=>{
+  const srvProm=(isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil)
+   ? fetchJsonAny(NOX_API+'/api/artist?'+new URLSearchParams({name:qCanon}),4500).catch(()=>null)
+   : Promise.resolve(null);
+  const [noxArt,dzSearch,itArtKz,itArtUs]=await Promise.all([
+   srvProm,
+   IS_NATIVE?fetchJsonAny('https://api.deezer.com/search/artist?q='+encodeURIComponent(qCanon)+'&limit=8',2600):Promise.resolve(null),
+   fetchJsonAny('https://itunes.apple.com/search?'+new URLSearchParams({term:qCanon,entity:'musicArtist',limit:'8',country:'KZ'}),2800),
+   fetchJsonAny('https://itunes.apple.com/search?'+new URLSearchParams({term:qCanon,entity:'musicArtist',limit:'8',country:'US'}),2800)
+  ]);
+
+  // Если сервер вернул готовую кросс-верифицированную карточку (v2: есть ids/stats/updatedAt) — используем её как базу!
+  if(noxArt&&noxArt.name&&noxArt.updatedAt&&Array.isArray(noxArt.songs)&&(noxArt.songs.length||((noxArt.albums||[]).length))){
+   return {...noxArt,_ts:Date.now()};
+  }
+
+  // Fallback (если сервер спит/недоступен): строгая клиентская верификация по Apple Music + Deezer + Wikipedia (0 выдуманных цифр!)
+  const pickBestDz=(res)=>{
+   const arr=(res&&res.data)||[];
+   let best=null,bestSc=-1e9;
+   for(const x of arr){
+    if(!x||!x.id||!x.name)continue;
+    const idSc=_artistIdentityScore(qCanon,x.name);
+    if(idSc<75)continue;
+    const sc=idSc*10+(x.nb_fan>0?Math.log10(x.nb_fan+1)*18:0);
+    if(sc>bestSc){bestSc=sc;best=x}
+   }
+   return best;
+  };
+  const pickBestIt=(res)=>{
+   const arr=(res&&res.results)||[];
+   let best=null,bestSc=-1e9;
+   for(const x of arr){
+    if(!x||!x.artistId||!x.artistName)continue;
+    const idSc=_artistIdentityScore(qCanon,x.artistName);
+    if(idSc<75)continue;
+    if(idSc>bestSc){bestSc=idSc;best=x}
+   }
+   return best;
+  };
+  const dzArt=pickBestDz(dzSearch);
+  const itKz=pickBestIt(itArtKz),itUs=pickBestIt(itArtUs);
+  const itPrimary=itKz||itUs;
+  const displayName=(dzArt&&dzArt.name)||(itPrimary&&itPrimary.artistName)||qCanon;
+
+  const [dzAlbsRes,dzTopRes,itKzAlbs,itUsAlbs,itTopSongs,wikiBio]=await Promise.all([
+   dzArt?fetchJsonAny(`https://api.deezer.com/artist/${dzArt.id}/albums?limit=150`,2600):Promise.resolve(null),
+   dzArt?fetchJsonAny(`https://api.deezer.com/artist/${dzArt.id}/top?limit=50`,2600):Promise.resolve(null),
+   itKz?fetchJsonAny('https://itunes.apple.com/lookup?'+new URLSearchParams({id:String(itKz.artistId),entity:'album',limit:'150',country:'KZ'}),2800):Promise.resolve(null),
+   itUs?fetchJsonAny('https://itunes.apple.com/lookup?'+new URLSearchParams({id:String(itUs.artistId),entity:'album',limit:'150',country:'US'}),2800):Promise.resolve(null),
+   itPrimary?fetchJsonAny('https://itunes.apple.com/lookup?'+new URLSearchParams({id:String(itPrimary.artistId),entity:'song',limit:'50',country:itKz?'KZ':'US'}),2800):Promise.resolve(null),
+   _fetchClientVerifiedWikiBio(displayName,qCanon).catch(()=>null)
+  ]);
+
+  const nowIso=new Date().toISOString();
+  const canonAlbKey=s=>normalizeMusicText(String(s||'').replace(/\s*[-–—]\s*(?:single|ep)\s*$/i,'').replace(/\s*[\(\[](?:deluxe|explicit|clean|edition|version|expanded|bonus|remastered|special)[^\)\]]*[\)\]]/gi,''));
+  const relMap=new Map();
+  const addRel=(rel)=>{
+   const k=canonAlbKey(rel.title);if(!k)return;
+   const prev=relMap.get(k);
+   if(!prev)relMap.set(k,rel);
+   else{
+    if(rel.cover&&(!prev.cover||(rel.cover.includes('mzstatic.com')&&!prev.cover.includes('mzstatic.com'))))prev.cover=rel.cover;
+    if(!prev.date&&rel.date)prev.date=rel.date;
+    if(!prev.year&&rel.year)prev.year=rel.year;
+    if(rel.kind==='album'&&prev.kind!=='album')prev.kind='album';
+   }
+  };
+  ((dzAlbsRes&&dzAlbsRes.data)||[]).forEach(al=>{
+   if(!al||!al.id||!al.title)return;
+   const rt=String(al.record_type||'').toLowerCase();
+   const rd=al.release_date||'';
+   addRel({id:'dz:'+al.id,title:al.title,cover:al.cover_xl||al.cover_big||al.cover_medium||'',date:rd,year:rd.slice(0,4),kind:(rt==='album'||rt==='ep')?rt:'single'});
+  });
+  const addItAlbs=(res,expId)=>{
+   ((res&&res.results)||[]).forEach(al=>{
+    if(!al||al.wrapperType!=='collection'||!al.collectionId||!al.collectionName)return;
+    if(expId&&al.artistId&&String(al.artistId)!==String(expId))return;
+    if(/various\s+artists/i.test(String(al.artistName||''))||String(al.collectionType||'').toLowerCase()==='compilation')return;
+    const tc=Number(al.trackCount||0);
+    const isS=/\s*-\s*Single\s*$/i.test(al.collectionName)||tc<=2;
+    const isEp=/\s*-\s*EP\s*$/i.test(al.collectionName)||(tc>=3&&tc<=6);
+    const rd=al.releaseDate?String(al.releaseDate).slice(0,10):'';
+    addRel({id:String(al.collectionId),title:al.collectionName.replace(/\s*-\s*(?:Single|EP)\s*$/i,'').trim(),cover:al.artworkUrl100?al.artworkUrl100.replace('100x100bb','600x600bb'):'',date:rd,year:rd.slice(0,4),kind:isS?'single':(isEp?'ep':'album')});
+   });
+  };
+  addItAlbs(itKzAlbs,itKz&&itKz.artistId);
+  addItAlbs(itUsAlbs,itUs&&itUs.artistId);
+  const allReleases=[...relMap.values()].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+
+  const dispEa=extractTrackArtists({a:displayName,n:''});
+  const songsOut=[],seenT=new Set();
+  const pushSong=(item)=>{
+   if(!item||!item.n||classifyTrackVersion(item)!=='original')return;
+   const k=canonTrackTitle(item).replace(/\s+/g,'');
+   if(!k||seenT.has(k))return;
+   const ea=extractTrackArtists(item);
+   if(!_sameCanonicalArtist(ea,dispEa))return;
+   seenT.add(k);
+   const isPrimary=(ea.primaryCompact===dispEa.primaryCompact||(dispEa.primaryPhon&&ea.primaryPhon===dispEa.primaryPhon));
+   songsOut.push({...item,isPrimary,isFeat:!isPrimary||ea.featured.length>0,playStats:null});
+  };
+  ((dzTopRes&&dzTopRes.data)||[]).forEach(x=>{
+   if(!x||!x.title)return;
+   const contribs=(x.contributors||[]).map(c=>c&&c.name).filter(Boolean);
+   const artS=contribs.length?contribs.join(', '):((x.artist&&x.artist.name)||displayName);
+   pushSong({id:'dz:'+x.id,file:'dz:'+x.id,n:x.title.trim(),a:artS,d:Number(x.duration||0),origD:Number(x.duration||0),url:x.preview||'',cover:(x.album&&(x.album.cover_xl||x.album.cover_big||x.album.cover_medium))||'',src:'Deezer',full:false});
+  });
+  ((itTopSongs&&itTopSongs.results)||[]).filter(x=>x&&x.wrapperType==='track'&&x.trackName&&(!itPrimary||String(x.artistId)===String(itPrimary.artistId))).forEach(x=>{
+   pushSong({id:'itunes:'+x.trackId,file:'itunes:'+x.trackId,n:x.trackName.trim(),a:(x.artistName||displayName).trim(),d:Math.round((x.trackTimeMillis||30000)/1000),origD:Math.round((x.trackTimeMillis||30000)/1000),url:x.previewUrl||'',cover:x.artworkUrl100?x.artworkUrl100.replace('100x100bb','600x600bb'):'',src:'iTunes',full:false});
+  });
+
+  const ids={};
+  if(itPrimary&&itPrimary.artistId)ids.appleArtistId=String(itPrimary.artistId);
+  if(dzArt&&dzArt.id)ids.deezerArtistId=String(dzArt.id);
+  const stats=[];
+  if(dzArt&&Number(dzArt.nb_fan||0)>0){
+   const fv=Number(dzArt.nb_fan);
+   stats.push({key:'deezer_fans',metric:'Подписчики',platform:'Deezer',value:fv,formatted:fmtPlays(fv),source:'Deezer Official API',updatedAt:nowIso});
+  }
+  const links=[];
+  if(itPrimary&&itPrimary.artistLinkUrl)links.push({platform:'Apple Music',url:itPrimary.artistLinkUrl});
+  if(dzArt&&dzArt.link)links.push({platform:'Deezer',url:dzArt.link});
+  if(wikiBio&&wikiBio.url)links.push({platform:'Wikipedia',url:wikiBio.url});
+  const genres=(itPrimary&&itPrimary.primaryGenreName&&itPrimary.primaryGenreName!=='Music')?[itPrimary.primaryGenreName]:[];
+  const av=(dzArt&&(dzArt.picture_xl||dzArt.picture_big))||(songsOut[0]&&songsOut[0].cover)||'';
+  return {
+   name:displayName,avatar:av,bio:(wikiBio&&wikiBio.bio)||'',bioSource:(wikiBio&&wikiBio.source)||'',
+   genres,country:'',region:'',ids,links,stats,
+   songs:songsOut.slice(0,40),albums:allReleases.slice(0,60),
+   topOrderSource:dzArt?'Deezer':'Apple Music',hasVerifiedPlays:false,playsPlatforms:[],
+   updatedAt:nowIso,_ts:Date.now()
+  };
+ };
+
+ try{
+  let prom=_ARTIST_PROF_INFLIGHT.get(profKey);
+  if(!prom){
+   prom=fetchFresh();
+   _ARTIST_PROF_INFLIGHT.set(profKey,prom);
+  }
+  const fresh=await prom;
+  _ARTIST_PROF_INFLIGHT.delete(profKey);
+  if(fresh&&fresh.name){
+   _ARTIST_PROF_MEM.set(profKey,fresh);
+   _artProfDisk[profKey]={...fresh,songs:(fresh.songs||[]).slice(0,25),albums:(fresh.albums||[]).slice(0,30)};
+   _saveArtProfDisk();
+   if(mySeq===_sheetSeq)renderFromProfile(fresh,false);
+  }else if(!memHit&&mySeq===_sheetSeq){
+   $('listTracks').innerHTML='<p class="sub">Не удалось найти подтверждённого исполнителя.</p>';
+  }
+ }catch(e){
+  _ARTIST_PROF_INFLIGHT.delete(profKey);
+  if(!memHit&&mySeq===_sheetSeq)$('listTracks').innerHTML='<p class="sub">Не удалось загрузить карточку артиста.</p>';
+ }
 }
 const GENRE_TILES=[
  {t:'Хип-хоп',sub:'Рэп и трэп',q:'русский рэп хит',a:'#7c3aed',b:'#1e1b4b',ico:'🎤'},
@@ -9714,7 +9855,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.27.0',APP_BUILD=811,NATIVE_BUILD=390;
+const APP_VERSION='7.28.0',APP_BUILD=812,NATIVE_BUILD=390;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
