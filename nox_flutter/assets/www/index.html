@@ -263,7 +263,7 @@ body.loading-track #pplay,body.loading-track #fplay,body.loading-track #mplay{an
 #pl .pn{height:100%;max-height:100%;border-radius:0;border:0;background:radial-gradient(ellipse 95% 58% at 50% 22%,rgba(var(--cov-rgb,255,255,255),.32) 0%,rgba(12,12,18,.97) 66%),#08080c;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(14px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));overflow:hidden!important;transition:transform .38s cubic-bezier(.22,1,.36,1)}
 #pl .hd{margin:0;flex:none}
 #covStage{position:relative;width:100%;margin:auto 0;display:flex;align-items:center;justify-content:center;touch-action:none;overflow-x:clip;overflow-y:visible}
-#covTrack{position:relative;width:min(76vw,312px);max-height:37vh;aspect-ratio:1;display:flex;align-items:center;justify-content:center;will-change:transform}
+#covTrack{position:relative;width:clamp(232px,78vw,340px);max-height:40dvh;aspect-ratio:1;display:flex;align-items:center;justify-content:center;will-change:transform}
 #pcov{width:100%;height:100%;border-radius:30px;font-size:84px;margin:0;border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 48px -12px rgba(var(--cov-rgb,255,255,255),.42),0 16px 32px rgba(0,0,0,.68);transform:scale(.94);transition:transform .36s cubic-bezier(.22,1,.36,1)}
 body.playing #pcov{transform:scale(1);box-shadow:0 28px 56px -10px rgba(var(--cov-rgb,255,255,255),.54),0 18px 36px rgba(0,0,0,.72)}
 .cov-side{position:absolute;top:0;width:100%;height:100%;border-radius:30px;font-size:84px;border:1px solid rgba(255,255,255,.2);box-shadow:0 16px 36px rgba(0,0,0,.55);opacity:0;transform:scale(.88);pointer-events:none}
@@ -273,7 +273,7 @@ body.vinyl .cov-side{border-radius:50%}
 #pl h1{font-size:22px;margin:4px 0 2px}
 #pa{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,.25);text-underline-offset:3px}
 .tm{display:flex;justify-content:space-between;width:100%;color:var(--mu);font-size:13px;margin-top:6px}
-.ctl{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:16px;max-width:320px}
+.ctl{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:16px;max-width:clamp(280px,78vw,344px)}
 .ctl .big{width:72px;height:72px}
 #pbar{cursor:pointer;height:8px;padding:0}
 #toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translate3d(-50%,-18px,0) scale(.94);opacity:0;visibility:hidden;pointer-events:none;background:rgba(24,24,32,.92);backdrop-filter:blur(16px);color:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 32px rgba(0,0,0,.55);padding:10px 18px;border-radius:99px;font-size:14px;font-weight:500;z-index:50;transition:opacity .28s var(--ease-ios),transform .34s var(--ease-spring),visibility 0s linear .34s;max-width:88%;text-align:center}
@@ -436,7 +436,7 @@ svg{stroke-width:1.7}
 .home-av:active{color:#fff;transform:scale(.95)}
 .sleep-pill{background:rgba(var(--cov-rgb,98,136,214),.20);border:1px solid rgba(var(--cov-rgb,98,136,214),.38);box-shadow:none;font-weight:500}
 /* First Screen Full-Viewport Stage — colorful aura, swipe carousel & subtle live details */
-.fl-top{min-height:calc(100dvh - 124px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.fl-top{min-height:calc(100dvh - 116px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;justify-content:space-between;align-items:center}
 .flow-hero{width:100%;margin:auto 0;border-radius:0;padding:8px 0 6px;background:transparent;border:0;overflow:visible;display:flex;flex-direction:column;align-items:center;text-align:center}
 .flow-hero-top,.flow-hero-title{display:none!important}
 .fl-status{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;margin-bottom:16px;font-size:12px;font-weight:500;letter-spacing:.03em;color:rgba(255,255,255,.62)}
@@ -448,24 +448,24 @@ body.playing .fl-status .fl-eq i:nth-child(3){animation:eqBar .68s ease-in-out .
 body.empty .fl-status{display:none!important}
 .fl-main{position:relative;width:calc(100% + 40px);margin:0 -20px;padding:0;display:flex;justify-content:center;align-items:center;overflow:hidden;touch-action:pan-y}
 .fl-main::before{content:"";position:absolute;left:50%;top:50%;width:350px;height:350px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(var(--cov-rgb,98,136,214),.46) 0%,rgba(var(--cov-rgb,98,136,214),.16) 46%,transparent 72%);pointer-events:none;z-index:0}
-#fcovTrack{position:relative;z-index:1;width:min(61vw,240px);height:min(61vw,240px);display:flex;align-items:center;justify-content:center;will-change:transform}
+#fcovTrack{position:relative;z-index:1;width:clamp(220px,64vw,296px);height:clamp(220px,64vw,296px);display:flex;align-items:center;justify-content:center;will-change:transform}
 #fcov{position:relative;z-index:2;width:100%;height:100%;border-radius:20px;border:1px solid rgba(255,255,255,.13);box-shadow:0 28px 66px -10px rgba(var(--cov-rgb,98,136,214),.46),0 18px 40px rgba(0,0,0,.80);transform:scale(1);opacity:1;will-change:transform,opacity;transition:none}
 body.playing #fcov{transform:scale(1);box-shadow:0 34px 78px -10px rgba(var(--cov-rgb,98,136,214),.58),0 20px 44px rgba(0,0,0,.84)}
 #fcov .cov-img,#fcovPrev .cov-img,#fcovNext .cov-img{animation:none!important}
 .fcov-side{position:absolute;top:0;width:100%;height:100%;border-radius:20px;font-size:48px;border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 42px rgba(0,0,0,.65);opacity:.22;transform:scale(.84);pointer-events:none;will-change:transform,opacity;transition:none}
 #fcovPrev{right:calc(100% + 22px)}
 #fcovNext{left:calc(100% + 22px)}
-.fl-track-btn{position:relative;z-index:1;width:100%;max-width:304px;margin-top:20px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;background:transparent;border:0;touch-action:pan-y;will-change:transform,opacity}
-.fl-track-btn b{display:block;max-width:100%;font-size:21px;font-weight:600;letter-spacing:-.022em;line-height:1.22;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-track-btn{position:relative;z-index:1;width:100%;max-width:clamp(280px,84vw,376px);margin-top:20px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;background:transparent;border:0;touch-action:pan-y;will-change:transform,opacity}
+.fl-track-btn b{display:block;max-width:100%;font-size:clamp(19px,5vw,23px);font-weight:600;letter-spacing:-.022em;line-height:1.22;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-track-btn small{display:block;max-width:100%;font-size:14.5px;font-weight:400;color:rgba(255,255,255,.56);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
-#fseek{position:relative;z-index:1;display:block!important;width:100%;max-width:244px;margin:12px auto 0;padding:8px 0 4px!important}
+#fseek{position:relative;z-index:1;display:block!important;width:100%;max-width:clamp(244px,76vw,344px);margin:12px auto 0;padding:8px 0 4px!important}
 #fseek .bar{height:2.5px;background:rgba(255,255,255,.14);border-radius:99px;margin:0}
 #fseek.d .bar{height:5px}
 #fseek #fbar{background:linear-gradient(90deg,rgba(var(--cov-rgb,98,136,214),.88),#ffffff);box-shadow:0 0 10px rgba(var(--cov-rgb,98,136,214),.65)}
-.fl-tm{position:relative;z-index:1;display:flex;justify-content:space-between;width:100%;max-width:244px;margin:2px auto 0;font-size:11px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.36)}
+.fl-tm{position:relative;z-index:1;display:flex;justify-content:space-between;width:100%;max-width:clamp(244px,76vw,344px);margin:2px auto 0;font-size:11px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.36)}
 body.empty .fl-tm{display:none!important}
-.fl-ctl{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:28px;width:auto;margin-top:14px}
-.fl-ctl .big{width:60px;height:60px;background:#ffffff;color:#000000;border:0;box-shadow:0 10px 30px rgba(var(--cov-rgb,98,136,214),.34),0 8px 24px rgba(0,0,0,.55)}
+.fl-ctl{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:clamp(24px,7vw,34px);width:auto;margin-top:14px}
+.fl-ctl .big{width:clamp(58px,14.5vw,68px);height:clamp(58px,14.5vw,68px);background:#ffffff;color:#000000;border:0;box-shadow:0 10px 30px rgba(var(--cov-rgb,98,136,214),.34),0 8px 24px rgba(0,0,0,.55)}
 .fl-ctl .big svg{width:24px;height:24px}
 .fl-ctl .hl,.fl-ctl .fl-skip{width:46px;height:46px;border-radius:50%;background:transparent;border:0;box-shadow:none;backdrop-filter:none;display:grid;place-items:center;color:rgba(255,255,255,.78)}
 .fl-ctl .hl svg,.fl-ctl .fl-skip svg{width:23px;height:23px}
@@ -524,7 +524,7 @@ body.playing .rel-card .eq-ov i:nth-child(3){animation:eqBar .68s ease-in-out .3
 .stat-card{border-radius:14px;background:#0d0d10;border:1px solid rgba(255,255,255,.07);box-shadow:none}
 .pc{padding:0;background:transparent;border:0;box-shadow:none;min-height:0;gap:7px}
 .pl-cov{border-radius:14px;border:0;box-shadow:0 10px 24px rgba(0,0,0,.5)}
-.pc.new{border-radius:14px;border:1px dashed rgba(255,255,255,.12);background:transparent;min-height:152px}
+.pc.new{border-radius:14px;border:1px dashed rgba(255,255,255,.12);background:transparent;min-height:0;aspect-ratio:1}
 /* Mini-Player — hidden on Home to eliminate duplication; minimal bar on Search/Collection */
 body[data-s="flow"] #mini{opacity:0!important;pointer-events:none!important;transform:translate(-50%,16px)!important}
 #mini{bottom:calc(62px + env(safe-area-inset-bottom,0px));width:calc(100% - 20px);max-width:460px;height:54px;border-radius:14px;padding:6px 10px 6px 8px;gap:10px;background:rgba(14,14,18,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.09);box-shadow:0 12px 30px rgba(0,0,0,.72)}
@@ -935,7 +935,7 @@ html.has-svg-backdrop #nav,html.has-svg-backdrop #mini,html.has-svg-backdrop #pl
 
 /* Mobile Floating Liquid Glass Mini-Player (instant snap on tab switch, zero late fade-in) */
 #mini{
- bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;
+ bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
  width:calc(100% - 28px)!important;max-width:452px!important;
  height:58px!important;border-radius:22px!important;padding:7px 10px 7px 8px!important;
  background:var(--lg-bg),var(--lg-tint)!important;
@@ -1094,9 +1094,9 @@ body.playing #pcov{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 34px 76px -1
 .row.on{background:linear-gradient(90deg,rgba(var(--cov-rgb,124,136,214),.18),rgba(255,255,255,.04))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)!important}
 
 /* Android GPU-friendly Liquid Glass fallback (keeps specular rim, drops heavy backdrop-filter) */
-html.is-android #nav,html.is-android #mini,html.is-android #lyrCtl,html.is-android #noxIsland,html.is-android #toast,html.is-android #otaBanner,html.is-android #netBar,html.is-android #pl .hd .ib{
+html.is-android #nav,html.is-android #mini,html.is-android #lyrCtl,html.is-android #noxIsland,html.is-android #toast,html.is-android #otaBanner,html.is-android #netBar,html.is-android #pl .hd .ib,html.is-android #pl .bot,html.is-android .sheet .pn,html.is-android .hl,html.is-android .rk-badge{
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
- background:var(--lg-bg),rgba(15,15,21,.94)!important;
+ background:var(--lg-bg),rgba(15,15,21,.95)!important;
 }
 /* Ensure OLED & Eco theme overrides win over base glass tokens without altering default Liquid Glass look */
 body.theme-oled{--bg:#000000;--glass-bg:rgba(0,0,0,.92);--lg-bg:rgba(0,0,0,.92);background:#000000!important}
@@ -2838,24 +2838,32 @@ async function go(i,autoplay=true,resOpts={}){
  // Мгновенно останавливаем прошлый трек (но в фоне на iOS не ставим на паузу до готовности нового src, чтобы iOS не усыпил WebView!)
  const isBg=!!document.hidden;
  _stopWebFade();_cfLock=-1;_cfPrewarm=-1;_histRecordedCur=-1;
- // Выставляем loading/play ДО pPause(true), чтобы событие pause не мигало body.playing и обложкой #pcov!
+ // Быстрый старт: пропускаем await IndexedDB если трек не скачан оффлайн, и не блокируем звук обложкой!
  S.loading=true;
  S.play=!!autoplay;
  S.cur=i;S.t=0;_retryGuard=-1;_endedGuard=-1;
+ const covProm=(_isWeakCover(_getBestCoverRaw(T[i])))?findCover(T[i]).catch(()=>null):null;
+ // 0. Instant Fast-Path: если у онлайн-трека уже готовый стабильный URL (90% кликов!) — отправляем в ExoPlayer/AVPlayer в 0ms ДО upd()!
+ const _canFastPlay=!forceResolve&&!_castDevice&&!_connectTarget&&!isTrackOffline(T[i])&&T[i].full&&T[i].url&&!T[i].url.startsWith('sc-direct:')&&!T[i].url.startsWith('mp3-direct:')&&!_VOLATILE_CDN_RE.test(T[i].url)&&!_isBadTrackCandidate(T[i])&&!/itunes\.apple\.com/i.test(T[i].url);
+ if(_canFastPlay){
+  const fastSrc=fixNoxUrl(T[i].url);
+  S.loading=false;_flowFailStreak=0;_natQueueSyncedForCur=-1;
+  pLoad(fastSrc,T[i],autoplay);
+  upd();
+  if(covProm){covProm.then(()=>{if(seq===_playSeq&&S.cur===i){const art=_artworkUrlForSystem(T[i]);if(art)postNative({type:'avUpdateArtwork',artwork:art});upd()}}).catch(()=>{})}
+  setTimeout(()=>{if(seq===_playSeq&&S.cur===i){_syncNativeQueue(i);ensureStudioDuration(T[i]);prefetchNext(i)}},85);
+  return;
+ }
  if(!isBg)pPause(true);
  upd();
- // Параллельно подтягиваем чистую квадратную обложку ДО старта нативного плеера, чтобы экран блокировки сразу получил её!
- const covProm=(_isWeakCover(_getBestCoverRaw(T[i])))?findCover(T[i]).catch(()=>null):null;
- // 1. Если трек скачан оффлайн — играем мгновенно без интернета!
- const offSrc=forceResolve?null:await getOfflineBlobUrl(T[i]);
+ // 1. Если трек скачан оффлайн — играем мгновенно без интернета и без задержки на обложку!
+ const offSrc=(forceResolve||!isTrackOffline(T[i]))?null:await getOfflineBlobUrl(T[i]);
  if(seq!==_playSeq)return;
  if(offSrc){
-  if(!isBg&&covProm&&!(T[i].cover||coverCache[T[i].file]))await Promise.race([covProm,new Promise(r=>setTimeout(r,350))]);
-  if(seq!==_playSeq)return;
   S.loading=false;_flowFailStreak=0;_natQueueSyncedForCur=-1;
-  _syncNativeQueue(i);
   pLoad(offSrc,T[i],autoplay);
-  prefetchNext(i);
+  upd();
+  setTimeout(()=>{if(seq===_playSeq&&S.cur===i){_syncNativeQueue(i);prefetchNext(i)}},85);
   return;
  }
  // 2. В нативном iOS .ipa: прямой быстрый резолв SoundCloud или MP3 320 kbps (0.2-0.4 сек, без Android-сервера!)
@@ -2913,7 +2921,7 @@ async function go(i,autoplay=true,resOpts={}){
  }
  if(seq!==_playSeq)return;
  if(T[i].url)T[i].url=fixNoxUrl(T[i].url);
- let src=IS_NATIVE?T[i].url:await getCachedAudioSrc(T[i].url);
+ let src=(IS_NATIVE||USE_NAT_AV())?T[i].url:await getCachedAudioSrc(T[i].url);
  if(seq!==_playSeq)return;
  // Вторая страховка: если после первой попытки ссылка всё ещё пустая или нераскрытая — ищем без кэша!
  if(!src||src.startsWith('sc-direct:')||src.startsWith('mp3-direct:')||(!T[i].full&&/itunes\.apple\.com/i.test(src))){
@@ -2921,7 +2929,7 @@ async function go(i,autoplay=true,resOpts={}){
   await resolveFullStream(T[i],{skipCache:true}).catch(()=>{});
   if(seq!==_playSeq)return;
   if(T[i].url)T[i].url=fixNoxUrl(T[i].url);
-  src=IS_NATIVE?T[i].url:await getCachedAudioSrc(T[i].url);
+  src=(IS_NATIVE||USE_NAT_AV())?T[i].url:await getCachedAudioSrc(T[i].url);
   if(seq!==_playSeq)return;
  }
  S.loading=false;
@@ -3169,7 +3177,16 @@ function upd(){
  }
  const q=queue(),p=q.indexOf(S.cur),n=q[(p+1+q.length)%q.length];$('fnext').textContent=n===undefined||n===S.cur?'':('Дальше: '+T[n].n+' — '+T[n].a);
  const db=$('devBtn');if(db)db.classList.toggle('on',!!(_castDevice||_connectTarget||(_devState&&(_devState.airplay.connected||(_devState.audioOut.activeSinkId&&_devState.audioOut.activeSinkId!=='default')))));
- bars();if(S.tab==='lib'){_listsDirty=false;renderLists()}else _listsDirty=true;updateMediaSession(t,playing);updateTvUi();
+ bars();
+ if(S.tab==='lib'){
+  if(_listsDirty){_listsDirty=false;renderLists()}
+  else{
+   // O(1) подсветка активного трека в списке вместо перерисовки 150+ DOM-узлов при каждом клике!
+   document.querySelectorAll('#s-lib .row.on').forEach(el=>el.classList.remove('on'));
+   document.querySelectorAll(`#s-lib [data-play="${S.cur}"]`).forEach(el=>{const r=el.closest('.row');if(r)r.classList.add('on')});
+  }
+ }else _listsDirty=true;
+ updateMediaSession(t,playing);updateTvUi();
  if($('listSheet').classList.contains('on')&&$('listSheet').classList.contains('lyr-mode')&&_lyrTrackIdx!==S.cur){
   openLyricsSheet();
  }
@@ -10564,7 +10581,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.32.0',APP_BUILD=816,NATIVE_BUILD=390;
+const APP_VERSION='7.33.0',APP_BUILD=817,NATIVE_BUILD=390;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -10797,7 +10814,8 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
  let ledgesByTab={flow:[],search:[],lib:[]};
  let activeLedges=[],ledgeTick=0,ledgeDirty=true,syncUntil=0;
  const markLedgesDirty=(ms=480)=>{ledgeDirty=true;syncUntil=Math.max(syncUntil,performance.now()+ms)};
- document.querySelectorAll('.scr').forEach(sc=>sc.addEventListener('scroll',()=>markLedgesDirty(360),{passive:true}));
+ let _scrollingUntil=0,_lastLedgeSync=0;
+ document.querySelectorAll('.scr').forEach(sc=>sc.addEventListener('scroll',()=>{_scrollingUntil=performance.now()+140;markLedgesDirty(360)},{passive:true}));
  document.addEventListener('click',()=>markLedgesDirty(520),{passive:true});
 
  // Pre-render a soft powdery snowflake sprite once for silky 60-120fps realistic flakes
@@ -11008,11 +11026,11 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
  }
 
  function resize(){
-  DPR=Math.min(window.devicePixelRatio||1,isAnd?1.5:2);
+  DPR=isAnd?1:Math.min(window.devicePixelRatio||1,2);
   W=window.innerWidth;H=window.innerHeight;
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  const count=isAnd?38:(W>=820?92:66);
+  const count=isAnd?28:(W>=820?92:66);
   if(flakes.length<count){while(flakes.length<count)flakes.push(makeFlake(true))}
   else if(flakes.length>count){flakes.length=count}
   prewarmAllLedges();
@@ -11186,14 +11204,16 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
  function tick(now){
   if(!_shouldSnowRun()){raf=0;lastT=0;return}
   raf=requestAnimationFrame(tick);
-  // 40fps cap eliminates iOS WebKit Metal backdrop-filter tile flicker while remaining silky-smooth!
-  if(now-lastDraw<24)return;
+  // Android: 30fps cap + yield during active scroll/sheet so scrolling stays silky 60fps!
+  const minFrameMs=isAnd?33:24;
+  if(now-lastDraw<minFrameMs)return;
+  const inSheet=document.body.classList.contains('sheet-open');
+  if(isAnd&&(now<_scrollingUntil||inSheet))return;
   lastDraw=now;
   const dt=Math.min(0.05,(now-(lastT||now))/1000);lastT=now;
 
   // Smooth gyroscope tilt + damped spring pendulum update for the 3D baubles (DOM write only when angle moves >0.08deg)
   tiltDeg+=(tiltTarget-tiltDeg)*Math.min(1,dt*7);
-  const inSheet=document.body.classList.contains('sheet-open');
   if(!inSheet&&pendulums.length){
    const tSec=now*0.001;
    for(let i=0;i<pendulums.length;i++){
@@ -11218,7 +11238,8 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
    activeLedges=(ledgesByTab[curTabKey]&&ledgesByTab[curTabKey].length)?ledgesByTab[curTabKey]:scanLedges();
    ledgeDirty=false;
   }
-  if(ledgeDirty||ptr.active||now<syncUntil){
+  if((ledgeDirty||ptr.active||now<syncUntil)&&(now-_lastLedgeSync>(isAnd?140:48))){
+   _lastLedgeSync=now;
    syncLedgeRects();
    ledgeDirty=false;
   }

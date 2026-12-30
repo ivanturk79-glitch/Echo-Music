@@ -1,8 +1,8 @@
 {
-  "version": "7.32.0",
-  "build": 816,
+  "version": "7.33.0",
+  "build": 817,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "92e6b306abf690055f03e5dc4f11f7f13690daae6182c16361a264d700670434",
-  "notes": "Полный Android-аудит: идемпотентные MediaSession play/pause/stop + ползунок seekto на Android, защита от перекрытия экранной клавиатурой (body.kbd-open), SafeArea + PopScope + сброс аудиофокуса при отключении наушников в Flutter и корректный Cast URL при 127.0.0.1 на Termux"
+  "sha256": "75801b255fe3ce749f34515e0dddb1809cea58521b1d40491aa4616e9bf0349b",
+  "notes": "Критическая оптимизация Android: Instant Fast-Path старта аудио (0ms до avLoad), O(1) подсветка треков без перерисовки DOM, DPR=1/30fps + пауза снега при скролле и открытии шторок, снятие backdrop-filter на шторках Android, и адаптивные пропорции clamp() для мобильных экранов (360px-450px)"
 }
