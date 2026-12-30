@@ -3795,7 +3795,10 @@ function openHiddenSheet(){
  open('listSheet');
 }
 const _TR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
-const _PH={'скалли':'scally','милано':'milano','майот':'mayot','мияги':'miyagi','моргенштерн':'morgenshtern','скриптонит':'scriptonite','кизару':'kizaru','фараон':'pharaoh','оксимирон':'oxxxymoron','тейп':'tape','биг бейби тейп':'big baby tape','ог буда':'og buda','буда':'buda','платина':'platina','сода лав':'soda luv','яникс':'yanix','фэйс':'face','элджей':'eldzhey','федук':'feduk','тимати':'timati','баста':'basta','земфира':'zemfira','инстасамка':'instasamka','гонфладд':'gone fludd','гонфлад':'gone fludd','гон флад':'gone fludd','лсп':'lsp','нойз':'noize mc','слава марлоу':'slava marlow','хаски':'husky','киш':'король и шут','хчо':'xcho','мадкид':'madk1d','мэдкид':'madk1d','вилиан':'villian','виллиан':'villian','макан':'macan','бушидо жо':'bushido zho','бушидо':'bushido zho','френдли таг':'friendly thug 52 ngg','алблак':'alblak 52','арни':'aarne','токсис':'toxi$','айсгергерт':'icegergert','кай энджел':'kai angel','найн майс':'9mice','9майс':'9mice','херонвотер':'heronwater','ловв66':'lovv66','лавв66':'lovv66','мона':'mona','нилетто':'niletto','джаконе':'jakone','зиверт':'zivert','джони':'jony','андро':'andro','дрейк':'drake','дрэйк':'drake','лил текка':'lil tecca','лил тека':'lil tecca','плейбой карти':'playboi carti','плэйбой карти':'playboi carti','плей бой карти':'playboi carti','плэй бой карти':'playboi carti','карти':'playboi carti','лил узи верт':'lil uzi vert','лил учи верт':'lil uzi vert','лил узи':'lil uzi vert','тревис скотт':'travis scott','трэвис скотт':'travis scott','тревис':'travis scott','викенд':'the weeknd','уикенд':'the weeknd','кендрик ламар':'kendrick lamar','кендрик':'kendrick lamar','канье уэст':'kanye west','канье вест':'kanye west','канье':'kanye west','фьючер':'future','билли айлиш':'billie eilish','тейлор свифт':'taylor swift','эминем':'eminem','лил пип':'lil peep','джус ворлд':'juice wrld','икстентасьон':'xxxtentacion','метро бумин':'metro boomin','21 сэведж':'21 savage','дон толивер':'don toliver','кен карсон':'ken carson','дестрой лонли':'destroy lonely','йит':'yeat','франк оушен':'frank ocean','асап роки':'a$ap rocky','лана дель рей':'lana del rey','пост малон':'post malone','сза':'sza','риана':'rihanna','бруно марс':'bruno mars','эд ширан':'ed sheeran','коулдплей':'coldplay','имаджин дрэгонс':'imagine dragons','линкин парк':'linkin park','рамштайн':'rammstein','нирвана':'nirvana'};
+const _PH={'скалли милано':'scally milano','скалли':'scally','милано':'milano','майот':'mayot','майотт':'mayot','мияги и эндшпиль':'miyagi & andy panda','мияги':'miyagi','энди панда':'andy panda','моргенштерн':'morgenshtern','скриптонит':'scriptonite','кизару':'kizaru','фараон':'pharaoh','оксимирон':'oxxxymoron','биг бейби тейп':'big baby tape','тейп':'tape','ог буда':'og buda','буда':'buda','платина':'platina','сода лав':'soda luv','яникс':'yanix','фэйс':'face','элджей':'eldzhey','федук':'feduk','тимати':'timati','баста':'basta','земфира':'zemfira','инстасамка':'instasamka','гонфладд':'gone.fludd','гонфлад':'gone.fludd','гон флад':'gone.fludd','gone fludd':'gone.fludd','gonefludd':'gone.fludd','лсп':'lsp','нойз':'noize mc','слава марлоу':'slava marlow','хаски':'husky','киш':'король и шут','хчо':'xcho','мадкид':'madk1d','мэдкид':'madk1d','вилиан':'villian','виллиан':'villian','макан':'macan','бушидо жо':'bushido zho','бушидо':'bushido zho','френдли таг':'friendly thug 52 ngg','алблак':'alblak 52','арни':'aarne','токсис':'toxi$','айсгергерт':'icegergert','кай энджел':'kai angel','найн майс':'9mice','9майс':'9mice','херонвотер':'heronwater','ловв66':'lovv66','лавв66':'lovv66','мона':'mona','нилетто':'niletto','джаконе':'jakone','зиверт':'zivert','джони':'jony','андро':'andro','дрейк':'drake','дрэйк':'drake','лил текка':'lil tecca','лил тека':'lil tecca','плейбой карти':'playboi carti','плэйбой карти':'playboi carti','плей бой карти':'playboi carti','плэй бой карти':'playboi carti','play boy carti':'playboi carti','playboicarti':'playboi carti','карти':'playboi carti','sir cartier':'playboi carti','лил узи верт':'lil uzi vert','лил учи верт':'lil uzi vert','лил узи':'lil uzi vert','тревис скотт':'travis scott','трэвис скотт':'travis scott','тревис скот':'travis scott','трэвис скот':'travis scott','тревис':'travis scott','трэвис':'travis scott','la flame':'travis scott','викенд':'the weeknd','уикенд':'the weeknd','abel tesfaye':'the weeknd','кендрик ламар':'kendrick lamar','кендрик':'kendrick lamar','k-dot':'kendrick lamar','kdot':'kendrick lamar','канье уэст':'kanye west','канье вест':'kanye west','канье':'kanye west','yeezy':'kanye west','фьючер':'future','билли айлиш':'billie eilish','тейлор свифт':'taylor swift','эминем':'eminem','slim shady':'eminem','лил пип':'lil peep','джус ворлд':'juice wrld','juice world':'juice wrld','икстентасьон':'xxxtentacion','xxx tentacion':'xxxtentacion','метро бумин':'metro boomin','21 сэведж':'21 savage','дон толивер':'don toliver','кен карсон':'ken carson','дестрой лонли':'destroy lonely','йит':'yeat','франк оушен':'frank ocean','асап роки':'a$ap rocky','asap rocky':'a$ap rocky','лана дель рей':'lana del rey','пост малон':'post malone','сза':'sza','риана':'rihanna','бруно марс':'bruno mars','эд ширан':'ed sheeran','коулдплей':'coldplay','имаджин дрэгонс':'imagine dragons','линкин парк':'linkin park','рамштайн':'rammstein','нирвана':'nirvana','виктор цой':'кино','ноггано':'баста','салуки':'saluki','маркул':'markul','обладает':'obladaet'};
+const _CANON_ARTISTS_LIST=[
+ 'Playboi Carti','Travis Scott','Kendrick Lamar','MAYOT','GONE.Fludd','Kanye West','The Weeknd','Drake','Lil Uzi Vert','Future','Metro Boomin','21 Savage','Don Toliver','Ken Carson','Destroy Lonely','Yeat','Frank Ocean','A$AP Rocky','Lana Del Rey','Post Malone','SZA','Billie Eilish','Eminem','Juice WRLD','XXXTENTACION','Lil Peep','Lil Tecca','Pop Smoke','Gunna','Young Thug','Tyler, The Creator','Rihanna','Bruno Mars','Taylor Swift','Ed Sheeran','Coldplay','Imagine Dragons','Linkin Park','Rammstein','Nirvana','Arctic Monkeys','The Neighbourhood','Chase Atlantic','Tame Impala','Cigarettes After Sex','Joji','Daft Punk','Kordhell','DVRST','MACAN','Miyagi & Andy Panda','Miyagi','Скриптонит','Баста','Big Baby Tape','OG Buda','Kizaru','BUSHIDO ZHO','Scally Milano','SODA LUV','Aarne','Obladaet','Toxi$','PHARAOH','Saluki','Markul','Платина','FRIENDLY THUG 52 NGG','ALBLAK 52','163ONMYNECK','Heronwater','LOVV66','Kai Angel','9mice','madk1d','Jakone','A.V.G','Xcho','HammAli & Navai','MONA','JONY','Andro','Zivert','NILETTO','Feduk','Элджей','LSP','Oxxxymoron','Morgenshtern','Instasamka','Noize MC','Slava Marlow','Husky','Три дня дождя','Король и Шут','Кишлак','Кино','Земфира','Нервы','Мукка','pyrokinesis','Молчат Дома','Пошлая Молли','Гио Пика','Каспийский Груз','Гуф','Jah Khalib','ICEGERGERT'
+];
 const _RU_QWERTY={'й':'q','ц':'w','у':'e','к':'r','е':'t','н':'y','г':'u','ш':'i','щ':'o','з':'p','х':'[','ъ':']','ф':'a','ы':'s','в':'d','а':'f','п':'g','р':'h','о':'j','л':'k','д':'l','ж':';','э':"'",'я':'z','ч':'x','с':'c','м':'v','и':'b','т':'n','ь':'m','б':',','ю':'.'};
 const _RU_GARBLE_RE=/(?:^[ыьъй][бвгджзклмнпрстфхцчшщ]|кф|фс|тщ|ыщ|щ[ьъ]|дш|вкф|ьф|пщв|срф|[бвгджзклмнпрстфхцчшщ]{4,})/i;
 function fixWrongLayout(q){
@@ -3812,13 +3815,63 @@ const _PH_KEYS_SORTED=Object.keys(_PH).sort((a,b)=>b.length-a.length);
 const _PH_RES=_PH_KEYS_SORTED.map(k=>[new RegExp('(?<![а-яёa-z0-9])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![а-яёa-z0-9])','gi'),_PH[k]]);
 function fixArtistQuery(q){
  let low=fixWrongLayout(q).toLowerCase().trim();
- // Заменяем русские написания артистов на латиницу (майот -> mayot, дрэйк -> drake) строго по границам слов, чтобы «кишлак» не портился от «киш»!
+ // Заменяем русские написания и псевдонимы артистов строго по границам слов, чтобы «кишлак» не портился от «киш»!
  for(const [re,val] of _PH_RES){
   low=low.replace(re,val);
  }
  return low.replace(/\s+/g,' ').trim();
 }
-const _REMIX_RE=/\b(remix|edit|bootleg|rework|mashup|slowed|slow|reverb|nightcore|sped\s*up|speed\s*up|pitch\w*|8d|bass\s*boost\w*|bassboosted|432\s*hz|chopped|screwed|sing\s*off|retouch|alternate\s*intro|1\s*hour|looped|instrumental|karaoke|cover|ai\s*cover|ai\s*voice|live|tribute|ringtone|type\s*beat|reaction|reacts|snippet|teaser|parody|meme|freestyle|remake|recreation|flip|acoustic|piano|guitar|orchestra|minecraft|indian\s+version|asian\s+parody|ремикс|минус|кавер|караоке|бит|реакция|сниппет|отрывок|слив|разбор|замедл\w*|ускор\w*|басс\w*|пародия|мем|фристайл|акустик\w*)\b/i;
+function normalizeMusicText(s){
+ let str=String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ё/g,'е');
+ // Стилизации внутри слов: FE!N -> fein, P!nk -> pink, A$AP -> asap, Toxi$ -> toxis, L$D -> lsd
+ str=str.replace(/(?<=[a-zа-я0-9])!(?=[a-zа-я0-9])/gi,'i')
+        .replace(/\$/g,'s')
+        .replace(/(?<=[a-zа-я])@(?=[a-zа-я])/gi,'a')
+        .replace(/\b(\w+)\.(\w+)\b/g,'$1 $2');
+ return str.replace(/[а-я]/g,c=>_TR[c]??c).replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
+}
+function compactMusicText(s){return normalizeMusicText(s).replace(/\s+/g,'')}
+function phoneticMusicText(s){
+ let p=normalizeMusicText(fixArtistQuery(s)||s);
+ p=p.replace(/ph/g,'f').replace(/kh/g,'h').replace(/ck/g,'k').replace(/qu/g,'k')
+    .replace(/ew/g,'u').replace(/yu/g,'u').replace(/oo/g,'u')
+    .replace(/w/g,'v').replace(/y/g,'i').replace(/c(?=[ei])/g,'s').replace(/c/g,'k')
+    .replace(/([a-z])\1+/g,'$1');
+ return p;
+}
+function damerauDist(a,b,maxD=2){
+ const al=a.length,bl=b.length;
+ if(Math.abs(al-bl)>maxD)return maxD+1;
+ if(a===b)return 0;
+ const dp=Array.from({length:al+1},()=>new Int16Array(bl+1));
+ for(let i=0;i<=al;i++)dp[i][0]=i;
+ for(let j=0;j<=bl;j++)dp[0][j]=j;
+ for(let i=1;i<=al;i++){
+  let rowMin=maxD+1;
+  for(let j=1;j<=bl;j++){
+   const cost=a[i-1]===b[j-1]?0:1;
+   let v=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+cost);
+   if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,dp[i-2][j-2]+1);
+   dp[i][j]=v;
+   if(v<rowMin)rowMin=v;
+  }
+  if(rowMin>maxD)return maxD+1;
+ }
+ return dp[al][bl];
+}
+const _REMIX_RE=/\b(remix|edit|bootleg|rework|mashup|mash[\s-]*up|slowed|slow\s*\+?\s*reverb|reverb|nightcore|sped\s*up|speed\s*up|spedup|speed\s*song|pitch\w*|8d|bass\s*boost\w*|bassboosted|432\s*hz|chopped|screwed|sing\s*off|retouch|alternate\s*intro|1\s*hour|10\s*hours|looped|instrumental|karaoke|cover|ai\s*cover|ai\s*voice|live|tribute|ringtone|type\s*beat|reaction|reacts|snippet|teaser|parody|meme|freestyle|remake|recreation|flip|acoustic|unplugged|piano\s*version|guitar\s*cover|orchestra|lullaby|8[\s-]*bit|minecraft|indian\s+version|asian\s+parody|ремикс|минус|минусовка|кавер|караоке|бит|реакция|сниппет|отрывок|слив|разбор|замедл\w*|ускор\w*|басс\w*|пародия|мем|фристайл|акустик\w*|лайв|концерт|мэшап|мешап|инструментал|трибьют)\b/i;
+const _VERSION_PATTERNS=[
+ ['trash',/\b(reaction|reacts|snippet|teaser|parody|meme|ringtone|1\s*hour|10\s*hours|looped|full\s*album|playlist|minecraft|indian\s+version|asian\s+parody|реакция|сниппет|отрывок|слив|разбор|пародия|мем|текст\s*песни)\b/i],
+ ['cover',/\b(cover|ai\s*cover|ai\s*voice|tribute|karaoke|originally\s+performed|made\s+famous|in\s+the\s+style\s+of|soundalike|lullaby|8[\s-]*bit|piano\s*(?:cover|version)|guitar\s*cover|string\s*quartet|orchestra|кавер|перепевка|трибьют|караоке)\b/i],
+ ['mashup',/\b(mashup|mash[\s-]*up|мешап|мэшап)\b/i],
+ ['slowed',/\b(slowed|slow\s*\+?\s*reverb|reverb|chopped|screwed|432\s*hz|замедл\w*)\b/i],
+ ['nightcore',/\b(nightcore|sped\s*up|speed\s*up|spedup|speed\s*song|ускор\w*)\b/i],
+ ['instrumental',/\b(instrumental|type\s*beat|backing\s*track|acapella|a\s*cappella|минус|минусовка|инструментал|акапелла)\b/i],
+ ['live',/\b(live|concert|unplugged|tiny\s*desk|colors\s*show|нашествие|концерт|лайв)\b/i],
+ ['remix',/\b(remix|bootleg|rework|flip|refix|vip\s*mix|club\s*mix|dub\s*mix|solo\s*edit|bass\s*boost\w*|8d|ремикс)\b/i]
+];
+const _TRIBUTE_ARTIST_RE=/\b(karaoke|tribute|lullaby|8[\s-]*bit|piano\s*tribute|vitamin\s*string|midnite\s*string|kidz\s*bop|cover\s*nation|soundalike|made\s*famous|originally\s*performed|acoustic\s*covers|instrumental\s*hits|sing\s*like|ringtone|type\s*beat|prod\.?\s*by|beatmaker)\b/i;
+const _INTACT_BANDS=new Set(['hammali & navai','miyagi & andy panda','tyler, the creator','above & beyond','chase & status','simon & garfunkel','edward sharpe & the magnetic zeros','король и шут','дайте танк (!)','дайте танк']);
 const _FEAT_RE=/\b(feat\.?|ft\.?|при\s*уч\.?)\b|,| & | x /i;
 const _COLORS=[['#ff9a6b','#5a2941'],['#6c8cff','#29234e'],['#bd79d8','#42234f'],['#48b7a2','#183b43'],['#df718b','#4a203b']];
 function pickColor(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return _COLORS[h%_COLORS.length]}
@@ -3893,23 +3946,77 @@ async function fetchITunes(q,limit=20,signal,country='KZ'){
   const res=await fetchWithTimeout(u,3800,signal);
   if(!res.ok)return [];
   const data=await res.json();
-  return (data.results||[]).filter(x=>x&&x.previewUrl&&x.trackName&&x.artistName).map(x=>{
+  return (data.results||[]).filter(x=>x&&x.previewUrl&&x.trackName&&x.artistName).map((x,idx)=>{
    const title=x.trackName.trim();
    const artist=x.artistName.trim();
    const cov=x.artworkUrl100?x.artworkUrl100.replace('100x100bb','600x600bb'):'';
    return {
     n:title,a:artist,file:'itunes:'+x.trackId,d:Math.round((x.trackTimeMillis||30000)/1000),origD:Math.round((x.trackTimeMillis||30000)/1000),
-    url:x.previewUrl,cover:cov,c:pickColor(artist+title),m:'Все',src:'iTunes',full:false
+    url:x.previewUrl,cover:cov,c:pickColor(artist+title),m:'Все',src:'iTunes',full:false,
+    artistId:x.artistId?String(x.artistId):'',trackId:x.trackId?String(x.trackId):'',
+    album:String(x.collectionName||'').trim(),releaseYear:x.releaseDate?String(x.releaseDate).slice(0,4):'',
+    _itRank:idx
    };
   });
  };
  let out=await run(country);
- if(country==='KZ'&&out.length<4){
+ if(country==='KZ'&&out.length<5){
   const us=await run('US').catch(()=>[]);
   const seen=new Set(out.map(x=>x.file));
   for(const x of us){if(!seen.has(x.file)){seen.add(x.file);out.push(x)}}
  }
  return out.slice(0,limit);
+}
+const _ARTIST_TOP_CACHE=new Map();
+async function fetchITunesArtistTop(artistName,limit=18,signal){
+ const key=normalizeMusicText(fixArtistQuery(artistName)||artistName);
+ if(!key||key.length<2)return [];
+ const cached=_ARTIST_TOP_CACHE.get(key);
+ if(cached&&Date.now()-cached.ts<600000)return cached.items;
+ try{
+  const qTerm=fixArtistQuery(artistName)||artistName;
+  const u='https://itunes.apple.com/search?'+new URLSearchParams({term:qTerm,entity:'musicArtist',limit:'5',country:'KZ'});
+  const r=await fetchWithTimeout(u,2800,signal);
+  if(!r||!r.ok)return [];
+  const d=await r.json();
+  const artists=(d.results||[]).filter(x=>x&&x.artistId&&x.artistName);
+  const hit=artists.find(x=>compactMusicText(x.artistName)===compactMusicText(qTerm)||normalizeMusicText(x.artistName)===key)||artists[0];
+  if(!hit)return [];
+  const lu='https://itunes.apple.com/lookup?'+new URLSearchParams({id:String(hit.artistId),entity:'song',limit:String(limit),country:'KZ'});
+  const lr=await fetchWithTimeout(lu,2800,signal);
+  if(!lr||!lr.ok)return [];
+  const ld=await lr.json();
+  const items=(ld.results||[]).filter(x=>x&&x.wrapperType==='track'&&x.previewUrl&&x.trackName).map((x,idx)=>({
+   n:x.trackName.trim(),a:(x.artistName||hit.artistName).trim(),file:'itunes:'+x.trackId,
+   d:Math.round((x.trackTimeMillis||30000)/1000),origD:Math.round((x.trackTimeMillis||30000)/1000),
+   url:x.previewUrl,cover:x.artworkUrl100?x.artworkUrl100.replace('100x100bb','600x600bb'):'',
+   c:pickColor((x.artistName||'')+x.trackName),m:'Все',src:'iTunes',full:false,
+   artistId:String(x.artistId||hit.artistId),trackId:String(x.trackId||''),
+   album:String(x.collectionName||'').trim(),releaseYear:x.releaseDate?String(x.releaseDate).slice(0,4):'',
+   _itRank:idx
+  }));
+  if(items.length){
+   _ARTIST_TOP_CACHE.set(key,{ts:Date.now(),items});
+   if(_ARTIST_TOP_CACHE.size>40)_ARTIST_TOP_CACHE.delete(_ARTIST_TOP_CACHE.keys().next().value);
+  }
+  return items;
+ }catch(e){return []}
+}
+async function fetchDeezerSearchTracks(q,limit=16){
+ if(!IS_NATIVE||!CAP_HTTP)return [];
+ try{
+  const dz=await fetchJsonAny('https://api.deezer.com/search/track?'+new URLSearchParams({q,limit:String(limit)}),2400);
+  if(!dz||!Array.isArray(dz.data))return [];
+  return dz.data.filter(x=>x&&x.id&&x.title&&x.artist&&x.artist.name).map((x,idx)=>({
+   n:String(x.title).trim(),a:String(x.artist.name).trim(),file:'dz:'+x.id,
+   d:Number(x.duration||0),origD:Number(x.duration||0),studioD:Number(x.duration||0),
+   url:x.preview||'',cover:(x.album&&(x.album.cover_big||x.album.cover_medium))||'',
+   c:pickColor(x.artist.name+x.title),m:'Все',src:'Deezer',full:false,verified:true,
+   artistId:'dz:'+x.artist.id,trackId:'dz:'+x.id,
+   album:String((x.album&&x.album.title)||'').trim(),
+   rank:Number(x.rank||0),_dzRank:idx
+  }));
+ }catch(e){return []}
 }
 async function fetchITunesAlbums(q,limit=10,signal){
  try{
@@ -4241,7 +4348,7 @@ async function _probeScDirect(){
   return ok;
  }catch(e){_markScDirectBlocked();return false}
 }
-const _SC_REUP_RE=/(медиа|media|channel|канал|музыка|music|archive|архив|слив|leak|t\.me|tg|telegram|bot|radio|радио|hits|хиты)/i;
+const _SC_REUP_RE=/(медиа|media|channel|канал|музыка|music|archive|архив|слив|leak|leaks|vault|reupload|fan\s*page|fan\s*archive|daily|plug|beats|type\s*beat|slowed|reverb|edits|vibes|t\.me|tg|telegram|bot|radio|радио|hits|хиты|prod\.?\s*by)/i;
 
 async function nativeHttpGet(url,headers={},timeoutMs=6000){
  if(!CAP_HTTP)return null;
@@ -4329,16 +4436,20 @@ function _stemRuWord(w){
 }
 
 function _cleanScMeta(rawArt,rawTitle){
- let artist=String(rawArt||'Неизвестный').trim()||'Неизвестный';
+ const rawUploader=String(rawArt||'Неизвестный').trim()||'Неизвестный';
+ let artist=rawUploader;
  let title=String(rawTitle||'').replace(/(?:https?:\/\/\S+|t\.me\/\S+|@\w+)/gi,'').trim();
+ let fromTitleParse=false;
  const sp=title.split(/\s+[-–—|]\s+/);
  if(sp.length>=2&&sp[0].trim().length>=2&&sp[0].trim().length<=40&&sp[1].trim().length>=2){
   if(!/^(?:part|pt|vol|prod|remix|edit)\b/i.test(sp[1].trim())){
    artist=sp[0].trim();
    title=sp.slice(1).join(' - ').trim();
+   const uNorm=compactMusicText(rawUploader),aNorm=compactMusicText(artist);
+   if(!uNorm||!aNorm||(!uNorm.includes(aNorm)&&!aNorm.includes(uNorm)))fromTitleParse=true;
   }
  }
- return {a:artist,n:title,reup:_SC_REUP_RE.test(artist)};
+ return {a:artist,n:title,reup:_SC_REUP_RE.test(rawUploader)||_SC_REUP_RE.test(artist),fromTitleParse};
 }
 
 async function scRelaySearch(q,limit=25,signal){
@@ -4358,7 +4469,7 @@ async function scRelaySearch(q,limit=25,signal){
    if(dur<45||dur>540)continue;
    if(fullDur>45&&dur<fullDur*0.7)continue;
    const rawT=String(t.title||'').trim();
-   if(!rawT||(!wantRemix&&_REMIX_RE.test(rawT)))continue;
+   if(!rawT)continue;
    const scUrl=String(t.permalink_url||'').trim();
    if(!scUrl)continue;
    const rawScUser=String((t.user&&t.user.username)||'').trim();
@@ -4371,6 +4482,7 @@ async function scRelaySearch(q,limit=25,signal){
     id:'sc:'+t.id,file:'sc:'+t.id,n:meta.n,a:meta.a,d:dur,origD:dur,
     cover:cov,c:pickColor(meta.a+meta.n),m:'Все',src:'SoundCloud',
     full:true,plays,verified:!!(t.user&&t.user.verified),sc_user:rawScUser,
+    _reup:meta.reup,_fromTitleParse:meta.fromTitleParse,
     sc_url:scUrl,url:streamU
    };
    if(!_isBadTrackCandidate(scCand,meta.a,meta.n))out.push(scCand);
@@ -4402,7 +4514,7 @@ async function scDirectSearch(q,limit=25){
     if(dur<45||dur>540)continue;
     if(fullDur>45&&dur<fullDur*0.7)continue;
     const rawT=String(t.title||'').trim();
-    if(!rawT||(!wantRemix&&_REMIX_RE.test(rawT)))continue;
+    if(!rawT)continue;
     const trans=(t.media&&t.media.transcodings)||[];
     // Берём ТОЛЬКО полные (не snipped, не /preview/) и НЕ зашифрованные потоки, совместимые с iOS (исключаем ogg/opus и сломанный 404 audio/mpegurl!)
     const validTrans=trans.filter(x=>
@@ -4425,6 +4537,7 @@ async function scDirectSearch(q,limit=25){
      id:'sc:'+t.id,file:'sc:'+t.id,n:meta.n,a:meta.a,d:dur,origD:dur,
      cover:cov,c:pickColor(meta.a+meta.n),m:'Все',src:'SoundCloud',
      full:true,plays,verified:!!(t.user&&t.user.verified),sc_user:rawScUser,
+     _reup:meta.reup,_fromTitleParse:meta.fromTitleParse,
      sc_trans_url:chosen.url,
      sc_prog_url:progDirect?progDirect.url:'',
      sc_url:t.permalink_url||'',
@@ -5114,30 +5227,481 @@ document.addEventListener('pointerdown',e=>{
  else if(!tr.full)resolveFullStream(tr).catch(()=>{});
  preresolveNoxTrack(tr);
 },{passive:true});
+// === NoxSearchEngine v2: определение исполнителя, классификация версий, кросс-валидация и ранжирование ===
+function classifyTrackVersion(tr){
+ const title=String((tr&&tr.n)||'');
+ const album=String((tr&&tr.album)||'');
+ const artist=String((tr&&tr.a)||'');
+ if(_TRIBUTE_ARTIST_RE.test(artist)||_TRIBUTE_ARTIST_RE.test(album)){
+  return /\b(type\s*beat|instrumental|beatmaker|prod\.?\s*by)\b/i.test(artist+' '+title)?'instrumental':'cover';
+ }
+ for(const [kind,re] of _VERSION_PATTERNS){
+  if(kind==='live'){
+   if(/[\(\[]\s*live\b|\b(live\s+(?:at|from|in|session|version|performance|concert)|unplugged|tiny\s*desk|colors\s*show|нашествие|концерт|лайв)\b|[-–—]\s*live\b/i.test(title))return 'live';
+   continue;
+  }
+  if(re.test(title))return kind;
+ }
+ if(/\b(solo\s*edit|radio\s*edit|club\s*edit|tiktok\s*edit)\b|[-–—]\s*edit\b/i.test(title))return 'remix';
+ return 'original';
+}
+function isTributeOrCoverTrack(tr){
+ const artist=String((tr&&tr.a)||'');
+ const album=String((tr&&tr.album)||'');
+ return _TRIBUTE_ARTIST_RE.test(artist)||_TRIBUTE_ARTIST_RE.test(album);
+}
+function isReuploaderTrack(tr){
+ if(!tr)return false;
+ if(tr.verified===true&&(tr.src==='YTMusic'||tr.src==='Deezer'))return false;
+ if(tr.src==='iTunes'||tr.src==='Deezer')return false;
+ if(tr._reup||tr._fromTitleParse)return true;
+ const u=String(tr.sc_user||tr.a||'');
+ if(_SC_REUP_RE.test(u))return true;
+ if(tr.src==='SoundCloud'&&tr.sc_user&&tr.a){
+  const uc=compactMusicText(tr.sc_user),ac=compactMusicText(tr.a);
+  if(uc&&ac&&!uc.includes(ac)&&!ac.includes(uc)&&!tr.verified)return true;
+ }
+ return false;
+}
+function extractTrackArtists(tr){
+ const rawA=String((tr&&tr.a)||'').trim();
+ const rawN=String((tr&&tr.n)||'').trim();
+ const lowA=rawA.toLowerCase();
+ let mainParts=[];
+ if(_INTACT_BANDS.has(lowA)){
+  mainParts=[rawA];
+ }else{
+  let work=rawA;
+  const keptBands=[];
+  for(const b of _INTACT_BANDS){
+   const idx=work.toLowerCase().indexOf(b);
+   if(idx>=0){
+    keptBands.push(work.slice(idx,idx+b.length));
+    work=work.slice(0,idx)+' , '+work.slice(idx+b.length);
+   }
+  }
+  const splitParts=work.split(/,|;|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|\bwith\b|\bпри\s*уч\.?\b|&|×|\s+x\s+/i).map(s=>s.trim()).filter(s=>s.length>=1&&!/^неизвестный/i.test(s));
+  mainParts=[...keptBands,...splitParts];
+  if(!mainParts.length&&rawA)mainParts=[rawA];
+ }
+ const featParts=[];
+ const fm=rawN.matchAll(/(?:\(|\[|\s)(?:feat\.?|ft\.?|featuring|with|при\s*уч\.?)\s+([^\)\]\-–—]+)/gi);
+ for(const m of fm){
+  String(m[1]||'').split(/,|&|×|\s+and\s+|\s+и\s+/i).map(s=>s.trim()).filter(s=>s.length>=2).forEach(x=>featParts.push(x));
+ }
+ const all=[...new Set([...mainParts,...featParts])];
+ const primary=mainParts[0]||rawA||'';
+ return {
+  primary,
+  primaryNorm:normalizeMusicText(fixArtistQuery(primary)||primary),
+  primaryCompact:compactMusicText(fixArtistQuery(primary)||primary),
+  primaryPhon:phoneticMusicText(primary),
+  featured:featParts,
+  all,
+  allNorm:all.map(x=>normalizeMusicText(fixArtistQuery(x)||x)).filter(Boolean),
+  allCompact:all.map(x=>compactMusicText(fixArtistQuery(x)||x)).filter(Boolean),
+  allPhon:all.map(x=>phoneticMusicText(x)).filter(Boolean)
+ };
+}
+const _CANON_ARTIST_INDEX=_CANON_ARTISTS_LIST.map(name=>{
+ const normN=normalizeMusicText(name);
+ return {
+  name,
+  norm:normN,
+  tokens:normN.split(' ').filter(Boolean),
+  compact:normN.replace(/\s+/g,''),
+  phon:phoneticMusicText(name)
+ };
+}).sort((a,b)=>b.tokens.length-a.tokens.length||b.norm.length-a.norm.length);
+function _matchTokenScore(qt,candTokens,candPhonTokens){
+ if(!qt)return 0;
+ const qPhon=phoneticMusicText(qt);
+ for(let i=0;i<candTokens.length;i++){
+  const ct=candTokens[i];
+  if(ct===qt)return 1.0;
+  if(qPhon&&candPhonTokens[i]===qPhon)return 0.95;
+ }
+ if(qt.length>=2){
+  for(let i=0;i<candTokens.length;i++){
+   const ct=candTokens[i];
+   if(qt.length>=3&&ct.startsWith(qt))return 0.88;
+   if(qt.length>=4&&qPhon.length>=3&&candPhonTokens[i]&&candPhonTokens[i].startsWith(qPhon))return 0.84;
+  }
+ }
+ if(qt.length>=4){
+  const maxD=qt.length>=7?2:1;
+  let best=0;
+  for(let i=0;i<candTokens.length;i++){
+   const ct=candTokens[i];
+   if(Math.abs(ct.length-qt.length)<=maxD&&ct.length>=3){
+    const d=damerauDist(qt,ct,maxD);
+    if(d<=maxD)best=Math.max(best,d===1?0.84:0.76);
+   }
+   const cp=candPhonTokens[i];
+   if(qPhon.length>=4&&cp&&Math.abs(cp.length-qPhon.length)<=maxD){
+    const dp=damerauDist(qPhon,cp,maxD);
+    if(dp<=maxD)best=Math.max(best,dp===1?0.82:0.74);
+   }
+  }
+  if(best>0)return best;
+ }
+ return 0;
+}
+function _phraseMatchTokens(qTokens,artObj){
+ if(!qTokens.length||!artObj.tokens.length)return 0;
+ const qStr=qTokens.join(' '),qComp=qTokens.join(''),qPhon=phoneticMusicText(qStr);
+ if(qStr===artObj.norm||qComp===artObj.compact)return 1.0;
+ if(qPhon&&qPhon===artObj.phon)return 0.96;
+ if(qComp.length>=5&&artObj.compact.length>=5){
+  const maxD=artObj.compact.length>=9?2:1;
+  if(damerauDist(qComp,artObj.compact,maxD)<=maxD)return 0.92;
+  if(qPhon.length>=5&&damerauDist(qPhon.replace(/\s+/g,''),artObj.phon.replace(/\s+/g,''),maxD)<=maxD)return 0.90;
+ }
+ if(qTokens.length===artObj.tokens.length){
+  const aPh=artObj.tokens.map(t=>phoneticMusicText(t));
+  let sum=0;
+  for(let i=0;i<qTokens.length;i++){
+   const sc=_matchTokenScore(qTokens[i],[artObj.tokens[i]],[aPh[i]]);
+   if(sc<0.74)return 0;
+   sum+=sc;
+  }
+  return sum/qTokens.length;
+ }
+ return 0;
+}
+function parseSearchQuery(rawQ){
+ const fixed=fixWrongLayout(String(rawQ||'').trim());
+ const requestedVersions=new Set();
+ for(const [kind,re] of _VERSION_PATTERNS){
+  if(kind==='live'){
+   if(/\b(live|unplugged|концерт|лайв)\b/i.test(fixed))requestedVersions.add('live');
+  }else if(re.test(fixed)){
+   requestedVersions.add(kind);
+  }
+ }
+ let coreRaw=fixed;
+ if(requestedVersions.size){
+  const stripped=fixed.replace(/\b(remix|bootleg|rework|mashup|mash[\s-]*up|slowed|reverb|nightcore|sped\s*up|speed\s*up|spedup|instrumental|karaoke|cover|live|unplugged|acoustic|ремикс|кавер|караоке|минус|минусовка|инструментал|замедл\w*|ускор\w*|лайв|концерт|мэшап|мешап)\b/gi,' ').replace(/\s+/g,' ').trim();
+  if(normalizeMusicText(stripped).length>=2)coreRaw=stripped;
+ }
+ let explicitSeparator=false,detectedArtist='',detectedTrack='',intent='track_only';
+ const sepParts=coreRaw.split(/\s+[-–—]\s+/);
+ if(sepParts.length>=2&&sepParts[0].trim().length>=2&&sepParts[1].trim().length>=1){
+  explicitSeparator=true;
+  detectedArtist=fixArtistQuery(sepParts[0].trim())||sepParts[0].trim();
+  detectedTrack=sepParts.slice(1).join(' - ').trim();
+  intent='artist_track';
+ }
+ const aliased=fixArtistQuery(coreRaw)||coreRaw;
+ const normAll=normalizeMusicText(aliased);
+ const tokens=normAll.split(' ').filter(Boolean);
+ // Сохраняем оригинальные слова (включая кириллицу!) параллельно нормализованным, чтобы "MAYOT До сих пор" не превращался в "MAYOT do sih por"!
+ const rawWords=aliased.replace(/[^\p{L}\p{N}!$]+/gu,' ').trim().split(/\s+/).filter(Boolean);
+ const origSlice=(from,to)=>(rawWords.length===tokens.length?rawWords.slice(from,to):tokens.slice(from,to)).join(' ');
+ const compact=normAll.replace(/\s+/g,'');
+ const phon=phoneticMusicText(aliased);
+
+ if(!explicitSeparator&&tokens.length){
+  let bestFullArt=null,bestFullSc=0;
+  for(const ao of _CANON_ARTIST_INDEX){
+   const sc=_phraseMatchTokens(tokens,ao);
+   if(sc>bestFullSc){bestFullSc=sc;bestFullArt=ao}
+  }
+  if(bestFullArt&&bestFullSc>=0.86){
+   detectedArtist=bestFullArt.name;
+   detectedTrack='';
+   intent='artist_only';
+  }else if(tokens.length>=2){
+   let bestSplit=null,bestSplitSc=0;
+   for(const ao of _CANON_ARTIST_INDEX){
+    const alen=ao.tokens.length;
+    if(alen>=tokens.length)continue;
+    const prefSc=_phraseMatchTokens(tokens.slice(0,alen),ao);
+    if(prefSc>=0.84&&prefSc+(alen*0.03)>bestSplitSc){
+     bestSplitSc=prefSc+(alen*0.03);
+     bestSplit={artist:ao.name,trackStr:origSlice(alen,tokens.length)};
+    }
+    const sufSc=_phraseMatchTokens(tokens.slice(tokens.length-alen),ao);
+    if(sufSc>=0.86&&sufSc+(alen*0.03)>bestSplitSc){
+     bestSplitSc=sufSc+(alen*0.03);
+     bestSplit={artist:ao.name,trackStr:origSlice(0,tokens.length-alen)};
+    }
+   }
+   if(bestSplit&&bestSplit.trackStr){
+    detectedArtist=bestSplit.artist;
+    detectedTrack=bestSplit.trackStr;
+    intent='artist_track';
+   }
+  }
+ }
+ const trackNorm=detectedTrack?normalizeMusicText(detectedTrack):normAll;
+ const trackTokens=trackNorm.split(' ').filter(Boolean);
+ const artistNorm=detectedArtist?normalizeMusicText(fixArtistQuery(detectedArtist)||detectedArtist):'';
+ const artistTokens=artistNorm.split(' ').filter(Boolean);
+ return {
+  raw:String(rawQ||''),
+  fixed,
+  coreRaw,
+  aliased,
+  normAll,
+  compact,
+  phon,
+  tokens,
+  intent,
+  explicitSeparator,
+  requestedVersions,
+  detectedArtist,
+  artistNorm,
+  artistCompact:artistNorm.replace(/\s+/g,''),
+  artistPhon:detectedArtist?phoneticMusicText(detectedArtist):'',
+  artistTokens,
+  detectedTrack,
+  trackNorm,
+  trackCompact:trackNorm.replace(/\s+/g,''),
+  trackPhon:phoneticMusicText(detectedTrack||coreRaw),
+  trackTokens
+ };
+}
+function _refineParsedWithCatalog(parsed,candidates){
+ if(!parsed||!parsed.tokens.length)return {parsed,catalogArtists:new Set(),catalogPairs:new Set()};
+ const catalogArtists=new Set();
+ const catalogPairs=new Set();
+ const official=candidates.filter(c=>c&&(c.src==='iTunes'||c.src==='Deezer'||(c.src==='YTMusic'&&c.verified))&&!isTributeOrCoverTrack(c)&&!isReuploaderTrack(c));
+ const splitVotes=new Map();
+ let exactTitleHits=0;
+ for(const c of official){
+  const ea=extractTrackArtists(c);
+  const ct=canonTrackTitle(c);
+  if(ea.primaryCompact&&ct)catalogPairs.add(ea.primaryCompact+'|'+ct.replace(/\s+/g,''));
+  ea.allCompact.forEach(ac=>catalogArtists.add(ac));
+  if(ct===parsed.normAll||ct.replace(/\s+/g,'')===parsed.compact)exactTitleHits++;
+  if(parsed.intent==='artist_track'||parsed.intent==='artist_only')continue;
+  // Защищаем artist_only от ложного срабатывания на опечатку ("New Tank" != артист "NEW TALK"!)
+  if(ea.primaryNorm===parsed.normAll||ea.primaryCompact===parsed.compact){
+   const key='ONLY|'+ea.primaryCompact;
+   const prev=splitVotes.get(key)||{artist:ea.primary,track:'',score:0,only:true};
+   prev.score+=1.2;
+   splitVotes.set(key,prev);
+   continue;
+  }
+  const aToks=ea.allNorm.join(' ').split(' ').filter(Boolean);
+  const aPh=aToks.map(t=>phoneticMusicText(t));
+  const tToks=ct.split(' ').filter(Boolean);
+  const tPh=tToks.map(t=>phoneticMusicText(t));
+  if(!aToks.length||!tToks.length)continue;
+  let artHits=[],trkHits=[],allOk=true;
+  for(const qt of parsed.tokens){
+   const sa=_matchTokenScore(qt,aToks,aPh);
+   const st=_matchTokenScore(qt,tToks,tPh);
+   if(sa>=0.82&&sa>=st){artHits.push(qt)}
+   else if(st>=0.80){trkHits.push(qt)}
+   else if(sa>=0.74){artHits.push(qt)}
+   else if(st>=0.74){trkHits.push(qt)}
+   else{allOk=false;break}
+  }
+  if(allOk&&artHits.length>=1&&trkHits.length>=1){
+   const key=ea.primaryCompact+'|'+trkHits.join(' ');
+   const prev=splitVotes.get(key)||{artist:ea.primary,track:trkHits.join(' '),score:0,only:false};
+   prev.score+=1+(c.verified?0.6:0)+(c.src==='iTunes'||c.src==='Deezer'?0.8:0);
+   splitVotes.set(key,prev);
+  }
+ }
+ let refined=parsed;
+ if(splitVotes.size&&parsed.intent==='track_only'){
+  const best=[...splitVotes.values()].sort((a,b)=>b.score-a.score)[0];
+  if(best&&best.score>=1.4&&(!best.only||exactTitleHits===0)){
+   if(best.only){
+    const an=normalizeMusicText(fixArtistQuery(best.artist)||best.artist);
+    refined={...parsed,intent:'artist_only',detectedArtist:best.artist,artistNorm:an,artistCompact:an.replace(/\s+/g,''),artistPhon:phoneticMusicText(best.artist),artistTokens:an.split(' ').filter(Boolean),detectedTrack:'',trackNorm:'',trackCompact:'',trackPhon:'',trackTokens:[]};
+   }else{
+    const an=normalizeMusicText(fixArtistQuery(best.artist)||best.artist);
+    const tn=normalizeMusicText(best.track);
+    refined={...parsed,intent:'artist_track',detectedArtist:best.artist,artistNorm:an,artistCompact:an.replace(/\s+/g,''),artistPhon:phoneticMusicText(best.artist),artistTokens:an.split(' ').filter(Boolean),detectedTrack:best.track,trackNorm:tn,trackCompact:tn.replace(/\s+/g,''),trackPhon:phoneticMusicText(best.track),trackTokens:tn.split(' ').filter(Boolean)};
+   }
+  }
+ }
+ return {parsed:refined,catalogArtists,catalogPairs};
+}
 function _queryMatchesTrack(q,tr){
- const qArt=fixArtistQuery(q);
- const hay=norm((tr.a||'')+' '+(tr.n||''))+' '+norm(ru2lat((tr.a||'')+' '+(tr.n||'')));
- const rawWords=[...new Set([...norm(q).split(/\s+/),...norm(qArt).split(/\s+/),...norm(ru2lat(q)).split(/\s+/)])].filter(w=>w.length>=2);
- if(!rawWords.length)return true;
- return rawWords.some(w=>hay.includes(w));
+ const parsed=parseSearchQuery(q);
+ if(!parsed.tokens.length)return true;
+ const ea=extractTrackArtists(tr);
+ const ct=canonTrackTitle(tr);
+ const hayToks=[...ea.allNorm.join(' ').split(' '),...ct.split(' '),...normalizeMusicText(tr.n||'').split(' ')].filter(Boolean);
+ const hayPh=hayToks.map(t=>phoneticMusicText(t));
+ const hayComp=(ea.allCompact.join('')+ct.replace(/\s+/g,''));
+ if(parsed.compact.length>=3&&hayComp.includes(parsed.compact))return true;
+ let hits=0;
+ for(const qt of parsed.tokens){
+  if(_matchTokenScore(qt,hayToks,hayPh)>=0.74)hits++;
+ }
+ if(parsed.tokens.length===1)return hits>=1;
+ return hits>=Math.max(1,Math.ceil(parsed.tokens.length*0.45));
+}
+function scoreSearchCandidate(parsed,tr,catalogCtx){
+ const ver=tr._version||classifyTrackVersion(tr);
+ const ea=tr._artists||extractTrackArtists(tr);
+ const ct=canonTrackTitle(tr);
+ const ctComp=ct.replace(/\s+/g,'');
+ const ctPhon=phoneticMusicText(ct);
+ const ctToks=ct.split(' ').filter(Boolean);
+ const ctPhToks=ctToks.map(t=>phoneticMusicText(t));
+ const isTrib=isTributeOrCoverTrack(tr);
+ const isReup=isReuploaderTrack(tr);
+ const isOfficialCatalog=!!(tr._hasOfficialCatalog||tr.src==='iTunes'||tr.src==='Deezer'||(tr.src==='YTMusic'&&tr.verified));
+ const reqVers=parsed.requestedVersions;
+ const isRequestedAlt=!!(reqVers&&reqVers.size>0&&reqVers.has(ver));
+ const confirmCnt=Number(tr.confirmCount||1);
+ let sc=0;
+
+ const calcArtistMatch=(targetNorm,targetComp,targetPhon,targetToks)=>{
+  if(!targetNorm)return {score:0,level:'none'};
+  if(isReup&&!isOfficialCatalog&&!isRequestedAlt)return {score:0,level:'reup'};
+  if(ea.primaryNorm===targetNorm||ea.primaryCompact===targetComp||(targetPhon&&ea.primaryPhon===targetPhon)){
+   return {score:240,level:'primary_exact'};
+  }
+  if(ea.allNorm.includes(targetNorm)||ea.allCompact.includes(targetComp)||(targetPhon&&ea.allPhon.includes(targetPhon))){
+   return {score:185,level:'feat_exact'};
+  }
+  const pToks=ea.primaryNorm.split(' ').filter(Boolean);
+  const pPh=pToks.map(t=>phoneticMusicText(t));
+  const aToks=ea.allNorm.join(' ').split(' ').filter(Boolean);
+  const aPh=aToks.map(t=>phoneticMusicText(t));
+  if(targetToks.length&&aToks.length){
+   let pSum=0,pHits=0,aSum=0,aHits=0;
+   for(const qt of targetToks){
+    const ps=_matchTokenScore(qt,pToks,pPh);
+    if(ps>=0.74){pHits++;pSum+=ps}
+    const as=_matchTokenScore(qt,aToks,aPh);
+    if(as>=0.74){aHits++;aSum+=as}
+   }
+   if(pHits===targetToks.length){
+    const avg=pSum/targetToks.length;
+    return {score:Math.round(170+avg*55),level:'primary_fuzzy'};
+   }
+   if(aHits===targetToks.length){
+    const avg=aSum/targetToks.length;
+    return {score:Math.round(145+avg*45),level:'feat_fuzzy'};
+   }
+   if(pHits>0&&targetToks.length>=2){
+    return {score:Math.round((pHits/targetToks.length)*110),level:'partial'};
+   }
+  }
+  return {score:0,level:'none'};
+ };
+
+ const calcTitleMatch=(targetNorm,targetComp,targetPhon,targetToks)=>{
+  if(!targetNorm)return {score:0,level:'none'};
+  if(ct===targetNorm||ctComp===targetComp||(targetPhon&&ctPhon===targetPhon)){
+   return {score:235,level:'exact'};
+  }
+  if(ct.startsWith(targetNorm)||ctComp.startsWith(targetComp)){
+   return {score:185,level:'prefix'};
+  }
+  if(targetToks.length&&ctToks.length){
+   let sum=0,hits=0,exactHits=0;
+   for(const qt of targetToks){
+    const ts=_matchTokenScore(qt,ctToks,ctPhToks);
+    if(ts>=0.74){hits++;sum+=ts;if(ts>=0.94)exactHits++}
+   }
+   if(hits===targetToks.length){
+    const extraWords=Math.max(0,ctToks.length-targetToks.length);
+    const extraPen=Math.min(60,extraWords*18);
+    const base=exactHits===targetToks.length?195:168;
+    return {score:Math.max(115,Math.round(base-extraPen+(sum/targetToks.length)*20)),level:'all_tokens'};
+   }
+   if(hits>0){
+    const ratio=hits/targetToks.length;
+    const missing=targetToks.length-hits;
+    return {score:Math.round(ratio*115-missing*42),level:'partial'};
+   }
+  }
+  return {score:-140,level:'none'};
+ };
+
+ let artRes={score:0,level:'none'},trkRes={score:0,level:'none'};
+ if(parsed.intent==='artist_only'){
+  artRes=calcArtistMatch(parsed.artistNorm,parsed.artistCompact,parsed.artistPhon,parsed.artistTokens);
+  if(artRes.score>=145){
+   sc+=artRes.level.startsWith('primary')?artRes.score+45:artRes.score;
+  }else{
+   sc-=270;
+  }
+ }else if(parsed.intent==='artist_track'){
+  artRes=calcArtistMatch(parsed.artistNorm,parsed.artistCompact,parsed.artistPhon,parsed.artistTokens);
+  trkRes=calcTitleMatch(parsed.trackNorm,parsed.trackCompact,parsed.trackPhon,parsed.trackTokens);
+  sc+=artRes.score+trkRes.score;
+  if(artRes.score<90){
+   sc-=290;
+  }
+  if(artRes.score>=140&&trkRes.score>=115&&!isTrib&&(!isReup||isRequestedAlt)){
+   sc+=140;
+  }
+ }else{
+  trkRes=calcTitleMatch(parsed.trackNorm,parsed.trackCompact,parsed.trackPhon,parsed.trackTokens);
+  artRes=calcArtistMatch(parsed.normAll,parsed.compact,parsed.phon,parsed.tokens);
+  // В track_only засчитываем только ТОЧНОЕ совпадение артиста (иначе "New Tank" ложно матчится с артистом "NEW TALK"!)
+  const safeArtSc=(artRes.level==='primary_exact'||artRes.level==='feat_exact')?artRes.score:0;
+  sc+=Math.max(trkRes.score,safeArtSc);
+  if(trkRes.level==='exact')sc+=35;
+  if(parsed.tokens.length>=2&&!['exact','prefix','all_tokens'].includes(trkRes.level)){
+   const combToks=[...ea.allNorm.join(' ').split(' '),...ctToks].filter(Boolean);
+   const combPh=combToks.map(t=>phoneticMusicText(t));
+   const cHits=parsed.tokens.filter(qt=>_matchTokenScore(qt,combToks,combPh)>=0.74).length;
+   if(cHits===parsed.tokens.length)sc+=85;
+   else sc-=(parsed.tokens.length-cHits)*45;
+  }
+ }
+
+ if(isOfficialCatalog)sc+=80;
+ else if(!isRequestedAlt)sc-=85;
+
+ if(confirmCnt>=3)sc+=95;
+ else if(confirmCnt===2)sc+=58;
+
+ if(tr.album||tr.releaseYear)sc+=14;
+ if(tr.artistId||tr.trackId)sc+=10;
+ if(tr.studioD>45&&tr.d>45&&Math.abs(tr.d-tr.studioD)<=4)sc+=18;
+ if(tr.verified&&(tr.src==='YTMusic'||tr.src==='Deezer'||tr.src==='MP3'))sc+=24;
+ if(tr.full&&isOfficialCatalog)sc+=12;
+ if(tr.cover&&!_isWeakCover(tr.cover))sc+=8;
+
+ if(isReup&&!isOfficialCatalog&&!isRequestedAlt)sc-=130;
+ if(isTrib&&!isRequestedAlt)sc-=280;
+ if(/various\s+artists/i.test(String(tr.a||'')))sc-=55;
+ if(catalogCtx&&catalogCtx.catalogPairs&&catalogCtx.catalogPairs.has(ea.primaryCompact+'|'+ctComp)&&isOfficialCatalog)sc+=25;
+
+ const popMult=(parsed.intent==='artist_only'||parsed.intent==='track_only')?1.35:0.85;
+ if(typeof tr._ytm_rank==='number'&&tr._ytm_rank>=0&&tr._ytm_rank<10)sc+=Math.max(4,28-tr._ytm_rank*3);
+ if(typeof tr._itRank==='number'&&tr._itRank>=0&&tr._itRank<10)sc+=Math.max(2,20-tr._itRank*2);
+ if(typeof tr._dzRank==='number'&&tr._dzRank>=0&&tr._dzRank<10)sc+=Math.max(2,18-tr._dzRank*2);
+ const plays=Number(tr.plays||0);
+ const dzPop=Number(tr.rank||0);
+ if(isOfficialCatalog){
+  if(plays>0)sc+=Math.min(40,Math.log10(plays+1)*4.5)*popMult;
+  else if(dzPop>0)sc+=Math.min(36,Math.log10(dzPop+1)*5.5)*popMult;
+ }else if(plays>0){
+  sc+=Math.min(12,Math.log10(plays+1)*1.5);
+ }
+
+ if(!reqVers||reqVers.size===0){
+  if(ver==='original')sc+=75;
+  else if(ver==='live')sc-=130;
+  else if(ver==='remix'||ver==='mashup')sc-=160;
+  else if(ver==='slowed'||ver==='nightcore'||ver==='instrumental')sc-=185;
+  else if(ver==='cover')sc-=230;
+  else if(ver==='trash')sc-=360;
+ }else{
+  if(reqVers.has(ver))sc+=170;
+  else if(ver==='original')sc-=35;
+  else if(ver==='trash')sc-=300;
+  else sc-=120;
+ }
+ return sc;
 }
 function matchScore(q,t){
- const qArt=fixArtistQuery(q);
- const nq=norm(q),nqA=norm(qArt),nqL=norm(ru2lat(q));
- const na=norm(t.a),nt=norm(t.n),hay=na+' '+nt+' '+norm(ru2lat((t.a||'')+' '+(t.n||'')));
- let sc=0;
- if(nt===nq||nt===nqA||na===nq||na===nqA||na===nqL)sc+=150;
- if(hay.includes(nq)||hay.includes(nqA)||hay.includes(nqL))sc+=75;
- const parts=[...new Set([...nq.split(/\s+/),...nqA.split(/\s+/)])].filter(w=>w.length>=2);
- const matched=parts.filter(w=>hay.includes(w)).length;
- sc+=matched*28;
- if(parts.length&&matched===parts.length)sc+=55;
- if(t.full)sc+=15;
- if(t.src==='iTunes')sc+=12;
- if(!_SC_REUP_RE.test(t.a||''))sc+=18;
- if(t.plays>0)sc+=Math.min(32,Math.log10(t.plays+1)*5.5);
- if(t.cover)sc+=5;
- return sc;
+ const parsed=parseSearchQuery(q);
+ return scoreSearchCandidate(parsed,t,null);
 }
 const RU_CHART_ARTISTS=['MACAN','Friendly Thug 52 NGG','Xcho','MONA','BUSHIDO ZHO','Miyagi & Andy Panda','Scally Milano','Ваня Дмитриенко','Бонд с кнопкой','madk1d','Jakone','Big Baby Tape','OG Buda','Kizaru','тёмный принц','MOT','NILETTO'];
 async function fetchRuChart(limit=25){
@@ -5671,23 +6235,38 @@ function canonTrackTitle(t){
  let n=String((t&&t.n)||'').trim();
  const sp=n.split(/\s+[-–—|]\s+/);
  if(sp.length>=2&&sp[0].length>=2&&sp[1].length>=2){
-  const na=norm(ru2lat((t&&t.a)||'')),nl=norm(ru2lat(sp[0]));
+  const na=compactMusicText((t&&t.a)||''),nl=compactMusicText(sp[0]);
   if((na&&nl&&(na.includes(nl)||nl.includes(na)))||/[,&×x]/.test(sp[0]))n=sp.slice(1).join(' - ').trim();
  }
- n=cleanTitle(n).replace(/\s+(?:feat\.?|ft\.?|prod\.?\s*by?)\s+.+$/i,'');
- return norm(ru2lat(n));
+ n=cleanTitle(n).replace(/\s+(?:feat\.?|ft\.?|featuring|with|prod\.?\s*by?)\s+.+$/i,'');
+ return normalizeMusicText(n);
 }
 function trackArtistTokens(t){
- const extra=String((t&&t.n)||'').match(/(?:feat\.?|ft\.?)\s*([^\)\]]+)/ig)||[];
- const raw=norm(ru2lat(((t&&t.a)||'')+' '+extra.join(' ')));
+ const ea=extractTrackArtists(t);
  const stop=new Set(['feat','ft','and','the','prod','by','official','music','media','channel']);
- return new Set(raw.split(/\s+/).filter(w=>w.length>=2&&!stop.has(w)));
+ const toks=ea.allNorm.join(' ').split(/\s+/).filter(w=>w.length>=2&&!stop.has(w));
+ return new Set(toks);
+}
+function _sameCanonicalArtist(eaA,eaB){
+ if(!eaA||!eaB)return false;
+ if(eaA.primaryCompact&&eaB.primaryCompact&&(eaA.primaryCompact===eaB.primaryCompact||eaA.primaryPhon===eaB.primaryPhon))return true;
+ for(const ca of eaA.allCompact){
+  if(ca.length>=3&&eaB.allCompact.includes(ca))return true;
+ }
+ for(const pa of eaA.allPhon){
+  if(pa.length>=3&&eaB.allPhon.includes(pa))return true;
+ }
+ return false;
 }
 function isSameTrack(a,b,ca,cb,ta,tb){
  if(!ca||!cb)return false;
- // Никогда не склеиваем оригинал с ремиксом!
- if(_REMIX_RE.test(a.n||'')!==_REMIX_RE.test(b.n||''))return false;
- let sameTitle=(ca===cb);
+ const va=a._version||classifyTrackVersion(a);
+ const vb=b._version||classifyTrackVersion(b);
+ if(va!==vb)return false;
+ if(isTributeOrCoverTrack(a)!==isTributeOrCoverTrack(b))return false;
+ const cpa=ca.replace(/\s+/g,''),cpb=cb.replace(/\s+/g,'');
+ const pha=phoneticMusicText(ca),phb=phoneticMusicText(cb);
+ let sameTitle=(ca===cb||cpa===cpb||(pha.length>=3&&pha===phb));
  if(!sameTitle&&ca.length>=4&&cb.length>=4){
   if((ca.includes(cb)||cb.includes(ca))&&Math.abs(ca.length-cb.length)<=5)sameTitle=true;
   else{
@@ -5697,38 +6276,50 @@ function isSameTrack(a,b,ca,cb,ta,tb){
   }
  }
  if(!sameTitle)return false;
- let sameArt=false;
- if(ta.size&&tb.size){ta.forEach(w=>{if(tb.has(w))sameArt=true})}else sameArt=true;
+ const eaA=a._artists||extractTrackArtists(a);
+ const eaB=b._artists||extractTrackArtists(b);
+ if(!_sameCanonicalArtist(eaA,eaB))return false;
  const d1=a.studioD||a.d||0,d2=b.studioD||b.d||0;
- // Не склеиваем версии с разницей >7 сек (ускоренные, замедленные, перезаливы с 10-50с тишины в конце!)
  if(d1>40&&d2>40&&Math.abs(d1-d2)>7)return false;
- const closeDur=(d1>35&&d2>35&&Math.abs(d1-d2)<=6);
- return sameArt||closeDur;
+ return true;
 }
 function dedupAndMerge(candidates){
- const kept=[]; // {tr, ct, at}
+ const kept=[];
  const srvUp=_noxAlive&&Date.now()>=_noxDeadUntil;
- for(const item of candidates){
+ const tierOf=it=>{
+  if(!it)return 0;
+  if(it.src==='iTunes'||it.src==='Deezer')return 3;
+  if(it.src==='YTMusic'&&it.verified)return 3;
+  if(it.src==='MP3'&&!isReuploaderTrack(it))return 2;
+  return 1;
+ };
+ const ordered=[...candidates].sort((a,b)=>tierOf(b)-tierOf(a));
+ for(const item of ordered){
   if(!item||!item.n||!item.url)continue;
   const tr={...item,url:fixNoxUrl(item.url)};
-  if(tr.src==='iTunes'&&tr.d>45&&!tr.studioD)tr.studioD=tr.d;
+  if((tr.src==='iTunes'||tr.src==='Deezer')&&tr.d>45&&!tr.studioD)tr.studioD=tr.d;
+  tr._version=classifyTrackVersion(tr);
+  tr._artists=extractTrackArtists(tr);
+  const srcKey=String(tr.src||'other');
+  const isOff=(tr.src==='iTunes'||tr.src==='Deezer'||(tr.src==='YTMusic'&&tr.verified))&&!isTributeOrCoverTrack(tr);
   const ct=canonTrackTitle(tr);
   if(!ct)continue;
   const at=trackArtistTokens(tr);
   let mergedHit=false;
   for(const k of kept){
    if(isSameTrack(k.tr,tr,k.ct,ct,k.at,at)){
-    // Когда сервер живой — не даём сомнительному SoundCloud-перезаливу заслонить YT Topic; если сервер оффлайн — склеиваем!
     if(srvUp&&tr.src==='iTunes'&&k.tr.src==='SoundCloud'&&!_isTrustedScTrack(k.tr,tr.a)){
      continue;
     }
     mergedHit=true;
-    // Склеиваем лучшее из двух версий: полный поток + эталонные метаданные/обложка + студийная длительность
-    if(!k.tr.full&&tr.full){
+    k.tr._sources.add(srcKey);
+    k.tr.confirmCount=k.tr._sources.size;
+    if(isOff)k.tr._hasOfficialCatalog=true;
+    if(tr.verified)k.tr.verified=true;
+    if(!k.tr.full&&tr.full&&!isReuploaderTrack(tr)){
      const refStudio=k.tr.studioD||k.tr.d||0;
      const trustedFull=!srvUp||(tr.src!=='SoundCloud')||_isTrustedScTrack(tr,k.tr.a);
      const maxDiff=srvUp?7:8;
-     // Берём полный поток только от доверенного источника (или любого SC при оффлайн-сервере) и без раздутой тишины
      if(trustedFull&&!(refStudio>45&&tr.d>45&&Math.abs(tr.d-refStudio)>maxDiff)){
       k.tr.url=tr.url;k.tr.d=tr.d||k.tr.d;k.tr.origD=tr.origD||k.tr.origD;
       k.tr.sc_trans_url=tr.sc_trans_url||k.tr.sc_trans_url;
@@ -5738,20 +6329,52 @@ function dedupAndMerge(candidates){
       k.tr.vid=tr.vid||k.tr.vid;k.tr.full=true;k.tr.src=tr.src||k.tr.src;
      }
     }
-    if(tr.src==='iTunes'){
+    if(tr.src==='iTunes'||tr.src==='Deezer'){
      if(tr.d>45)k.tr.studioD=tr.d;
-     if(tr.cover)k.tr.cover=tr.cover;
-     if(tr.n&&tr.n.length<=(k.tr.n||'').length+6){k.tr.n=tr.n;k.tr.a=tr.a}
-    }else if(!k.tr.cover&&tr.cover){
+     if(tr.cover&&(!k.tr.cover||_isWeakCover(k.tr.cover)))k.tr.cover=tr.cover;
+     if(tr.album&&!k.tr.album)k.tr.album=tr.album;
+     if(tr.releaseYear&&!k.tr.releaseYear)k.tr.releaseYear=tr.releaseYear;
+     if(tr.artistId&&!k.tr.artistId)k.tr.artistId=tr.artistId;
+     if(tr.trackId&&!k.tr.trackId)k.tr.trackId=tr.trackId;
+     if(tr.n&&tr.n.length<=(k.tr.n||'').length+8){k.tr.n=tr.n;k.tr.a=tr.a;k.tr._artists=tr._artists}
+    }else if(!k.tr.cover&&tr.cover&&!_isWeakCover(tr.cover)){
      k.tr.cover=tr.cover;
     }
     if((tr.plays||0)>(k.tr.plays||0))k.tr.plays=tr.plays;
+    if((tr.rank||0)>(k.tr.rank||0))k.tr.rank=tr.rank;
+    if(typeof tr._ytm_rank==='number'&&(typeof k.tr._ytm_rank!=='number'||tr._ytm_rank<k.tr._ytm_rank))k.tr._ytm_rank=tr._ytm_rank;
+    if(typeof tr._itRank==='number'&&(typeof k.tr._itRank!=='number'||tr._itRank<k.tr._itRank))k.tr._itRank=tr._itRank;
+    if(typeof tr._dzRank==='number'&&(typeof k.tr._dzRank!=='number'||tr._dzRank<k.tr._dzRank))k.tr._dzRank=tr._dzRank;
     break;
    }
   }
-  if(!mergedHit)kept.push({tr,ct,at});
+  if(!mergedHit){
+   tr._sources=new Set([srcKey]);
+   tr.confirmCount=1;
+   tr._hasOfficialCatalog=isOff;
+   kept.push({tr,ct,at});
+  }
  }
  return kept.map(x=>x.tr);
+}
+function rankSearchCandidates(rawQ,candidates){
+ const baseParsed=parseSearchQuery(rawQ);
+ const {parsed,catalogArtists,catalogPairs}=_refineParsedWithCatalog(baseParsed,candidates);
+ const reqVers=parsed.requestedVersions;
+ const filtered=candidates.filter(t=>{
+  if(!t||!t.n||!t.url)return false;
+  const ver=classifyTrackVersion(t);
+  if(ver==='trash'&&(!reqVers||!reqVers.has('trash')))return false;
+  return _queryMatchesTrack(parsed.fixed,t)||_queryMatchesTrack(parsed.aliased,t);
+ });
+ const merged=dedupAndMerge(filtered);
+ const catalogCtx={catalogArtists,catalogPairs};
+ merged.forEach(tr=>{tr._score=scoreSearchCandidate(parsed,tr,catalogCtx)});
+ merged.sort((a,b)=>{
+  if(b._score!==a._score)return b._score-a._score;
+  return (b.plays||0)-(a.plays||0);
+ });
+ return merged;
 }
 let _sTimer=null,_sAbort=null,_searchSeq=0,_lastSearchIds=[];
 const _SEARCH_MEM_CACHE=new Map();
@@ -5818,10 +6441,12 @@ async function onlineSearch(q){
  const srcMode=S.searchSrc||'all';
  const qFixed=fixWrongLayout(q);
  const qArt=fixArtistQuery(qFixed);
- const cacheKey=srcMode+':'+qFixed.trim().toLowerCase();
+ const parsedQ=parseSearchQuery(qFixed);
+ const qCanonical=parsedQ.detectedArtist?(parsedQ.detectedTrack?(parsedQ.detectedArtist+' '+parsedQ.detectedTrack):parsedQ.detectedArtist):(qArt||qFixed);
+ const cacheKey=srcMode+':'+normalizeMusicText(qCanonical||qFixed);
  const mem=_SEARCH_MEM_CACHE.get(cacheKey);
  if(mem&&Date.now()-mem.ts<300000){
-  _renderSearchList(qFixed,qArt,mem.items,mySeq,true,mem.albums||[]);
+  _renderSearchList(qFixed,qCanonical,mem.items,mySeq,true,mem.albums||[]);
   return;
  }
  // Мгновенно (0мс) показываем совпадения из своих треков (на явных вкладках — только того же источника!), пока летит сеть!
@@ -5831,14 +6456,13 @@ async function onlineSearch(q){
   if(srcMode==='mp3')return t.src==='MP3'||!!t.mp3_url;
   return true;
  };
- const localHits=T.filter(t=>t&&(t.n||t.a)&&_srcOk(t)&&fuzzyMatch(qArt||qFixed,t)).slice(0,6);
- if(localHits.length)_renderSearchList(qFixed,qArt,localHits,mySeq,false,[]);
+ const localHits=rankSearchCandidates(qFixed,T.filter(t=>t&&(t.n||t.a)&&_srcOk(t)&&_queryMatchesTrack(qFixed,t))).slice(0,6);
+ if(localHits.length)_renderSearchList(qFixed,qCanonical,localHits,mySeq,false,[]);
  else if(!r.querySelector('.row'))r.innerHTML=_searchSkeletonHtml(5);
  try{
-  const wantRemix=_REMIX_RE.test(qFixed);
-  const queries=[qFixed];
-  if(qArt&&qArt!==qFixed.toLowerCase())queries.push(qArt);
-  let noxList=[],itBatches=[],srAlbums=[];
+  const queries=[...new Set([qCanonical,qFixed].filter(Boolean).map(x=>x.trim()))];
+  const uniqQ=queries.filter((x,idx)=>idx===0||normalizeMusicText(x)!==normalizeMusicText(queries[0]));
+  let noxList=[],itBatches=[],dzList=[],srAlbums=[];
   if(srcMode==='lyr'){
    const lr=await fetchWithTimeout('https://lrclib.net/api/search?'+new URLSearchParams({q:qFixed}),5000,_sAbort.signal).then(x=>x.ok?x.json():[]).catch(()=>[]);
    if(mySeq!==_searchSeq)return;
@@ -5856,104 +6480,99 @@ async function onlineSearch(q){
   }
   if(srcMode==='yt'){
    if(!_noxTunnelLoaded||!_noxAlive||Date.now()<_noxDeadUntil){_noxDeadUntil=0;await refreshNoxApiUrl().catch(()=>{})}
-   noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,11000,'yt').catch(()=>[]);
+   noxList=await fetchNoxBackendOnly(qCanonical,_sAbort.signal,11000,'yt').catch(()=>[]);
    if(!noxList.length){
     _noxDeadUntil=0;await refreshNoxApiUrl().catch(()=>{});
-    noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,11000,'yt').catch(()=>[]);
+    noxList=await fetchNoxBackendOnly(qCanonical,_sAbort.signal,11000,'yt').catch(()=>[]);
    }
   }else if(srcMode==='mp3'){
    if(IS_NATIVE){
-    noxList=await mp3DirectSearch(qArt||qFixed,25).catch(()=>[]);
+    noxList=await mp3DirectSearch(qCanonical,25).catch(()=>[]);
     if(!noxList.length){
      if(!_noxTunnelLoaded)await refreshNoxApiUrl().catch(()=>{});
-     noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,5500,'mp3').catch(()=>[]);
+     noxList=await fetchNoxBackendOnly(qCanonical,_sAbort.signal,5500,'mp3').catch(()=>[]);
     }
    }else{
     if(!_noxTunnelLoaded)await refreshNoxApiUrl().catch(()=>{});
-    noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,5500,'mp3').catch(()=>[]);
+    noxList=await fetchNoxBackendOnly(qCanonical,_sAbort.signal,5500,'mp3').catch(()=>[]);
    }
   }else if(srcMode==='sc'){
-   noxList=await scRelaySearch(qFixed,30,_sAbort.signal).catch(()=>[]);
+   noxList=await scRelaySearch(qCanonical,30,_sAbort.signal).catch(()=>[]);
    if(!noxList.length&&IS_NATIVE&&!_isScDirectBlocked()){
-    noxList=await scDirectSearch(qFixed,30).catch(()=>[]);
+    noxList=await scDirectSearch(qCanonical,30).catch(()=>[]);
    }
    if(!noxList.length){
     if(!_noxTunnelLoaded||!_noxAlive||Date.now()<_noxDeadUntil){_noxDeadUntil=0;await refreshNoxApiUrl().catch(()=>{})}
-    noxList=await fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,11000,'sc').catch(()=>[]);
+    noxList=await fetchNoxBackendOnly(qCanonical,_sAbort.signal,11000,'sc').catch(()=>[]);
    }
   }else{
-   // Прогрессивный 2-фазный поиск: треки iTunes + альбомы iTunes + прямой MP3 320 kbps + SoundCloud + YouTube!
    let bothDone=false,earlyRendered=false;
-   const srvProm=fetchNoxBackendOnly(qArt||qFixed,_sAbort.signal,5500,'all').catch(()=>[]);
+   const srvProm=fetchNoxBackendOnly(qCanonical,_sAbort.signal,5500,'all').catch(()=>[]);
    const mainSrvProm=IS_NATIVE
     ? (_isScDirectBlocked()
-        ? Promise.all([mp3DirectSearch(qArt||qFixed,16).catch(()=>[]),srvProm]).then(b=>[...b[0],...b[1]])
-        : Promise.all([scDirectSearch(qFixed,22).catch(()=>[]),mp3DirectSearch(qArt||qFixed,16).catch(()=>[])]).then(b=>[...b[1],...b[0]]))
+        ? Promise.all([mp3DirectSearch(qCanonical,16).catch(()=>[]),srvProm]).then(b=>[...b[0],...b[1]])
+        : Promise.all([scDirectSearch(qCanonical,22).catch(()=>[]),mp3DirectSearch(qCanonical,16).catch(()=>[])]).then(b=>[...b[1],...b[0]]))
     : srvProm;
-   const itProm=Promise.all(queries.slice(0,2).map(qv=>fetchITunes(qv,14,_sAbort.signal).catch(()=>[])));
-   const albProm=fetchITunesAlbums(qArt||qFixed,10,_sAbort.signal).catch(()=>[]);
+   const itProm=Promise.all([
+    ...uniqQ.slice(0,2).map(qv=>fetchITunes(qv,16,_sAbort.signal).catch(()=>[])),
+    parsedQ.intent==='artist_only'&&parsedQ.detectedArtist?fetchITunesArtistTop(parsedQ.detectedArtist,18,_sAbort.signal).catch(()=>[]):Promise.resolve([])
+   ]);
+   const dzProm=IS_NATIVE?fetchDeezerSearchTracks(qCanonical,14).catch(()=>[]):Promise.resolve([]);
+   const albProm=fetchITunesAlbums(qCanonical,10,_sAbort.signal).catch(()=>[]);
    itProm.then(batches=>{
     if(bothDone||earlyRendered||mySeq!==_searchSeq)return;
-    const partial=batches.flat().filter(t=>(wantRemix||!_REMIX_RE.test(t.n))&&_queryMatchesTrack(qFixed,t));
+    const partial=rankSearchCandidates(qFixed,batches.flat());
     if(partial.length){
      earlyRendered=true;
-     const mEarly=dedupAndMerge(partial);
-     mEarly.sort((a,b)=>Math.max(matchScore(qFixed,b),matchScore(qArt,b))-Math.max(matchScore(qFixed,a),matchScore(qArt,a)));
-     _renderSearchList(qFixed,qArt,mEarly,mySeq,false,srAlbums);
+     _renderSearchList(qFixed,qCanonical,partial,mySeq,false,srAlbums);
     }
    });
    mainSrvProm.then(list=>{
     if(bothDone||earlyRendered||mySeq!==_searchSeq||!Array.isArray(list))return;
-    const partial=list.filter(t=>(wantRemix||!_REMIX_RE.test(t.n))&&_queryMatchesTrack(qFixed,t));
+    const partial=rankSearchCandidates(qFixed,list);
     if(partial.length){
      earlyRendered=true;
-     const mEarly=dedupAndMerge(partial);
-     mEarly.sort((a,b)=>Math.max(matchScore(qFixed,b),matchScore(qArt,b))-Math.max(matchScore(qFixed,a),matchScore(qArt,a)));
-     _renderSearchList(qFixed,qArt,mEarly,mySeq,false,srAlbums);
+     _renderSearchList(qFixed,qCanonical,partial,mySeq,false,srAlbums);
     }
    });
-   [noxList,itBatches,srAlbums]=await Promise.all([mainSrvProm,itProm,albProm]);
+   [noxList,itBatches,dzList,srAlbums]=await Promise.all([mainSrvProm,itProm,dzProm,albProm]);
    bothDone=true;
    if(IS_NATIVE){
     srvProm.then(srvExtra=>{
      if(mySeq!==_searchSeq||!Array.isArray(srvExtra)||!srvExtra.length)return;
-     srvExtra.filter(t=>(wantRemix||!_REMIX_RE.test(t.n))&&_queryMatchesTrack(qFixed,t)).forEach(t=>{
-      const m=_lastSearchIds.map(i=>T[i]).find(x=>x&&(!x.full||(x.src==='SoundCloud'&&!_isTrustedScTrack(x,x.a)))&&canonTrackTitle(x)===canonTrackTitle(t)&&(!(x.studioD>45&&t.d>45)||Math.abs(x.studioD-t.d)<=6));
+     srvExtra.filter(t=>_queryMatchesTrack(qFixed,t)).forEach(t=>{
+      const tArt=extractTrackArtists(t),tVer=classifyTrackVersion(t);
+      const m=_lastSearchIds.map(i=>T[i]).find(x=>x&&(!x.full||(x.src==='SoundCloud'&&!_isTrustedScTrack(x,x.a)))&&classifyTrackVersion(x)===tVer&&canonTrackTitle(x)===canonTrackTitle(t)&&_sameCanonicalArtist(extractTrackArtists(x),tArt)&&(!(x.studioD>45&&t.d>45)||Math.abs(x.studioD-t.d)<=6));
       if(m){m.url=t.url;m.d=t.d||m.d;m.origD=t.origD||m.origD;m.vid=t.vid||m.vid;m.src=t.src||m.src;m.full=true;preresolveNoxTrack(m)}
      });
     });
    }
   }
   if(mySeq!==_searchSeq)return;
-  let itList=itBatches.flat().filter(t=>(wantRemix||!_REMIX_RE.test(t.n))&&_queryMatchesTrack(qFixed,t));
-  const srvNoRemix=noxList.filter(t=>wantRemix||!_REMIX_RE.test(t.n));
-  const srvMatched=srvNoRemix.filter(t=>_queryMatchesTrack(qFixed,t));
-  // На явных вкладках YouTube / SoundCloud не оставляем пользователя с пустым экраном из-за транслитерации (например «Баста» vs «Basta»)!
-  const srvList=((srcMode==='yt'||srcMode==='sc')&&!srvMatched.length)?srvNoRemix:srvMatched;
-  // Сверяемся с эталонными студийными длительностями iTunes ДО дедупликации!
-  if(itList.length&&srvList.length){
+  const catalogList=[...itBatches.flat(),...dzList];
+  if(catalogList.length&&noxList.length){
    const refDurs=new Map();
-   itList.forEach(it=>{
-    const k=canonTrackTitle(it);
-    if(k&&it.d>45&&!refDurs.has(k))refDurs.set(k,it.d);
+   catalogList.forEach(it=>{
+    if(isTributeOrCoverTrack(it)||classifyTrackVersion(it)!=='original')return;
+    const ea=extractTrackArtists(it),k=ea.primaryCompact+'|'+canonTrackTitle(it);
+    if(ea.primaryCompact&&it.d>45&&!refDurs.has(k))refDurs.set(k,it.d);
    });
-   srvList.forEach(sc=>{
-    const rd=refDurs.get(canonTrackTitle(sc));
+   noxList.forEach(sc=>{
+    if(classifyTrackVersion(sc)!=='original')return;
+    const ea=extractTrackArtists(sc),k=ea.primaryCompact+'|'+canonTrackTitle(sc);
+    const rd=refDurs.get(k);
     if(rd){sc.studioD=rd;sc._studioD=rd;sc._durDiff=Math.abs((sc.d||0)-rd)}
    });
-   srvList.sort((a,b)=>{
-    const sa=(a._studioD?(a._durDiff<=4?150:(a._durDiff<=7?70:-200)):0)+(a.verified?35:0)+Math.max(matchScore(qFixed,a),matchScore(qArt,a));
-    const sb=(b._studioD?(b._durDiff<=4?150:(b._durDiff<=7?70:-200)):0)+(b.verified?35:0)+Math.max(matchScore(qFixed,b),matchScore(qArt,b));
-    return sb-sa;
-   });
   }
-  const verifiedSrv=srvList.filter(sc=>!sc._studioD||sc._durDiff<=7);
-  const cleanSrv=verifiedSrv.length?verifiedSrv:[];
-  const merged=dedupAndMerge([...itList,...cleanSrv]);
-  merged.sort((a,b)=>Math.max(matchScore(qFixed,b),matchScore(qArt,b))-Math.max(matchScore(qFixed,a),matchScore(qArt,a)));
-  const top=merged.slice(0,25);
+  const verifiedSrv=noxList.filter(sc=>!sc._studioD||sc._durDiff<=7);
+  const allCombined=[...catalogList,...verifiedSrv];
+  let ranked=rankSearchCandidates(qFixed,allCombined);
+  if((srcMode==='yt'||srcMode==='sc')&&!ranked.length&&noxList.length){
+   ranked=dedupAndMerge(noxList);
+  }
+  const top=ranked.slice(0,25);
   _putSearchMemCache(cacheKey,top,srAlbums);
-  _renderSearchList(qFixed,qArt,top,mySeq,true,srAlbums);
+  _renderSearchList(qFixed,qCanonical,top,mySeq,true,srAlbums);
  }catch(e){if(e.name!=='AbortError'&&mySeq===_searchSeq)r.innerHTML=`<p class="sub" style="margin-top:28px">Ошибка поиска: ${esc(e.message)}</p>`}
 }
 function fmtPlays(n){
@@ -9095,7 +9714,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.26.0',APP_BUILD=810,NATIVE_BUILD=390;
+const APP_VERSION='7.27.0',APP_BUILD=811,NATIVE_BUILD=390;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
