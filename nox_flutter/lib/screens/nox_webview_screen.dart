@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../services/local_www_server.dart';
 import '../services/vpn_probe_service.dart';
 import '../services/web_audio_bridge.dart';
@@ -27,7 +28,7 @@ class NoxWebViewScreen extends StatefulWidget {
 }
 
 class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBindingObserver {
-  static const int nativeBuild = 390;
+  static const int nativeBuild = 391;
 
   late final WebViewController _ctrl;
   bool _pageReady = false;
@@ -36,6 +37,7 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
   Timer? _otaBootWatchdog;
   StreamSubscription<AccelerometerEvent>? _accelSub;
   int _lastGyroMs = 0;
+  double _lastGyroDeg = 0.0;
   int _lastShakeMs = 0;
   bool _appActive = true;
   bool _festiveEnabled = true;
@@ -180,10 +182,13 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
             _runJs('if(window._onNativeShake)window._onNativeShake();');
           }
           if (!_festiveEnabled) return;
-          if (now - _lastGyroMs < 32) return;
-          _lastGyroMs = now;
+          final minIntervalMs = Platform.isAndroid ? 80 : 32;
+          if (now - _lastGyroMs < minIntervalMs) return;
           final denom = math.sqrt(ev.y * ev.y + ev.z * ev.z);
           final deg = (math.atan2(-ev.x, denom < 0.01 ? 0.01 : denom) * 180.0 / math.pi).clamp(-36.0, 36.0);
+          if (Platform.isAndroid && (deg - _lastGyroDeg).abs() < 1.2) return;
+          _lastGyroMs = now;
+          _lastGyroDeg = deg;
           _runJs('if(window._noxGyro)window._noxGyro(${deg.toStringAsFixed(1)});');
         },
         onError: (_) {},
@@ -451,6 +456,18 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
     } catch (_) {}
   }
 
+  Widget _buildWebView() {
+    if (Platform.isAndroid && _ctrl.platform is AndroidWebViewController) {
+      return WebViewWidget.fromPlatformCreationParams(
+        params: AndroidWebViewWidgetCreationParams(
+          controller: _ctrl.platform,
+          displayWithHybridComposition: true,
+        ),
+      );
+    }
+    return WebViewWidget(controller: _ctrl);
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -462,7 +479,9 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
           return;
         }
         _runJs(
-          '(()=>{const o=document.querySelector(".sheet.on");'
+          '(()=>{const tv=document.getElementById("tvView");if(tv&&tv.classList.contains("on")){const b=tv.querySelector("[data-act=exittv]");if(b)b.click();return;}'
+          'const ob=document.getElementById("onboard");if(ob&&ob.classList.contains("on")){const b=ob.querySelector("[data-act=skiponb]");if(b)b.click();return;}'
+          'const o=document.querySelector(".sheet.on");'
           'if(o){const b=o.querySelector("[data-act=closepl],[data-act=closelist],[data-act=close]");'
           'if(b)b.click();else o.classList.remove("on");return;}'
           'if(document.body.dataset.s&&document.body.dataset.s!=="flow"){'
@@ -473,10 +492,10 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
       child: Scaffold(
         backgroundColor: const Color(0xFF000000),
         body: SafeArea(
-          bottom: false,
+          bottom: Platform.isAndroid,
           child: Stack(
             children: [
-              WebViewWidget(controller: _ctrl),
+              _buildWebView(),
               if (_loadFailed)
                 Container(
                   color: const Color(0xFF000000),

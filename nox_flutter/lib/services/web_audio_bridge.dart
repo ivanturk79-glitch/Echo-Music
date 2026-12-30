@@ -16,10 +16,10 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     handleInterruptions: false,
     audioLoadConfiguration: const AudioLoadConfiguration(
       androidLoadControl: AndroidLoadControl(
-        minBufferDuration: Duration(seconds: 10),
-        maxBufferDuration: Duration(seconds: 32),
-        bufferForPlaybackDuration: Duration(milliseconds: 300),
-        bufferForPlaybackAfterRebufferDuration: Duration(milliseconds: 700),
+        minBufferDuration: Duration(seconds: 6),
+        maxBufferDuration: Duration(seconds: 28),
+        bufferForPlaybackDuration: Duration(milliseconds: 200),
+        bufferForPlaybackAfterRebufferDuration: Duration(milliseconds: 500),
       ),
     ),
   );
@@ -89,6 +89,7 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
         }
       }));
       _subs.add(session.becomingNoisyEventStream.listen((_) {
+        _wasPlayingBeforeInterrupt = false;
         unawaited(_player.pause().catchError((_) {}));
       }));
     } catch (_) {}
@@ -593,7 +594,8 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
           } catch (_) {}
         }
         final firstSrc = AudioSource.uri(Uri.parse(target));
-        final sources = <AudioSource>[firstSrc];
+        final tailSources = <AudioSource>[];
+        final tailMetas = <Map<String, dynamic>>[];
         final metas = <Map<String, dynamic>>[
           {
             'url': url,
@@ -609,8 +611,8 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
           if (u.isEmpty || u == url) continue;
           final s = _buildSourceForUrl(u);
           if (s == null) continue;
-          sources.add(s);
-          metas.add({
+          tailSources.add(s);
+          tailMetas.add({
             'url': u,
             'title': (item['title'] ?? 'Nox').toString(),
             'artist': (item['artist'] ?? '').toString(),
@@ -619,7 +621,8 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
             'trackKey': (item['trackKey'] ?? '').toString(),
           });
         }
-        final pl = ConcatenatingAudioSource(useLazyPreparation: true, children: sources);
+        // Мгновенный старт: сначала грузим в ExoPlayer/AVPlayer только 1-й трек, а хвост очереди доклеиваем ПОСЛЕ play()!
+        final pl = ConcatenatingAudioSource(useLazyPreparation: true, children: <AudioSource>[firstSrc]);
         _playlist = pl;
         _playlistMeta
           ..clear()
@@ -645,6 +648,17 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
               unawaited(_player.play().catchError((_) {}));
             }
           });
+        }
+        if (tailSources.isNotEmpty) {
+          unawaited(Future<void>.delayed(const Duration(milliseconds: 120), () async {
+            if (seq != _loadSeq || !identical(_playlist, pl)) return;
+            try {
+              await pl.addAll(tailSources);
+              if (seq == _loadSeq && identical(_playlist, pl)) {
+                _playlistMeta.addAll(tailMetas);
+              }
+            } catch (_) {}
+          }));
         }
         return true;
       } catch (_) {

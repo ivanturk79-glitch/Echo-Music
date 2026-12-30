@@ -28,6 +28,8 @@ Future<void> main() async {
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'com.nox.flutter.channel.audio',
         androidNotificationChannelName: 'Nox',
+        androidNotificationIcon: 'mipmap/ic_launcher',
+        androidShowNotificationBadge: false,
         androidNotificationOngoing: false,
         androidStopForegroundOnPause: false,
       ),
