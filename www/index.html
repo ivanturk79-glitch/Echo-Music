@@ -814,6 +814,7 @@ html.is-android body.sheet-open #app{transform:none!important;opacity:1!importan
 html.is-android .cov-side,html.is-android .fcov-side,html.is-android #fcovTrack{will-change:auto!important}
 html.is-android .ib svg,html.is-android .nav-b svg,html.is-android #fplay svg{filter:none!important}
 html.is-android .row{contain:layout style paint}
+body.kbd-open #nav,body.kbd-open #mini{opacity:0!important;pointer-events:none!important;transform:translate3d(-50%,120px,0)!important}
 /* === Nox v7.21.0: True Apple iOS 26 Liquid Glass (Snell Refraction + Fresnel Optics) & Instant Snow === */
 :root{
  --lg-bg:linear-gradient(168deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.06) 34%,rgba(255,255,255,.02) 66%,rgba(255,255,255,.10) 100%);
@@ -3201,21 +3202,51 @@ function updateMediaSession(t,playing){
    artwork:cov?[{src:cov,sizes:'512x512'},{src:cov,sizes:'256x256'}]:[]
   });
   navigator.mediaSession.playbackState=playing?'playing':'paused';
+  if(/Android/i.test(navigator.userAgent||'')&&typeof navigator.mediaSession.setPositionState==='function'){
+   const pos=pCurTime();
+   if(Number.isFinite(dur)&&dur>1&&Number.isFinite(pos)&&pos>=0){
+    const spd=(typeof _curSpeed==='number'&&_curSpeed>0)?_curSpeed:1;
+    navigator.mediaSession.setPositionState({duration:dur,playbackRate:spd,position:Math.min(pos,dur)});
+   }
+  }
  }catch(e){}
 }
 function bindMediaSessionHandlers(){
  if(!('mediaSession' in navigator))return;
- try{
-  navigator.mediaSession.setActionHandler('play',()=>togglePlay());
-  navigator.mediaSession.setActionHandler('pause',()=>togglePlay());
-  navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
-  navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
+ const isAnd=/Android/i.test(navigator.userAgent||'');
+ const setH=(a,fn)=>{try{navigator.mediaSession.setActionHandler(a,fn)}catch(e){}};
+ setH('play',()=>{if(!S.play)togglePlay()});
+ setH('pause',()=>{if(S.play)pPause()});
+ setH('stop',()=>{if(S.play)pPause()});
+ setH('previoustrack',()=>step(-1));
+ setH('nexttrack',()=>step(1));
+ if(isAnd){
+  setH('seekto',d=>{if(d&&Number.isFinite(d.seekTime))pSeek(d.seekTime)});
+  setH('seekbackward',null);
+  setH('seekforward',null);
+ }else{
   // На iOS обязательно сбрасываем seekbackward/seekforward/seekto при каждом старте трека, иначе iOS возвращает ±10 сек!
-  try{navigator.mediaSession.setActionHandler('seekbackward',null)}catch(e){}
-  try{navigator.mediaSession.setActionHandler('seekforward',null)}catch(e){}
-  try{navigator.mediaSession.setActionHandler('seekto',null)}catch(e){}
- }catch(e){}
+  setH('seekbackward',null);
+  setH('seekforward',null);
+  setH('seekto',null);
+ }
 }
+// Android soft keyboard guard: hide floating #nav & #mini while keyboard is open so search/inputs are never covered
+(function _initAndroidKbdGuard(){
+ const isAnd=/Android/i.test(navigator.userAgent||'');
+ let _baseH=window.innerHeight;
+ const syncKbd=()=>{
+  const ae=document.activeElement;
+  const inField=!!(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&ae.type!=='range'&&ae.type!=='checkbox');
+  const vvH=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
+  const shrunk=(_baseH-vvH)>135;
+  document.body.classList.toggle('kbd-open',isAnd&&(inField||shrunk));
+ };
+ document.addEventListener('focusin',()=>setTimeout(syncKbd,40),{passive:true});
+ document.addEventListener('focusout',()=>setTimeout(syncKbd,120),{passive:true});
+ if(window.visualViewport)window.visualViewport.addEventListener('resize',syncKbd,{passive:true});
+ window.addEventListener('orientationchange',()=>{setTimeout(()=>{_baseH=window.innerHeight;syncKbd()},260)},{passive:true});
+})();
 bindMediaSessionHandlers();
 [audio,audioB].forEach(el=>{
  el.addEventListener('playing',e=>{if(e.target!==audio)return;bindMediaSessionHandlers();if(S.cur>=0&&T[S.cur])updateMediaSession(T[S.cur],true)});
@@ -10533,7 +10564,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.31.0',APP_BUILD=815,NATIVE_BUILD=390;
+const APP_VERSION='7.32.0',APP_BUILD=816,NATIVE_BUILD=390;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');

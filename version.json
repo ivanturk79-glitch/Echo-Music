@@ -1,8 +1,8 @@
 {
-  "version": "7.31.0",
-  "build": 815,
+  "version": "7.32.0",
+  "build": 816,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "a791caeb878f110ca0f4f2eee659f58b710b052a6cbf76747711594ede188662",
-  "notes": "Полноценная система внешних устройств: Google Cast (Web Sender SDK + серверный LAN mDNS/CASTV2), Apple AirPlay (системный WebKit/Remote Playback API) и Bluetooth / аудиовыходы (setSinkId + selectAudioOutput)"
+  "sha256": "92e6b306abf690055f03e5dc4f11f7f13690daae6182c16361a264d700670434",
+  "notes": "Полный Android-аудит: идемпотентные MediaSession play/pause/stop + ползунок seekto на Android, защита от перекрытия экранной клавиатурой (body.kbd-open), SafeArea + PopScope + сброс аудиофокуса при отключении наушников в Flutter и корректный Cast URL при 127.0.0.1 на Termux"
 }
