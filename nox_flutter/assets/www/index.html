@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: http://127.0.0.1:* https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: http://127.0.0.1:* https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am https://*.tuna.free; media-src 'self' blob: data: capacitor: file: http://127.0.0.1:* https:; connect-src 'self' capacitor: http://127.0.0.1:* https://nox-tg-relay.vercel.app https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://raw.githubusercontent.com https://api.github.com https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am https://*.tuna.free; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: http://127.0.0.1:* https:; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: http://127.0.0.1:* https://*.mzstatic.com https://*.dzcdn.net https://api.deezer.com https://*.sndcdn.com https://*.ytimg.com https://img.youtube.com https://*.ggpht.com https://*.googleusercontent.com https://*.audius.co https://mp3party.net https://*.mp3party.net https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am https://*.tuna.free; media-src 'self' blob: data: capacitor: file: http://127.0.0.1:* https:; connect-src 'self' capacitor: http://127.0.0.1:* https://nox-tg-relay.vercel.app https://api-v2.soundcloud.com https://soundcloud.com https://on.soundcloud.com https://*.sndcdn.com https://itunes.apple.com https://api.deezer.com https://discoveryprovider.audius.co https://*.audius.co https://lrclib.net https://music.yandex.ru https://api.music.yandex.net https://open.spotify.com https://spotify.link https://yt.chocolatemoo53.com https://*.hitmotop.com https://*.deliciouspeaches.com https://*.deliciousoranges.com https://*.hitmcdn.com https://*.mp3party.net https://raw.githubusercontent.com https://api.github.com https://*.trycloudflare.com https://*.lhr.life https://*.app.lhr.life https://*.serveo.net https://*.serveousercontent.com https://*.cloudpub.ru https://*.tuna.am https://*.2na.am https://*.tuna.free; object-src 'none'; base-uri 'self'">
 <title>Nox</title>
 <link rel="preconnect" href="https://jointly-endorsing-grison.cloudpub.ru" crossorigin>
 <link rel="preconnect" href="https://silent-lynx-9669.a.tuna.free" crossorigin>
@@ -1568,6 +1568,7 @@ function _syncNativeMode(){
  postNative({type:'avSetMode',mode:m,sleepEndOfTrack:!!_sleepEndOfTrack});
 }
 function pCurTime(){
+ if(typeof _castDevice!=='undefined'&&_castDevice&&typeof _castCurTime==='function')return _castCurTime();
  if(_isNatPlaying()){
   if(_nat.paused||_nat.buffering)return _nat.t||0;
   const est=(_nat.t||0)+Math.max(0,(performance.now()-_nat.tTs)/1000);
@@ -1578,16 +1579,21 @@ function pCurTime(){
 }
 function pDur(){
  const t=S.cur>=0?T[S.cur]:null;
+ if(typeof _castDevice!=='undefined'&&_castDevice&&typeof _castDur==='function')return _castDur()||(t&&t.d)||0;
  if(_isNatPlaying())return (_nat.d>0?_nat.d:0)||(t&&t.d)||0;
  const ad=(audio.src&&audio.src!==_SILENT_WAV&&Number.isFinite(audio.duration)&&audio.duration>1)?audio.duration:0;
  return ad||(t&&t.d)||0;
 }
-function pPaused(){return _isNatPlaying()?_nat.paused:audio.paused}
+function pPaused(){
+ if(typeof _castDevice!=='undefined'&&_castDevice)return !S.play;
+ return _isNatPlaying()?_nat.paused:audio.paused;
+}
 function pEnded(){return _isNatPlaying()?_nat.ended:audio.ended}
 function pPause(silent=false){
  if(typeof _castDevice!=='undefined'&&_castDevice){
   if(!silent){S.play=false;upd()}
-  postNative({type:'castPause'});
+  if(typeof _castControl==='function')_castControl('pause');
+  else postNative({type:'castPause'});
   return;
  }
  if(typeof _connectTarget!=='undefined'&&_connectTarget){
@@ -1606,7 +1612,8 @@ function pPause(silent=false){
 function pResume(){
  if(typeof _castDevice!=='undefined'&&_castDevice){
   S.play=true;upd();
-  postNative({type:'castPlay'});
+  if(typeof _castControl==='function')_castControl('play');
+  else postNative({type:'castPlay'});
   return;
  }
  if(typeof _connectTarget!=='undefined'&&_connectTarget){
@@ -1624,7 +1631,8 @@ function pResume(){
 function pSeek(sec){
  const s=Math.max(0,Number(sec)||0);
  if(typeof _castDevice!=='undefined'&&_castDevice){
-  postNative({type:'castSeek',time:s});
+  if(typeof _castControl==='function')_castControl('seek',s);
+  else postNative({type:'castSeek',time:s});
   bars();return;
  }
  if(typeof _connectTarget!=='undefined'&&_connectTarget){
@@ -2931,7 +2939,8 @@ async function go(i,autoplay=true,resOpts={}){
  _flowFailStreak=0;
  if(_castDevice){
   const ct=T[i];
-  postNative({type:'castLoad',url:src,title:ct.n||'Nox',artist:ct.a||'',artwork:_artworkUrlForSystem(ct),duration:ct.d||0,startTime:0,autoplay:!!autoplay});
+  if(typeof _castLoadTrack==='function')_castLoadTrack(ct,src,0,!!autoplay);
+  else postNative({type:'castLoad',url:src,title:ct.n||'Nox',artist:ct.a||'',artwork:_artworkUrlForSystem(ct),duration:ct.d||0,startTime:0,autoplay:!!autoplay});
   S.play=!!autoplay;upd();
   prefetchNext(i);
   return;
@@ -2985,7 +2994,8 @@ function togglePlay(){
  if(_loadedCur!==S.cur){go(S.cur,true);return}
  if(_castDevice){
   S.play=!S.play;
-  postNative({type:S.play?'castPlay':'castPause'});
+  if(typeof _castControl==='function')_castControl(S.play?'play':'pause');
+  else postNative({type:S.play?'castPlay':'castPause'});
   upd();
   return;
  }
@@ -3157,7 +3167,7 @@ function upd(){
   _uiState.dl=saved;
  }
  const q=queue(),p=q.indexOf(S.cur),n=q[(p+1+q.length)%q.length];$('fnext').textContent=n===undefined||n===S.cur?'':('Дальше: '+T[n].n+' — '+T[n].a);
- const db=$('devBtn');if(db)db.classList.toggle('on',!!(_castDevice||_connectTarget));
+ const db=$('devBtn');if(db)db.classList.toggle('on',!!(_castDevice||_connectTarget||(_devState&&(_devState.airplay.connected||(_devState.audioOut.activeSinkId&&_devState.audioOut.activeSinkId!=='default')))));
  bars();if(S.tab==='lib'){_listsDirty=false;renderLists()}else _listsDirty=true;updateMediaSession(t,playing);updateTvUi();
  if($('listSheet').classList.contains('on')&&$('listSheet').classList.contains('lyr-mode')&&_lyrTrackIdx!==S.cur){
   openLyricsSheet();
@@ -7556,8 +7566,14 @@ document.addEventListener('click',e=>{
   case'lyrics':return openLyricsSheet();
   case'devices':return openDevicesSheet();
   case'castpicker':return openCastPicker();
-  case'castdisconnect':postNative({type:'castDisconnect'});return;
+  case'castscan':return scanCastDevices();
+  case'castwebsdk':return connectWebCastSdk();
+  case'castprobe':return probeCastIpFromInput();
+  case'castreconnect':return reconnectLastCast();
+  case'castdisconnect':return disconnectCast();
   case'airplay':return openAirPlayPicker();
+  case'btselect':return selectBrowserAudioOutput();
+  case'btscan':return refreshAudioOutputs(true);
   case'starttv':return enterTvMode();
   case'exittv':return exitTvMode();
   case'pairtv':return pairTvFromInput();
@@ -9229,60 +9245,633 @@ async function accountAutoSync(){
   _mergeCloudData(res.data);
  }catch(e){}
 }
-// === Nox Connect: Google Cast (Chromecast / Android TV) + AirPlay / Bluetooth + ТВ-плеер ===
+// === Nox Connect v2: Google Cast (Web Sender SDK + LAN CASTV2) + Apple AirPlay + Bluetooth / Audio Output ===
 let _castDevice='',_connectTarget='',_tvCode='',_tvPoll=null,_tvLastSeq=0,_tvLyrIdx=-1;
-window._onCastState=function(connected,name){
- if(connected){
-  _castDevice=name||'Chromecast ТВ';
-  pPause();
-  upd();
-  toast('Подключено к ТВ: '+_castDevice);
-  if(S.cur>=0&&T[S.cur]&&T[S.cur].url&&T[S.cur].url.startsWith('http')){
-   const ct=T[S.cur];
-   postNative({type:'castLoad',url:ct.url,title:ct.n||'Nox',artist:ct.a||'',artwork:ct.cover||coverCache[ct.file]||'',duration:ct.d||0,startTime:pCurTime(),autoplay:true});
-   S.play=true;upd();
-  }
- }else{
-  const was=_castDevice;
-  _castDevice='';
-  upd();
-  if(was)toast('Отключено от '+was);
+const _LAST_CAST_STORE='nox-last-cast-v1';
+const _devState={
+ castMode:'', // '' | 'web_sdk' | 'lan_api' | 'native'
+ castInfo:null, // {id, name, model, ip, port}
+ castStatus:{playerState:'IDLE',idleReason:'',currentTime:0,currentTimeTs:0,duration:0,volume:1,muted:false},
+ castSearching:false,
+ castConnecting:'',
+ castDevices:[],
+ castError:'',
+ castSdkReady:false,
+ castSdkAvailable:false,
+ castPollTimer:null,
+ castLast:safeJsonParse(localStorage.getItem(_LAST_CAST_STORE)||'null',null,v=>v&&typeof v==='object'&&v.ip),
+ airplay:{
+  isApple:/iPad|iPhone|iPod|Macintosh/i.test(navigator.userAgent||''),
+  hasWebkitPicker:typeof HTMLMediaElement!=='undefined'&&typeof HTMLMediaElement.prototype.webkitShowPlaybackTargetPicker==='function',
+  hasRemoteApi:typeof HTMLMediaElement!=='undefined'&&'remote' in HTMLMediaElement.prototype,
+  available:false,
+  connected:false
+ },
+ audioOut:{
+  canSetSink:typeof HTMLMediaElement!=='undefined'&&typeof HTMLMediaElement.prototype.setSinkId==='function',
+  canSelect:!!(navigator.mediaDevices&&typeof navigator.mediaDevices.selectAudioOutput==='function'),
+  devices:[],
+  activeSinkId:'default',
+  activeLabel:'Системный выход'
  }
 };
+
+function _castCurTime(){
+ const st=_devState.castStatus;
+ if(_devState.castMode==='web_sdk'&&window._gcastPlayer){
+  return Number(window._gcastPlayer.currentTime||0);
+ }
+ if(st.playerState==='PLAYING'&&st.currentTimeTs>0){
+  const est=(st.currentTime||0)+Math.max(0,(performance.now()-st.currentTimeTs)/1000);
+  return st.duration>0?Math.min(st.duration,est):est;
+ }
+ return st.currentTime||0;
+}
+function _castDur(){
+ if(_devState.castMode==='web_sdk'&&window._gcastPlayer&&window._gcastPlayer.duration>0){
+  return Number(window._gcastPlayer.duration);
+ }
+ return _devState.castStatus.duration||0;
+}
+
+function _castSafeMediaUrl(rawUrl,forWebSdk=false){
+ const u=String(rawUrl||'').trim();
+ if(!u||u.startsWith('blob:')||u.startsWith('sc-direct:')||u.startsWith('mp3-direct:'))return '';
+ if(forWebSdk){
+  // Google Cast Web Sender SDK требует публичный/LAN URL, НИКОГДА не 127.0.0.1/localhost
+  if(/^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])/i.test(u)||u.startsWith('/api/')){
+   const pubBase=(!_IS_LOCAL_PROXY&&isAllowedNoxUrl(NOX_API))?NOX_API:NOX_CLOUDPUB_URL;
+   try{
+    const pu=new URL(u,location.origin);
+    return pubBase.replace(/\/+$/,'')+pu.pathname+pu.search;
+   }catch(e){return ''}
+  }
+ }
+ return u;
+}
+
+// --- 1. Google Cast Web Sender SDK (Chrome / Edge / Chromium) ---
+(function _initGoogleCastWebSdk(){
+ if(IS_NATIVE||IS_FLUTTER())return;
+ const isChromium=/Chrome|Chromium|Edg\//i.test(navigator.userAgent||'')&&!/Firefox/i.test(navigator.userAgent||'');
+ if(!isChromium)return;
+ window.__onGCastApiAvailable=function(isAvailable){
+  if(!isAvailable||!window.cast||!window.cast.framework||!window.chrome||!window.chrome.cast)return;
+  try{
+   const ctx=cast.framework.CastContext.getInstance();
+   ctx.setOptions({
+    receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+    autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED
+   });
+   _devState.castSdkReady=true;
+   const player=new cast.framework.RemotePlayer();
+   const ctrl=new cast.framework.RemotePlayerController(player);
+   window._gcastPlayer=player;
+   window._gcastCtrl=ctrl;
+   ctx.addEventListener(cast.framework.CastContextEventType.CAST_STATE_CHANGED,e=>{
+    const cs=e.castState;
+    _devState.castSdkAvailable=(cs!==cast.framework.CastState.NO_DEVICES_AVAILABLE);
+    if(cs===cast.framework.CastState.CONNECTED){
+     const sess=ctx.getCurrentSession();
+     const fn=(sess&&sess.getCastDevice&&sess.getCastDevice().friendlyName)||'Chromecast';
+     _onWebCastConnected(fn);
+    }else if(cs===cast.framework.CastState.NOT_CONNECTED&&_devState.castMode==='web_sdk'){
+     _onCastDisconnectedCleanup(true);
+    }
+    _rerenderDevicesIfOpen();
+   });
+   ctrl.addEventListener(cast.framework.RemotePlayerEventType.IS_PAUSED_CHANGED,()=>{
+    if(_devState.castMode!=='web_sdk')return;
+    S.play=!player.isPaused;
+    _devState.castStatus.playerState=player.isPaused?'PAUSED':'PLAYING';
+    upd();
+   });
+   ctrl.addEventListener(cast.framework.RemotePlayerEventType.CURRENT_TIME_CHANGED,()=>{
+    if(_devState.castMode!=='web_sdk')return;
+    _devState.castStatus.currentTime=Number(player.currentTime||0);
+    _devState.castStatus.currentTimeTs=performance.now();
+    _devState.castStatus.duration=Number(player.duration||0);
+    bars();
+   });
+   ctrl.addEventListener(cast.framework.RemotePlayerEventType.VOLUME_LEVEL_CHANGED,()=>{
+    if(_devState.castMode!=='web_sdk')return;
+    _devState.castStatus.volume=Number(player.volumeLevel||1);
+    _devState.castStatus.muted=!!player.isMuted;
+    const rng=$('castVolRng');if(rng)rng.value=Math.round(_devState.castStatus.volume*100);
+   });
+   ctrl.addEventListener(cast.framework.RemotePlayerEventType.PLAYER_STATE_CHANGED,()=>{
+    if(_devState.castMode!=='web_sdk')return;
+    const ps=player.playerState;
+    _devState.castStatus.playerState=ps||'IDLE';
+    if(ps==='IDLE'&&player.mediaInfo&&S.cur>=0&&_devState.castStatus.currentTime>10&&_endedGuard!==S.cur){
+     _endedGuard=S.cur;step(1,true);
+    }
+   });
+  }catch(e){}
+ };
+ const s=document.createElement('script');
+ s.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+ s.async=true;
+ s.onerror=()=>{};
+ document.head.appendChild(s);
+})();
+
+function _onWebCastConnected(friendlyName){
+ const resumePos=pCurTime(),wasPlaying=S.play||!pPaused();
+ _stopWebFade();
+ try{audio.pause()}catch(e){}
+ if(USE_NAT_AV())postNative({type:'avPause'});
+ _devState.castMode='web_sdk';
+ _devState.castInfo={id:'web_sdk',name:friendlyName||'Chromecast',model:'Google Cast'};
+ _castDevice=_devState.castInfo.name;
+ upd();
+ toast('Подключено к '+_castDevice);
+ if(S.cur>=0&&T[S.cur]){
+  const ct=T[S.cur],src=fixNoxUrl(ct.url||'');
+  if(src)_castLoadTrack(ct,src,resumePos,wasPlaying);
+ }
+ _rerenderDevicesIfOpen();
+}
+
+async function connectWebCastSdk(){
+ if(!_devState.castSdkReady||!window.cast||!window.cast.framework){
+  toast('Google Cast SDK доступен в браузере Chrome / Edge');return;
+ }
+ try{
+  await cast.framework.CastContext.getInstance().requestSession();
+ }catch(e){
+  if(e!=='cancel')toast('Устройство Google Cast не выбрано');
+ }
+}
+
+// --- 2. Серверный LAN Google Cast (mDNS + CASTV2 TLS:8009 через nox_server.py) ---
+async function scanCastDevices(){
+ if(_devState.castSearching)return;
+ _devState.castSearching=true;_devState.castError='';
+ _rerenderDevicesIfOpen();
+ try{
+  if(!isAllowedNoxUrl(NOX_API))await refreshNoxApiUrl();
+  if(!isAllowedNoxUrl(NOX_API))throw new Error('Сервер Nox недоступен в сети');
+  const r=await fetchWithTimeout(NOX_API+'/api/cast/discover',5500,null,{headers:noxHeaders()});
+  const d=await r.json();
+  if(!r.ok||!d.ok)throw new Error(d.error||'Ошибка поиска');
+  _devState.castDevices=Array.isArray(d.devices)?d.devices:[];
+  if(!_devState.castDevices.length)_devState.castError='';
+ }catch(e){
+  _devState.castError=String((e&&e.message)||'Не удалось просканировать Wi-Fi');
+ }finally{
+  _devState.castSearching=false;
+  _rerenderDevicesIfOpen();
+ }
+}
+
+async function probeCastIpFromInput(){
+ const inp=$('castIpInp');
+ const ip=String((inp&&inp.value)||'').trim();
+ if(!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ip)){toast('Введите локальный IP, например 192.168.1.25');return}
+ _devState.castSearching=true;_devState.castError='';
+ _rerenderDevicesIfOpen();
+ try{
+  if(!isAllowedNoxUrl(NOX_API))await refreshNoxApiUrl();
+  const r=await fetchWithTimeout(NOX_API+'/api/cast/probe',5500,null,{method:'POST',headers:noxHeaders({'Content-Type':'application/json'}),body:JSON.stringify({ip,port:8009})});
+  const d=await r.json();
+  if(!r.ok||!d.ok||!d.device)throw new Error(d.error||'Устройство не поддерживает Google Cast');
+  if(!_devState.castDevices.some(x=>x.ip===d.device.ip))_devState.castDevices.unshift(d.device);
+  toast('Найдено устройство: '+d.device.name);
+ }catch(e){
+  _devState.castError=String((e&&e.message)||'Нет ответа по Google Cast');
+  toast(_devState.castError);
+ }finally{
+  _devState.castSearching=false;
+  _rerenderDevicesIfOpen();
+ }
+}
+
+async function connectLanCastDevice(dev){
+ if(!dev||!dev.ip)return;
+ _devState.castConnecting=dev.ip;_devState.castError='';
+ _rerenderDevicesIfOpen();
+ const resumePos=pCurTime(),wasPlaying=S.play||!pPaused();
+ try{
+  if(!isAllowedNoxUrl(NOX_API))await refreshNoxApiUrl();
+  const r=await fetchWithTimeout(NOX_API+'/api/cast/connect',8500,null,{
+   method:'POST',headers:noxHeaders({'Content-Type':'application/json'}),
+   body:JSON.stringify({ip:dev.ip,port:dev.port||8009,name:dev.name||'',model:dev.model||''})
+  });
+  const d=await r.json();
+  if(!r.ok||!d.ok)throw new Error(d.error||'Не удалось подключиться');
+  _stopWebFade();
+  try{audio.pause()}catch(e){}
+  if(USE_NAT_AV())postNative({type:'avPause'});
+  _devState.castMode='lan_api';
+  _devState.castInfo={id:dev.id||dev.ip,name:dev.name||`Cast (${dev.ip})`,model:dev.model||'Google Cast',ip:dev.ip,port:dev.port||8009};
+  _devState.castLast=_devState.castInfo;
+  try{localStorage.setItem(_LAST_CAST_STORE,JSON.stringify(_devState.castInfo))}catch(e){}
+  _castDevice=_devState.castInfo.name;
+  if(d.status)_applyLanCastStatus(d.status);
+  _startLanCastPoll();
+  upd();
+  toast('Подключено к '+_castDevice);
+  if(S.cur>=0&&T[S.cur]){
+   const ct=T[S.cur];
+   let src=fixNoxUrl(ct.url||'');
+   if(!src||src.startsWith('sc-direct:')||src.startsWith('mp3-direct:')){
+    await resolveFullStream(ct).catch(()=>{});
+    src=fixNoxUrl(ct.url||'');
+   }
+   if(src)await _castLoadTrack(ct,src,resumePos,wasPlaying);
+  }
+ }catch(e){
+  _devState.castError=String((e&&e.message)||'Ошибка подключения');
+  toast(_devState.castError);
+ }finally{
+  _devState.castConnecting='';
+  _rerenderDevicesIfOpen();
+ }
+}
+
+function reconnectLastCast(){
+ if(_devState.castLast&&_devState.castLast.ip)connectLanCastDevice(_devState.castLast);
+ else scanCastDevices();
+}
+
+function _applyLanCastStatus(st){
+ if(!st)return;
+ if(st.connected===false&&_devState.castMode==='lan_api'){
+  _onCastDisconnectedCleanup(true);return;
+ }
+ _devState.castStatus.playerState=st.playerState||'IDLE';
+ _devState.castStatus.idleReason=st.idleReason||'';
+ _devState.castStatus.currentTime=Number(st.currentTime||0);
+ _devState.castStatus.currentTimeTs=performance.now();
+ if(st.duration>0)_devState.castStatus.duration=Number(st.duration);
+ if(typeof st.volume==='number')_devState.castStatus.volume=st.volume;
+ if(typeof st.muted==='boolean')_devState.castStatus.muted=st.muted;
+ S.play=(st.playerState==='PLAYING'||st.playerState==='BUFFERING');
+ const rng=$('castVolRng');if(rng&&document.activeElement!==rng)rng.value=Math.round(_devState.castStatus.volume*100);
+ bars();
+ if(st.playerState==='IDLE'&&st.idleReason==='FINISHED'&&S.cur>=0&&_endedGuard!==S.cur){
+  _endedGuard=S.cur;step(1,true);
+ }
+}
+
+function _startLanCastPoll(){
+ clearInterval(_devState.castPollTimer);
+ _devState.castPollTimer=setInterval(async()=>{
+  if(_devState.castMode!=='lan_api'||!isAllowedNoxUrl(NOX_API))return;
+  try{
+   const r=await fetchWithTimeout(NOX_API+'/api/cast/status',3000,null,{headers:noxHeaders()});
+   const d=await r.json();
+   if(r.ok&&d&&d.ok&&d.status)_applyLanCastStatus(d.status);
+  }catch(e){}
+ },1800);
+}
+
+async function _castLoadTrack(ct,rawUrl,startTime=0,autoplay=true){
+ if(!ct||!_castDevice)return;
+ const art=_artworkUrlForSystem(ct);
+ const dur=Number(ct.d||0);
+ _endedGuard=-1;
+ _devState.castStatus.currentTime=startTime;
+ _devState.castStatus.currentTimeTs=performance.now();
+ _devState.castStatus.duration=dur;
+ _devState.castStatus.playerState=autoplay?'BUFFERING':'PAUSED';
+ if(_devState.castMode==='web_sdk'&&window.cast&&window.cast.framework){
+  const sess=cast.framework.CastContext.getInstance().getCurrentSession();
+  if(!sess)return;
+  const mediaUrl=_castSafeMediaUrl(rawUrl,true);
+  if(!mediaUrl){toast('Поток недоступен для Google Cast');return}
+  const ctype=/\.m4a|src=yt|\.mp4/i.test(mediaUrl)?'audio/mp4':'audio/mpeg';
+  const mi=new chrome.cast.media.MediaInfo(mediaUrl,ctype);
+  mi.streamType=chrome.cast.media.StreamType.BUFFERED;
+  if(dur>0)mi.duration=dur;
+  const md=new chrome.cast.media.MusicTrackMediaMetadata();
+  md.title=ct.n||'Nox';md.artist=ct.a||'';
+  if(art&&/^https?:\/\//.test(art))md.images=[new chrome.cast.Image(art)];
+  mi.metadata=md;
+  const req=new chrome.cast.media.LoadRequest(mi);
+  req.autoplay=!!autoplay;req.currentTime=Math.max(0,startTime);
+  try{await sess.loadMedia(req)}catch(e){toast('ТВ не смог воспроизвести этот трек')}
+ }else if(_devState.castMode==='lan_api'&&isAllowedNoxUrl(NOX_API)){
+  const mediaUrl=_castSafeMediaUrl(rawUrl,false);
+  try{
+   const r=await fetchWithTimeout(NOX_API+'/api/cast/load',6500,null,{
+    method:'POST',headers:noxHeaders({'Content-Type':'application/json'}),
+    body:JSON.stringify({url:mediaUrl,title:ct.n||'Nox',artist:ct.a||'',artwork:art,duration:dur,currentTime:Math.max(0,startTime),autoplay:!!autoplay})
+   });
+   const d=await r.json();
+   if(!r.ok||!d.ok)toast((d&&d.error)||'ТВ не смог загрузить трек');
+   else if(d.status)_applyLanCastStatus(d.status);
+  }catch(e){toast('Ошибка отправки трека на ТВ')}
+ }else if(_devState.castMode==='native'){
+  postNative({type:'castLoad',url:rawUrl,title:ct.n||'Nox',artist:ct.a||'',artwork:art,duration:dur,startTime,autoplay:!!autoplay});
+ }
+}
+
+function _castControl(action,value){
+ if(!_castDevice)return;
+ if(_devState.castMode==='web_sdk'&&window._gcastCtrl&&window._gcastPlayer){
+  const p=window._gcastPlayer,c=window._gcastCtrl;
+  if(action==='play'&&p.isPaused)c.playOrPause();
+  else if(action==='pause'&&!p.isPaused)c.playOrPause();
+  else if(action==='seek'){p.currentTime=Math.max(0,Number(value)||0);c.seek()}
+  else if(action==='volume'){p.volumeLevel=Math.max(0,Math.min(1,Number(value)||0));c.setVolumeLevel()}
+  else if(action==='mute'){c.muteOrUnmute()}
+ }else if(_devState.castMode==='lan_api'&&isAllowedNoxUrl(NOX_API)){
+  if(action==='seek'){_devState.castStatus.currentTime=Math.max(0,Number(value)||0);_devState.castStatus.currentTimeTs=performance.now()}
+  if(action==='volume')_devState.castStatus.volume=Math.max(0,Math.min(1,Number(value)||0));
+  fetchWithTimeout(NOX_API+'/api/cast/control',3500,null,{
+   method:'POST',headers:noxHeaders({'Content-Type':'application/json'}),
+   body:JSON.stringify({action,value})
+  }).catch(()=>{});
+ }else if(_devState.castMode==='native'){
+  if(action==='play')postNative({type:'castPlay'});
+  else if(action==='pause')postNative({type:'castPause'});
+  else if(action==='seek')postNative({type:'castSeek',time:Number(value)||0});
+ }
+}
+
+function _onCastDisconnectedCleanup(resumeLocal=true){
+ const was=_castDevice,pos=_castCurTime(),wasPlaying=S.play;
+ clearInterval(_devState.castPollTimer);_devState.castPollTimer=null;
+ _castDevice='';_devState.castMode='';_devState.castInfo=null;
+ _devState.castStatus.playerState='IDLE';
+ upd();
+ if(was)toast('Отключено от '+was);
+ _rerenderDevicesIfOpen();
+ if(resumeLocal&&was&&S.cur>=0&&T[S.cur]&&wasPlaying){
+  go(S.cur,true).then(()=>{if(pos>2)setTimeout(()=>pSeek(pos),450)}).catch(()=>{});
+ }
+}
+
+async function disconnectCast(){
+ const mode=_devState.castMode;
+ if(mode==='web_sdk'&&window.cast&&window.cast.framework){
+  try{const s=cast.framework.CastContext.getInstance().getCurrentSession();if(s)s.endSession(true)}catch(e){}
+ }else if(mode==='lan_api'&&isAllowedNoxUrl(NOX_API)){
+  fetchWithTimeout(NOX_API+'/api/cast/disconnect',3000,null,{method:'POST',headers:noxHeaders()}).catch(()=>{});
+ }else if(mode==='native'){
+  postNative({type:'castDisconnect'});
+ }
+ _onCastDisconnectedCleanup(true);
+}
+
+window._onCastState=function(connected,name){
+ if(connected){
+  _devState.castMode='native';
+  _devState.castInfo={id:'native',name:name||'Chromecast ТВ',model:'Google Cast'};
+  _castDevice=_devState.castInfo.name;
+  const pos=pCurTime();
+  pPause(true);upd();
+  toast('Подключено к ТВ: '+_castDevice);
+  if(S.cur>=0&&T[S.cur]&&T[S.cur].url)_castLoadTrack(T[S.cur],fixNoxUrl(T[S.cur].url),pos,true);
+  _rerenderDevicesIfOpen();
+ }else{
+  _onCastDisconnectedCleanup(false);
+ }
+};
+
 function openCastPicker(){
  haptic('light');
- shut('listSheet');
- if(postNative({type:'castPicker'}))return;
- toast('Google Cast доступен в iOS-приложении Nox');
+ if(_devState.castSdkReady&&_devState.castSdkAvailable){connectWebCastSdk();return}
+ openDevicesSheet();
+ scanCastDevices();
 }
+
+// --- 3. Apple AirPlay (Safari / WebKit / W3C Remote Playback API) ---
+(function _initAirPlayMonitor(){
+ try{
+  audio.disableRemotePlayback=false;audioB.disableRemotePlayback=false;
+  audio.addEventListener('webkitplaybacktargetavailabilitychanged',e=>{
+   _devState.airplay.available=(e&&e.availability==='available');
+   _rerenderDevicesIfOpen();
+  });
+  audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',()=>{
+   _devState.airplay.connected=!!audio.webkitCurrentPlaybackTargetIsWireless;
+   upd();_rerenderDevicesIfOpen();
+   if(_devState.airplay.connected)toast('Воспроизведение переключено на AirPlay');
+  });
+  if(audio.remote&&typeof audio.remote.watchAvailability==='function'){
+   audio.remote.watchAvailability(avail=>{
+    _devState.airplay.available=!!avail;
+    _rerenderDevicesIfOpen();
+   }).catch(()=>{});
+  }
+ }catch(e){}
+})();
+
 function openAirPlayPicker(){
  haptic('light');
- if(postNative({type:'airplay'}))return;
  if(typeof audio.webkitShowPlaybackTargetPicker==='function'){
   try{audio.webkitShowPlaybackTargetPicker();return}catch(e){}
  }
- toast('Выберите Bluetooth / AirPlay в Пункте управления iPhone');
+ if(audio.remote&&typeof audio.remote.prompt==='function'){
+  audio.remote.prompt().catch(()=>toast('Не найдено доступных устройств AirPlay'));
+  return;
+ }
+ if(_devState.airplay.isApple){
+  if(postNative({type:'airplay'}))return;
+  toast('Откройте Пункт управления → значок AirPlay');
+ }else{
+  toast('AirPlay доступен только на устройствах Apple (iPhone, iPad, Mac)');
+ }
 }
+
+// --- 4. Bluetooth и аудиовыходы (setSinkId / selectAudioOutput / devicechange) ---
+async function refreshAudioOutputs(silent=false){
+ if(!navigator.mediaDevices||typeof navigator.mediaDevices.enumerateDevices!=='function')return;
+ try{
+  const list=await navigator.mediaDevices.enumerateDevices();
+  const outs=list.filter(d=>d&&d.kind==='audiooutput');
+  _devState.audioOut.devices=outs.map((d,idx)=>({
+   deviceId:d.deviceId,
+   label:d.label||(d.deviceId==='default'?'Системный выход по умолчанию':`Аудиоустройство ${idx+1}`)
+  }));
+  const cur=_devState.audioOut.devices.find(d=>d.deviceId===_devState.audioOut.activeSinkId);
+  if(cur)_devState.audioOut.activeLabel=cur.label;
+  else{_devState.audioOut.activeSinkId='default';_devState.audioOut.activeLabel='Системный выход'}
+  _rerenderDevicesIfOpen();
+  if(!silent&&!outs.length)toast('Аудиовыходы управляются системой');
+ }catch(e){}
+}
+
+async function applyAudioSink(deviceId,label=''){
+ if(!_devState.audioOut.canSetSink){toast('Браузер не поддерживает смену аудиовыхода');return}
+ try{
+  const wasPlaying=!audio.paused,curT=audio.currentTime||0;
+  await audio.setSinkId(deviceId);
+  if(typeof audioB.setSinkId==='function')await audioB.setSinkId(deviceId).catch(()=>{});
+  _devState.audioOut.activeSinkId=deviceId;
+  _devState.audioOut.activeLabel=label||(deviceId==='default'?'Системный выход':'Внешний выход');
+  if(wasPlaying&&audio.paused){audio.currentTime=curT;audio.play().catch(()=>{})}
+  upd();_rerenderDevicesIfOpen();
+  toast('Аудиовыход: '+_devState.audioOut.activeLabel);
+ }catch(e){
+  toast('Не удалось переключить аудиовыход');
+ }
+}
+
+async function selectBrowserAudioOutput(){
+ haptic('light');
+ if(_devState.audioOut.canSelect){
+  try{
+   const dev=await navigator.mediaDevices.selectAudioOutput();
+   if(dev&&dev.deviceId){
+    await refreshAudioOutputs(true);
+    await applyAudioSink(dev.deviceId,dev.label||'Выбранное устройство');
+    return;
+   }
+  }catch(e){
+   if(e&&e.name==='NotAllowedError')return;
+  }
+ }
+ await refreshAudioOutputs(false);
+}
+
+if(navigator.mediaDevices&&typeof navigator.mediaDevices.addEventListener==='function'){
+ navigator.mediaDevices.addEventListener('devicechange',()=>{
+  refreshAudioOutputs(true);
+  if(_devState.audioOut.activeSinkId!=='default'){
+   setTimeout(()=>{
+    if(!_devState.audioOut.devices.some(d=>d.deviceId===_devState.audioOut.activeSinkId)){
+     applyAudioSink('default','Системный выход');
+    }
+   },400);
+  }
+ });
+}
+
+// --- 5. Единое окно «Устройства» (Google Cast + AirPlay + Bluetooth) ---
+function _rerenderDevicesIfOpen(){
+ const sh=$('listSheet');
+ if(sh&&sh.classList.contains('on')&&$('listTitle')&&$('listTitle').textContent==='Устройства'){
+  _renderDevicesSheetBody();
+ }
+}
+
+function _renderDevicesSheetBody(){
+ const activeCards=[];
+ if(_castDevice){
+  const stLbl=_devState.castStatus.playerState==='PLAYING'?'Воспроизводится':(_devState.castStatus.playerState==='BUFFERING'?'Буферизация…':'На паузе');
+  const volPct=Math.round((_devState.castStatus.volume??1)*100);
+  activeCards.push(`<div class="set-card" style="border-color:rgba(var(--cov-rgb,255,255,255),.38);background:rgba(var(--cov-rgb,255,255,255),.09);margin-bottom:12px">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+    <div style="min-width:0"><b style="display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(_castDevice)}</b><small class="sub">Google Cast · ${stLbl}</small></div>
+    <button class="chip" data-act="castdisconnect" style="flex:none">Отключить</button>
+   </div>
+   <div class="eq-slider-row" style="padding:2px 0 0"><label style="width:auto;font-size:12.5px">Громкость ТВ</label><input id="castVolRng" type="range" min="0" max="100" value="${volPct}"><span id="castVolVal">${volPct}%</span></div>
+  </div>`);
+ }
+ if(_devState.airplay.connected){
+  activeCards.push(`<div class="set-card" style="border-color:rgba(255,255,255,.28);margin-bottom:12px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><b style="display:block;font-size:15px">Apple AirPlay</b><small class="sub">Активный беспроводной выход</small></div><button class="chip" data-act="airplay">Сменить</button></div></div>`);
+ }
+ if(_connectTarget){
+  activeCards.push(`<div class="set-card" style="border-color:rgba(255,255,255,.28);margin-bottom:12px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><b style="display:block;font-size:15px">Nox TV · код ${esc(_connectTarget)}</b><small class="sub">Подключено</small></div><button class="chip" data-act="unpairtv">Отключить</button></div></div>`);
+ }
+
+ // Раздел 1: Google Cast / Android TV
+ let castListHtml='';
+ if(_devState.castSearching){
+  castListHtml=`<div class="sub" style="padding:8px 2px;display:flex;align-items:center;gap:8px"><span class="nox-spin" style="width:16px;height:16px;border-width:2px"></span>Поиск устройств Google Cast в Wi-Fi…</div>`;
+ }else if(_devState.castDevices.length){
+  castListHtml=_devState.castDevices.map(d=>{
+   const isCur=_devState.castInfo&&_devState.castInfo.ip===d.ip;
+   const isBusy=_devState.castConnecting===d.ip;
+   return `<button class="act-row" data-cast-ip="${esc(d.ip)}" data-cast-port="${d.port||8009}" data-cast-name="${esc(d.name)}" data-cast-model="${esc(d.model||'Google Cast')}"><span class="ar-m">${esc(d.name)}<span class="ar-sub">${esc(d.model||'Google Cast')} · ${esc(d.ip)}</span></span><span class="chip ${isCur?'on':''}" style="padding:5px 11px;font-size:12px">${isCur?'Подключено':(isBusy?'Подключение…':'Выбрать')}</span></button>`;
+  }).join('');
+ }else{
+  castListHtml=`<div class="sub" style="font-size:12.5px;padding:2px 0">${_devState.castError?esc(_devState.castError):'Нажмите «Найти в Wi-Fi» для поиска Chromecast, Android TV и Google TV в вашей локальной сети.'}</div>`;
+ }
+ const sdkBtn=_devState.castSdkReady
+  ?`<button class="chip on" style="width:100%;height:42px;justify-content:center;display:flex;align-items:center;gap:8px" data-act="castwebsdk">Выбрать ТВ через Google Cast (Chrome)</button>`
+  :'';
+ const reconBtn=(!_castDevice&&_devState.castLast&&_devState.castLast.ip)
+  ?`<button class="chip" style="padding:7px 12px;font-size:12.5px" data-act="castreconnect">Снова: ${esc(_devState.castLast.name)}</button>`
+  :'';
+
+ // Раздел 2: Apple AirPlay
+ const apSupported=_devState.airplay.hasWebkitPicker||_devState.airplay.hasRemoteApi||_devState.airplay.isApple;
+ const apStatus=_devState.airplay.connected
+  ?'Подключено по AirPlay'
+  :(_devState.airplay.available
+   ?'Найдены устройства AirPlay рядом'
+   :(apSupported?'Системный выбор AirPlay (Apple TV, колонки AirPlay 2)':'Доступно только на устройствах Apple (iPhone, iPad, Mac / Safari)'));
+
+ // Раздел 3: Bluetooth и аудиовыходы
+ let btHtml='';
+ if(_devState.audioOut.canSetSink){
+  const devRows=_devState.audioOut.devices.map(d=>{
+   const on=d.deviceId===_devState.audioOut.activeSinkId;
+   return `<button class="act-row" data-sink-id="${esc(d.deviceId)}" data-sink-lbl="${esc(d.label)}"><span class="ar-m">${esc(d.label)}<span class="ar-sub">${on?'Текущий аудиовыход':'Переключить вывод звука'}</span></span><span class="chip ${on?'on':''}" style="padding:5px 11px;font-size:12px">${on?'Активен':'Выбрать'}</span></button>`;
+  }).join('');
+  btHtml=`<div style="display:flex;gap:8px;flex-wrap:wrap">
+   ${_devState.audioOut.canSelect?'<button class="chip on" data-act="btselect">Выбрать динамик / Bluetooth</button>':''}
+   <button class="chip" data-act="btscan">Обновить список</button>
+  </div>${devRows||'<div class="sub" style="font-size:12.5px">Системный аудиовыход ОС (подключите Bluetooth-наушники или колонку).</div>'}`;
+ }else{
+  btHtml=`<div class="sub" style="font-size:12.5px;line-height:1.45">Подключённые Bluetooth-наушники, AirPods и колонки автоматически используются системой. Переключить выход можно в ${_devState.airplay.isApple?'Пункте управления iOS (значок AirPlay)':'шторке уведомлений Android → «Вывод медиа»'}.</div>`;
+ }
+
+ $('listTracks').innerHTML=`
+  ${activeCards.join('')}
+  <span class="set-sec" style="margin-top:4px">Google Cast / Android TV</span>
+  <div class="set-card">
+   ${sdkBtn}
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="chip" data-act="castscan">${_devState.castSearching?'Поиск…':'Найти в Wi-Fi'}</button>
+    ${reconBtn}
+   </div>
+   <div class="act-group">${castListHtml}</div>
+   <div class="ni" style="margin-top:2px"><input id="castIpInp" placeholder="IP телевизора (напр. 192.168.1.25)" inputmode="decimal"><button class="chip" data-act="castprobe">Проверить</button></div>
+  </div>
+
+  <span class="set-sec">Apple AirPlay</span>
+  <div class="set-card">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+    <div style="min-width:0"><b style="display:block;font-size:14.5px">AirPlay</b><small class="sub">${esc(apStatus)}</small></div>
+    ${apSupported?'<button class="chip on" data-act="airplay" style="flex:none">Выбрать</button>':'<span class="sub" style="font-size:12px;flex:none">Только Apple</span>'}
+   </div>
+  </div>
+
+  <span class="set-sec">Bluetooth и аудиовыходы</span>
+  <div class="set-card">
+   ${btHtml}
+  </div>
+ `;
+ const volRng=$('castVolRng');
+ if(volRng){
+  volRng.addEventListener('input',e=>{
+   const pct=Math.max(0,Math.min(100,Number(e.target.value)||0));
+   const lbl=$('castVolVal');if(lbl)lbl.textContent=pct+'%';
+   _castControl('volume',pct/100);
+  });
+ }
+}
+
 function openDevicesSheet(){
  $('listTitle').textContent='Устройства';
  $('listActions').innerHTML='';
- const castHtml=_castDevice
-  ?`<div style="padding:14px;border-radius:18px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);margin-bottom:14px"><b style="display:block;font-size:15px">Играет на ТВ · ${esc(_castDevice)}</b><small class="sub">Google Cast активен · управление с iPhone</small><button class="wide" style="margin-top:10px;height:44px" data-act="castdisconnect">Отключить ТВ</button></div>`
-  :`<button class="wide" style="margin-top:4px;display:flex;align-items:center;justify-content:center;gap:10px" data-act="castpicker"><svg viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>Телевизор (Google Cast / Android TV)</button><p class="sub" style="margin:8px 0 16px;font-size:13px">Автоматически найдёт Chromecast, Android TV, Google TV, Mi Box в вашем Wi-Fi и откроет ТВ-плеер прямо на телевизоре.</p>`;
- const connectedHtml=_connectTarget
-  ?`<div style="padding:14px;border-radius:18px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);margin-bottom:14px"><b style="display:block;font-size:15px">Подключено к Nox TV · код ${esc(_connectTarget)}</b><button class="wide" style="margin-top:10px;height:44px" data-act="unpairtv">Вернуть звук на iPhone</button></div>`
-  :'';
- $('listTracks').innerHTML=`
-  ${castHtml}
-  ${connectedHtml}
-  <button class="chip" style="width:100%;height:50px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600" data-act="airplay">
-   <svg viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><polygon points="12 15 17 21 7 21 12 15"/></svg>
-   AirPlay и Bluetooth-устройства
-  </button>
-  <p class="sub" style="margin:8px 0 16px;font-size:13px">AirPods, Bluetooth-колонки, Apple TV и телевизоры с AirPlay 2.</p>
- `;
+ _renderDevicesSheetBody();
  open('listSheet');
+ refreshAudioOutputs(true);
+ if(!_castDevice&&!_devState.castDevices.length&&!_devState.castSearching){
+  scanCastDevices();
+ }
 }
+
+document.addEventListener('click',e=>{
+ const cBtn=e.target&&e.target.closest&&e.target.closest('[data-cast-ip]');
+ if(cBtn){
+  haptic('light');
+  connectLanCastDevice({ip:cBtn.dataset.castIp,port:Number(cBtn.dataset.castPort||8009),name:cBtn.dataset.castName||'',model:cBtn.dataset.castModel||''});
+  return;
+ }
+ const sBtn=e.target&&e.target.closest&&e.target.closest('[data-sink-id]');
+ if(sBtn){
+  haptic('light');
+  applyAudioSink(sBtn.dataset.sinkId,sBtn.dataset.sinkLbl||'');
+ }
+});
 async function sendConnectCmd(payload){
  if(!_connectTarget||!NOX_API)return;
  try{
@@ -9944,7 +10533,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.30.0',APP_BUILD=814,NATIVE_BUILD=390;
+const APP_VERSION='7.31.0',APP_BUILD=815,NATIVE_BUILD=390;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
