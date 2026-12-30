@@ -1463,7 +1463,36 @@ function _unlockWebAudio(){
 }
 document.addEventListener('touchstart',_unlockWebAudio,{passive:true,once:true});
 document.addEventListener('click',_unlockWebAudio,{passive:true,once:true});
+let _natFadeTimer=null,_natFadeWatchdog=null,_pendingNatFadeIn=null,_natFadeBaseVol=1,_natFadeActive=false;
+function _stopNatFade(restoreVol=true){
+ if(_natFadeTimer){clearInterval(_natFadeTimer);_natFadeTimer=null}
+ if(_natFadeWatchdog){clearTimeout(_natFadeWatchdog);_natFadeWatchdog=null}
+ const hadFade=_natFadeActive||!!_pendingNatFadeIn;
+ _pendingNatFadeIn=null;_natFadeActive=false;
+ if(restoreVol&&hadFade&&USE_NAT_AV()){
+  const tv=_deskMuted?0:Math.max(0.05,Math.min(1,typeof _deskVol==='number'?_deskVol:_natFadeBaseVol));
+  postNative({type:'avSetVolume',volume:tv});
+ }
+}
+function _startNatFadeIn(fadeInMs,baseVol){
+ if(_natFadeTimer){clearInterval(_natFadeTimer);_natFadeTimer=null}
+ if(_natFadeWatchdog){clearTimeout(_natFadeWatchdog);_natFadeWatchdog=null}
+ _pendingNatFadeIn=null;
+ if(!USE_NAT_AV()){_natFadeActive=false;return}
+ _natFadeActive=true;
+ const t0=performance.now(),dur=Math.max(400,fadeInMs||1500);
+ _natFadeTimer=setInterval(()=>{
+  const k=Math.min(1,(performance.now()-t0)/dur);
+  const v=baseVol*(0.04+0.96*Math.sin(k*Math.PI*0.5));
+  postNative({type:'avSetVolume',volume:Math.max(0.04,Math.min(1,v))});
+  if(k>=1){
+   clearInterval(_natFadeTimer);_natFadeTimer=null;_natFadeActive=false;
+   postNative({type:'avSetVolume',volume:baseVol});
+  }
+ },60);
+}
 function _stopWebFade(){
+ _stopNatFade(true);
  if(_webFadeTimer){clearInterval(_webFadeTimer);_webFadeTimer=null}
  try{audioB.pause();audioB.volume=1}catch(e){}
  try{audio.volume=1}catch(e){}
@@ -1741,6 +1770,10 @@ window._onNativeAudio=function(ev){
   if(rawD>0)_nat.d=_effDur(tr,rawD);
   _nat.buffering=!ev.playing&&!_nat.paused;
   if(ev.playing)_nat.paused=false;
+  if(_pendingNatFadeIn&&!_pendingNatFadeIn.started&&ev.playing&&(!evReqId||evReqId===_pendingNatFadeIn.reqId)){
+   _pendingNatFadeIn.started=true;
+   _startNatFadeIn(_pendingNatFadeIn.fadeInMs,_pendingNatFadeIn.baseVol);
+  }
   if(!document.hidden){bars();syncLyricsHighlight()}
   if(tr&&_nat.d>0)_saveResumePos(tr,_nat.t,_nat.d);
   if(S.cur>=0&&_histRecordedCur!==S.cur&&_nat.t>=10){_histRecordedCur=S.cur;addHist(S.cur)}
@@ -1762,6 +1795,10 @@ window._onNativeAudio=function(ev){
   _natActive=true;
   _nat.paused=false;_nat.ended=false;_nat.tTs=performance.now();
   if(_endedGuard!==S.cur)_endedGuard=-1;
+  if(_pendingNatFadeIn&&!_pendingNatFadeIn.started&&(!evReqId||evReqId===_pendingNatFadeIn.reqId)){
+   _pendingNatFadeIn.started=true;
+   _startNatFadeIn(_pendingNatFadeIn.fadeInMs,_pendingNatFadeIn.baseVol);
+  }
   S.play=true;upd();
   if(S.cur>=0&&_natQueueSyncedForCur!==S.cur){_natQueueSyncedForCur=S.cur;_syncNativeQueue(S.cur)}
  }else if(ev.event==='pause'){
@@ -1808,6 +1845,7 @@ window._onNativeAudio=function(ev){
   if(!document.hidden){upd();bars();syncLyricsHighlight()}
  }else if(ev.event==='error'){
   if(isStale)return;
+  _stopNatFade(true);
   const seq=_playSeq;
   if(S.loading)return;
   if(S.cur>=0&&_retryGuard!==S.cur){
@@ -2280,20 +2318,23 @@ try{const v=localStorage.getItem(CF_STORE);if(v!==null)_cfSec=Math.max(0,Math.mi
 function setCrossfade(sec){
  _cfSec=Math.max(0,Math.min(12,Number(sec)||0));
  try{localStorage.setItem(CF_STORE,String(_cfSec))}catch(e){}
+ if(!_cfSec){_stopNatFade(true);_stopWebFade()}
  document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dataset.cf===_cfSec));
  toast(_cfSec?`Плавный переход: ${_cfSec} сек`:'Плавный переход выключен');
 }
 async function _tryCrossfadeNext(ct,dur){
  if(document.hidden||!_cfSec||_cfBusy||S.mode==='repeat-one'||_castDevice||_connectTarget)return;
- if(dur<35)return;
+ if(dur<25)return;
  const rem=dur-ct;
  const q=queue(),p=q.indexOf(S.cur);
  if(p<0||q.length<2)return;
  const ni=S.mode==='shuffle'?q.filter(x=>x!==S.cur)[Math.floor(Math.random()*(q.length-1))]:q[(p+1)%q.length];
  const nt=T[ni];
  if(!nt)return;
- // Заранее прогреваем следующий трек за (fadeSec + 4) сек до конца, чтобы старт перехода был мгновенным!
- if(rem<=_cfSec+4.5&&rem>_cfSec+0.9&&_cfPrewarm!==S.cur){
+ const isNat=USE_NAT_AV();
+ const fadeOutSec=isNat?Math.max(1.2,Math.min(_cfSec*0.5,4.0)):_cfSec;
+ // Заранее прогреваем следующий трек + warmStream на нативном прокси, чтобы переход был бесшовным!
+ if(rem<=fadeOutSec+6.0&&rem>fadeOutSec+0.6&&_cfPrewarm!==S.cur){
   _cfPrewarm=S.cur;
   (async()=>{
    if(!nt.cover&&!coverCache[nt.file])findCover(nt).catch(()=>{});
@@ -2301,10 +2342,14 @@ async function _tryCrossfadeNext(ct,dur){
    if(IS_NATIVE&&(nt.mp3_url||(nt.url&&nt.url.startsWith('mp3-direct:'))))await mp3DirectResolve(nt).catch(()=>{});
    if(!nt.full||!nt.url||nt.url.startsWith('sc-direct:')||nt.url.startsWith('mp3-direct:'))await resolveFullStream(nt).catch(()=>{});
    preresolveNoxTrack(nt);
+   const preUrl=fixNoxUrl(nt.url);
+   if(isNat&&preUrl&&!preUrl.startsWith('blob:')&&!preUrl.startsWith('sc-direct:')&&!preUrl.startsWith('mp3-direct:')){
+    postNative({type:'avPreload',url:preUrl,title:nt.n||'Nox',artist:nt.a||'Исполнитель',artwork:_artworkUrlForSystem(nt),duration:nt.d||0,trackKey:_sKey(nt)});
+   }
   })();
   return;
  }
- if(_cfLock===S.cur||rem>_cfSec+0.8||rem<0.5)return;
+ if(_cfLock===S.cur||rem>fadeOutSec+0.45||rem<0.55)return;
  const cfPlaySeq=_playSeq;
  _cfLock=S.cur;_cfBusy=true;
  try{
@@ -2321,24 +2366,52 @@ async function _tryCrossfadeNext(ct,dur){
   }
   if(!src||src.startsWith('sc-direct:')||src.startsWith('mp3-direct:'))return;
   const spd=(typeof _curSpeed==='number'&&_curSpeed>0)?_curSpeed:1;
-  if(USE_NAT_AV()&&!src.startsWith('blob:')){
+  if(isNat&&!src.startsWith('blob:')){
+   // Нативный плавный переход: косинусный fade-out (половина _cfSec) -> мгновенный старт прогретого трека -> синусный fade-in!
+   _stopNatFade(false);
+   const baseVol=_deskMuted?0:Math.max(0.1,Math.min(1,typeof _deskVol==='number'?_deskVol:1));
+   _natFadeBaseVol=baseVol;
+   _natFadeActive=true;
+   const liveRem=Math.max(0.5,dur-(_nat.t||ct));
+   const actualOutMs=Math.max(600,Math.min(fadeOutSec*1000,(liveRem-0.25)*1000));
+   const fadeInMs=Math.max(700,Math.min(_cfSec*500,4000));
+   await new Promise(resolve=>{
+    const t0=performance.now();
+    _natFadeTimer=setInterval(()=>{
+     if(cfPlaySeq!==_playSeq||_nat.paused||document.hidden||!_cfSec){
+      clearInterval(_natFadeTimer);_natFadeTimer=null;resolve(false);return;
+     }
+     const k=Math.min(1,(performance.now()-t0)/actualOutMs);
+     const v=baseVol*Math.max(0.04,Math.cos(k*Math.PI*0.5));
+     postNative({type:'avSetVolume',volume:v});
+     if(k>=1){clearInterval(_natFadeTimer);_natFadeTimer=null;resolve(true)}
+    },60);
+   });
+   if(cfPlaySeq!==_playSeq||_nat.paused||document.hidden||!_cfSec){
+    _stopNatFade(true);return;
+   }
    _natActive=true;
    try{audio.pause()}catch(e){}
-   S.cur=ni;_loadedCur=ni;S.t=0;_retryGuard=-1;_endedGuard=-1;_histRecordedCur=-1;
+   S.cur=ni;_loadedCur=ni;S.t=0;_retryGuard=-1;_endedGuard=-1;_histRecordedCur=-1;_cfLock=-1;_cfPrewarm=-1;
    _nat.t=0;_nat.tTs=performance.now();_nat.d=nt.d||0;_nat.ended=false;_nat.paused=false;_nat.buffering=true;
    const cfArt=_artworkUrlForSystem(nt);
    const cfKey=_sKey(nt);
    _lastNatArt={k:cfKey,u:cfArt};
    _activeNatReqId=++_natReqSeq;
+   _pendingNatFadeIn={reqId:_activeNatReqId,fadeInMs,baseVol,started:false};
+   _natFadeWatchdog=setTimeout(()=>{
+    if(_pendingNatFadeIn&&!_pendingNatFadeIn.started)_startNatFadeIn(fadeInMs,baseVol);
+    else if(_natFadeActive)_stopNatFade(true);
+   },4200);
    postNative({
-    type:'avCrossfade',url:src,title:nt.n||'Nox',artist:nt.a||'Исполнитель',
+    type:'avLoad',url:src,title:nt.n||'Nox',artist:nt.a||'Исполнитель',
     artwork:cfArt,duration:nt.d||0,
-    maxDuration:(nt.studioD>45)?nt.studioD+1.5:0,rate:spd,fadeSec:_cfSec,
+    maxDuration:(nt.studioD>45)?nt.studioD+1.5:0,rate:spd,autoplay:true,
     reqId:_activeNatReqId,trackKey:cfKey
    });
    upd();prefetchNext(ni);
   }else{
-   // Настоящий двухдековый Equal-Power кроссфейд для Android / Веб!
+   // Настоящий двухдековый Equal-Power кроссфейд для Android Web / Веб!
    _stopWebFade();
    const targetVol=_deskMuted?0:Math.max(0,Math.min(1,_deskVol));
    const oldA=audio,newA=audioB;
@@ -2348,7 +2421,7 @@ async function _tryCrossfadeNext(ct,dur){
    const started=await newA.play().then(()=>true).catch(()=>false);
    if(!started||cfPlaySeq!==_playSeq){newA.volume=targetVol;try{newA.pause()}catch(e){}return}
    audio=newA;audioB=oldA;
-   S.cur=ni;_loadedCur=ni;S.t=0;_retryGuard=-1;_endedGuard=-1;_histRecordedCur=-1;S.play=true;
+   S.cur=ni;_loadedCur=ni;S.t=0;_retryGuard=-1;_endedGuard=-1;_histRecordedCur=-1;_cfLock=-1;_cfPrewarm=-1;S.play=true;
    upd();prefetchNext(ni);
    const fadeMs=_cfSec*1000,t0=performance.now();
    _webFadeTimer=setInterval(()=>{
@@ -2361,7 +2434,7 @@ async function _tryCrossfadeNext(ct,dur){
     }
    },35);
   }
- }catch(e){}finally{_cfBusy=false}
+ }catch(e){_stopNatFade(true)}finally{_cfBusy=false}
 }
 const _COV_PAL={};
 const _COV_PAL_INFLIGHT=new Set();
@@ -9871,7 +9944,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.29.0',APP_BUILD=813,NATIVE_BUILD=390;
+const APP_VERSION='7.30.0',APP_BUILD=814,NATIVE_BUILD=390;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
