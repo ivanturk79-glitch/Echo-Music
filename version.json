@@ -1,8 +1,8 @@
 {
-  "version": "7.38.0",
-  "build": 822,
+  "version": "7.39.0",
+  "build": 823,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "d629544820ed7e27857a215b4bb03a8025e370b9e93cbf867682eca351148dab",
-  "notes": "Ускорение старта воспроизведения на iPhone: мгновенный прогрев трека при касании (pointerdown -> avPreload + preresolve), SoundCloud через быстрый серверный стрим вместо медленного Vercel Relay"
+  "sha256": "81fc028a3e445341eb95958dc39f2a86da5288dcff7075e87806f8fd0eaa375b",
+  "notes": "Исправлен визуальный баг в полноэкранном плеере: убрана вертикальная обрезка свечения обложки по бокам экрана"
 }
