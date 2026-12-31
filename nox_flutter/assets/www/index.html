@@ -1056,7 +1056,7 @@ body[data-s="flow"] #mini{opacity:0!important;pointer-events:none!important;tran
 /* 5. Interactive Physics Snow Layer (GPU-isolated, zero WebKit Metal flicker) */
 #snowLayer{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden;opacity:1!important;transition:opacity .5s ease;transform:translate3d(0,0,0);backface-visibility:hidden;-webkit-backface-visibility:hidden}
 #snowCanvas{display:block;width:100%;height:100%;pointer-events:none}
-body.theme-eco #snowLayer,body.bg-hidden #snowLayer,body.festive-off #snowLayer{display:none!important}
+body.theme-eco #snowLayer,body.bg-hidden #snowLayer,body.festive-off #snowLayer,body.snow-off #snowLayer{display:none!important}
 @media (prefers-reduced-motion:reduce){#snowLayer,#noxFestive{display:none!important}}
 
 /* 6. Photorealistic New Year Pine Garland, 3D Blown-Glass Baubles & Gyroscope Pendulum (v7.19.0) */
@@ -1329,7 +1329,8 @@ body.festive-off .cov-snowcap,body.theme-eco .cov-snowcap,body.empty .cov-snowca
   </div>
   <div class="set-div"></div>
   <div class="act-group">
-   <button class="act-row" id="festiveBtn" data-act="togglefestive"><span class="ar-m">Новогодний режим<span class="ar-sub">Гирлянда, игрушки и интерактивный снег</span></span><span class="set-sw" aria-hidden="true"></span></button>
+   <button class="act-row" id="festiveBtn" data-act="togglefestive"><span class="ar-m">Новогодний режим<span class="ar-sub">Гирлянда, игрушки и снежные сугробы</span></span><span class="set-sw" aria-hidden="true"></span></button>
+   <button class="act-row" id="snowBtn" data-act="togglesnow"><span class="ar-m">Падающий снег<span class="ar-sub">Анимация снежинок (выкл. на Android для 60 FPS)</span></span><span class="set-sw" aria-hidden="true"></span></button>
    <button class="act-row" id="noCovBtn" data-act="togglenocov"><span class="ar-m">Без обложек<span class="ar-sub">Экономия трафика в метро и на 3G</span></span><span class="set-sw" aria-hidden="true"></span></button>
   </div>
  </div>
@@ -2903,8 +2904,12 @@ async function go(i,autoplay=true,resOpts={}){
    T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=yt&id='+encodeURIComponent(T[i].vid));
    T[i].full=true;
   }else if(T[i].sc_url&&(T[i].src==='SoundCloud'||!T[i].url||T[i].url.startsWith('sc-direct:')||_VOLATILE_CDN_RE.test(T[i].url)||T[i].url.includes('src=sc'))){
-   // Стримим SoundCloud напрямую через зарубежный Vercel Edge HLS (~0.5с в РФ без VPN и без 18с таймаута .mp3!)
-   T[i].url='https://nox-tg-relay.vercel.app/api/relay?p=sc-m3u8&url='+encodeURIComponent(T[i].sc_url)+'&ext=.m3u8';
+   // На Android с локальным Termux (0.9с) стримим через локальный сервер; на iOS/удалённо — через Vercel Edge HLS!
+   if(window._NOX_LOCAL_OK&&isAllowedNoxUrl(NOX_API)){
+    T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=sc&url='+encodeURIComponent(T[i].sc_url)+'&proxy=1');
+   }else{
+    T[i].url='https://nox-tg-relay.vercel.app/api/relay?p=sc-m3u8&url='+encodeURIComponent(T[i].sc_url)+'&ext=.m3u8';
+   }
    T[i].full=true;
   }else if(_srvOk&&T[i].mp3_url&&(T[i].src==='MP3'||!T[i].url||T[i].url.startsWith('mp3-direct:')||_VOLATILE_CDN_RE.test(T[i].url))){
    T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=mp3&url='+encodeURIComponent(T[i].mp3_url)+'&proxy=1');
@@ -7682,6 +7687,7 @@ document.addEventListener('click',e=>{
   case'speed':return cycleSpeed();
   case'toggleautooff':return toggleAutoOffline();
   case'togglefestive':return toggleFestiveMode();
+  case'togglesnow':return toggleSnowCanvas();
   case'toggleautowavepl':{
    _autoWavePl=!_autoWavePl;
    try{localStorage.setItem(AUTOWAVE_PL_STORE,_autoWavePl?'1':'0')}catch(e){}
@@ -10247,6 +10253,12 @@ function setTheme(name){
 let _autoOffOn=localStorage.getItem('nox-auto-off')==='1';
 let _festiveOn=localStorage.getItem('nox-festive')!=='0';
 if(!_festiveOn)document.body.classList.add('festive-off');
+let _snowOn=(()=>{
+ const s=localStorage.getItem('nox-snow-canvas-v1');
+ if(s!==null)return s==='1';
+ return !/Android/i.test(navigator.userAgent||'');
+})();
+if(!_snowOn)document.body.classList.add('snow-off');
 function toggleFestiveMode(){
  _festiveOn=!_festiveOn;
  document.body.classList.toggle('festive-off',!_festiveOn);
@@ -10255,9 +10267,18 @@ function toggleFestiveMode(){
  if(typeof window._syncFestiveLoop==='function')window._syncFestiveLoop();
  toast(_festiveOn?'Новогодний режим включён':'Новогодний режим выключен');
 }
+function toggleSnowCanvas(){
+ _snowOn=!_snowOn;
+ document.body.classList.toggle('snow-off',!_snowOn);
+ try{localStorage.setItem('nox-snow-canvas-v1',_snowOn?'1':'0')}catch(e){}
+ _updSmartBtns();
+ if(typeof window._syncFestiveLoop==='function')window._syncFestiveLoop();
+ toast(_snowOn?'Падающий снег включён':'Падающий снег выключен');
+}
 function _updSmartBtns(){
  const ab=$('autoOffBtn');if(ab){ab.classList.toggle('on',_autoOffOn);ab.setAttribute('aria-pressed',_autoOffOn?'true':'false')}
  const fb=$('festiveBtn');if(fb){fb.classList.toggle('on',_festiveOn);fb.setAttribute('aria-pressed',_festiveOn?'true':'false')}
+ const snb=$('snowBtn');if(snb){snb.classList.toggle('on',_snowOn);snb.setAttribute('aria-pressed',_snowOn?'true':'false')}
  const lb=$('loudBtn');if(lb){lb.classList.toggle('on',_loudnessOn);lb.setAttribute('aria-pressed',_loudnessOn?'true':'false')}
  const wb=$('autoWavePlBtn');if(wb){wb.classList.toggle('on',_autoWavePl);wb.setAttribute('aria-pressed',_autoWavePl?'true':'false')}
  const nc=$('noCovBtn');if(nc){nc.classList.toggle('on',_noCovers);nc.setAttribute('aria-pressed',_noCovers?'true':'false')}
@@ -10603,7 +10624,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.35.0',APP_BUILD=819,NATIVE_BUILD=392;
+const APP_VERSION='7.36.0',APP_BUILD=820,NATIVE_BUILD=392;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -11221,7 +11242,7 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
 
  let lastDraw=0,lastTabKey='';
  function _shouldSnowRun(){
-  return !document.hidden&&!document.body.classList.contains('theme-eco')&&!document.body.classList.contains('bg-hidden')&&!document.body.classList.contains('festive-off');
+  return !document.hidden&&!document.body.classList.contains('theme-eco')&&!document.body.classList.contains('bg-hidden')&&!document.body.classList.contains('festive-off')&&!document.body.classList.contains('snow-off');
  }
  function tick(now){
   if(!_shouldSnowRun()){raf=0;lastT=0;return}

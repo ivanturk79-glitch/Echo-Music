@@ -1,8 +1,8 @@
 {
-  "version": "7.35.0",
-  "build": 819,
+  "version": "7.36.0",
+  "build": 820,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "57843b297eb8729ae36c7cce510609ffc6512d64d17ddbeb1d7023fe994ed1d4",
-  "notes": "Полностью убран Liquid Glass на Android (0 backdrop-filter, 0 mask-composite:xor, чистый Dark Matte UI) и ускорен префетч следующего трека (iOS и Desktop с Liquid Glass не затронуты)"
+  "sha256": "2f1385a2b01682810291c4ec484bebcd4916b100963e5a307e02b52ef1e9a6c9",
+  "notes": "Ускорен SoundCloud на Android через локальный Termux (0.9с вместо 2.3с), добавлен отдельный тумблер «Падающий снег» (по умолчанию выкл. на Android для 60 FPS, гирлянда и шарики сохранены), ускорен MP3 на сервере"
 }
