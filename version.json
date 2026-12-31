@@ -1,8 +1,8 @@
 {
-  "version": "7.42.1",
-  "build": 827,
+  "version": "7.43.0",
+  "build": 828,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "ae751e89a0fa840ea101964a9a9c895e16dddc7f73853e15b80e760444267bdb",
-  "notes": "Полное исправление воспроизведения (iOS + Android + браузер): убрана CORS-блокировка MEDIA_ERR_4 на HTMLAudioElement, 2-ступенчатый fallback MP3<->YouTube, машина состояний, 14с watchdog и точные сообщения об ошибках"
+  "sha256": "65acf5b5dac30f25c75cdaaf38c4b67952c03cc1a70643d0738b074acd1e7676",
+  "notes": "Пропорциональный крупный дизайн для Android (412–450×915–1000), упрощённая шторка «Устройства» без ручного ввода IP и с иконками, 0% изменений в воспроизведении"
 }

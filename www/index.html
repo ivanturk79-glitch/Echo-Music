@@ -1112,27 +1112,28 @@ html.is-android body{
 html.is-android #nav{
  left:0!important;right:0!important;bottom:0!important;transform:none!important;
  width:100%!important;max-width:none!important;border-radius:0!important;
- height:calc(64px + env(safe-area-inset-bottom,0px))!important;
- padding:6px 14px calc(8px + env(safe-area-inset-bottom,0px))!important;
+ height:calc(72px + env(safe-area-inset-bottom,0px))!important;
+ padding:7px 16px calc(9px + env(safe-area-inset-bottom,0px))!important;
  background:linear-gradient(180deg,rgba(16,16,24,.98) 0%,#09090f 100%)!important;
  border:0!important;border-top:1px solid rgba(255,255,255,.09)!important;
  box-shadow:inset 0 1px 0 rgba(var(--cov-rgb,142,108,214),.24),0 -10px 26px rgba(0,0,0,.68)!important;
 }
 html.is-android #navPill{
  display:block!important;
- top:7px!important;bottom:calc(9px + env(safe-area-inset-bottom,0px))!important;
- border-radius:16px!important;
+ top:8px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
+ border-radius:18px!important;
  background:linear-gradient(135deg,rgba(var(--cov-rgb,142,108,214),.34) 0%,rgba(var(--cov-rgb,142,108,214),.14) 100%)!important;
  border:1px solid rgba(var(--cov-rgb,142,108,214),.42)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.24)!important;
 }
-html.is-android #nav button{color:rgba(255,255,255,.52)!important}
+html.is-android #nav button{color:rgba(255,255,255,.54)!important;font-size:12.5px!important;gap:4px!important}
+html.is-android #nav button svg{width:24px!important;height:24px!important}
 html.is-android #nav button.on{color:#ffffff!important;font-weight:600!important}
 html.is-android #mini{
- left:10px!important;right:10px!important;transform:none!important;
+ left:12px!important;right:12px!important;transform:none!important;
  width:auto!important;max-width:none!important;
- bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
- height:60px!important;border-radius:16px!important;padding:8px 12px 8px 9px!important;
+ bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
+ height:68px!important;border-radius:18px!important;padding:9px 14px 9px 10px!important;gap:12px!important;
  background:
   linear-gradient(108deg,rgba(var(--cov-rgb,142,108,214),.42) 0%,rgba(var(--cov-rgb,142,108,214),.16) 54%,rgba(21,21,33,0) 100%),
   #14141f!important;
@@ -1140,8 +1141,10 @@ html.is-android #mini{
  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 10px 26px rgba(0,0,0,.68)!important;
  overflow:hidden!important;
 }
-html.is-android #mini #mcov{width:42px!important;height:42px!important;border-radius:10px!important;box-shadow:0 4px 12px rgba(0,0,0,.45)!important}
-html.is-android #mini #mp{width:36px!important;height:36px!important;border-radius:50%!important;background:#ffffff!important;color:#09090f!important;border:0!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important}
+html.is-android #mini #mcov{width:48px!important;height:48px!important;border-radius:12px!important;box-shadow:0 4px 12px rgba(0,0,0,.45)!important}
+html.is-android #mini b{font-size:16px!important}
+html.is-android #mini small{font-size:13.5px!important}
+html.is-android #mini #mp{width:42px!important;height:42px!important;border-radius:50%!important;background:#ffffff!important;color:#09090f!important;border:0!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important}
 html.is-android #mini .bar i,html.is-android #fbar,html.is-android #pbi{
  background:linear-gradient(90deg,rgb(var(--cov-rgb,142,108,214)),#ffffff)!important;
 }
@@ -1150,32 +1153,52 @@ html.is-android #lyrCtl,html.is-android #noxIsland,html.is-android #toast,html.i
  border:1px solid rgba(255,255,255,.12)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(0,0,0,.55)!important;
 }
+html.is-android .hd h1{font-size:31px!important;letter-spacing:-.025em!important}
+html.is-android .sec h2{font-size:20px!important;letter-spacing:-.015em!important}
 html.is-android #pl .hd .ib{
+ width:44px!important;height:44px!important;border-radius:50%!important;
  background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.05))!important;
  border:1px solid rgba(255,255,255,.14)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.22)!important;
 }
+html.is-android #covTrack{width:clamp(300px,82vw,380px)!important;max-height:44dvh!important}
+html.is-android #pl h1{font-size:26px!important;letter-spacing:-.02em!important}
+html.is-android #pa{font-size:16.5px!important}
+html.is-android #pl .ctl{max-width:clamp(320px,84vw,390px)!important;margin-top:20px!important}
+html.is-android #pl .ctl .big{width:78px!important;height:78px!important}
+html.is-android #pl .ctl .ib{width:52px!important;height:52px!important}
 html.is-android #pl .bot,html.is-android .pl-extra-row{
  background:linear-gradient(180deg,rgba(var(--cov-rgb,142,108,214),.22) 0%,rgba(18,18,28,.94) 100%)!important;
  border:1px solid rgba(255,255,255,.12)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 8px 22px rgba(0,0,0,.45)!important;
- border-radius:99px!important;padding:8px 14px!important;
+ border-radius:99px!important;padding:10px 18px!important;
 }
-html.is-android #pl .bot button,html.is-android .pl-extra-row button{font-size:clamp(12px,3.3vw,13.5px)!important}
+html.is-android #pl .bot button,html.is-android .pl-extra-row button{font-size:14px!important}
 html.is-android .sheet .pn{background:#111118!important}
 html.is-android .hl,html.is-android .rk-badge{background:rgba(20,20,28,.92)!important}
 html.is-android #fcovStage:not(.dragging) #fcovPrev,
 html.is-android #fcovStage:not(.dragging) #fcovNext{opacity:0!important}
-html.is-android #s-home{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
-html.is-android .fl-top{min-height:calc(100dvh - 168px - env(safe-area-inset-bottom,0px))!important;max-height:620px!important;padding-bottom:4px!important}
-html.is-android .fl-foot{margin-top:8px!important;padding-bottom:16px!important}
+html.is-android #s-home{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+html.is-android .fl-top{min-height:calc(100dvh - 166px - env(safe-area-inset-bottom,0px))!important;max-height:820px!important;padding-bottom:8px!important;justify-content:center!important}
+html.is-android #fcovTrack{width:clamp(274px,68vw,328px)!important;height:clamp(274px,68vw,328px)!important}
+html.is-android #fcov{border-radius:28px!important}
+html.is-android .fl-track-btn b{font-size:24px!important;letter-spacing:-.02em!important}
+html.is-android .fl-track-btn small{font-size:16px!important;margin-top:3px!important}
+html.is-android #fseek{margin-top:18px!important}
+html.is-android #fseek .bar{height:6px!important;border-radius:99px!important}
+html.is-android .fl-tm{font-size:13.5px!important}
+html.is-android .fl-ctl{margin-top:18px!important;gap:28px!important}
+html.is-android .fl-ctl .big{width:72px!important;height:72px!important}
 html.is-android .fl-ctl .hl,html.is-android .fl-ctl .fl-skip{
  background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.04))!important;
  border:1px solid rgba(255,255,255,.10)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.16)!important;
- width:48px!important;height:48px!important;border-radius:50%!important;
+ width:54px!important;height:54px!important;border-radius:50%!important;
 }
+html.is-android #fnext{font-size:14px!important;margin-top:16px!important}
+html.is-android .fl-foot{margin-top:12px!important;padding-bottom:16px!important}
 html.is-android .chip{
+ padding:11px 18px!important;font-size:15px!important;
  background:linear-gradient(180deg,#1b1b27 0%,#14141e 100%)!important;
  border:1px solid rgba(255,255,255,.08)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;
@@ -1187,11 +1210,24 @@ html.is-android .chip.on{
  color:#ffffff!important;
 }
 html.is-android .sbox,html.is-android #libQ{
+ min-height:52px!important;font-size:16px!important;border-radius:16px!important;
  background:linear-gradient(180deg,#181824 0%,#12121b 100%)!important;
  border:1px solid rgba(255,255,255,.10)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;
 }
-html.is-android #s-lib,html.is-android #s-search{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
+html.is-android .sbox input{font-size:16px!important}
+html.is-android .row{padding:10px 10px!important;gap:14px!important;border-radius:16px!important}
+html.is-android .row .cov{width:60px!important;height:60px!important;border-radius:14px!important;font-size:21px!important}
+html.is-android .row b{font-size:16.5px!important}
+html.is-android .row small{font-size:14px!important;margin-top:2px!important}
+html.is-android .row.on{border-left:3px solid rgb(var(--cov-rgb,142,108,214))!important}
+html.is-android .ar .cov,html.is-android .art-av{width:102px!important;height:102px!important}
+html.is-android .ar b{font-size:14.5px!important}
+html.is-android #s-lib,html.is-android #s-search{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))!important}
+html.is-android .lib-hub .hub-card{padding:18px!important;border-radius:20px!important;gap:16px!important}
+html.is-android .lib-hub .hub-card h2{font-size:18px!important}
+html.is-android .lib-hub .hub-card .sub{font-size:13.5px!important}
+html.is-android .lib-hub .hub-card .big{width:42px!important;height:42px!important}
 html.is-android .lib-hub .hub-card:first-child{
  background:linear-gradient(145deg,rgba(236,72,153,.32) 0%,rgba(159,18,57,.16) 52%,#14111c 100%)!important;
  border:1px solid rgba(236,72,153,.28)!important;
@@ -1203,15 +1239,19 @@ html.is-android .lib-hub .hub-card:nth-child(2){
  box-shadow:inset 0 1px 0 rgba(175,230,255,.28),0 8px 22px rgba(0,0,0,.38)!important;
 }
 html.is-android .stat-card{
+ padding:16px 18px!important;border-radius:18px!important;
  background:linear-gradient(145deg,rgba(var(--cov-rgb,142,108,214),.18) 0%,#14141f 100%)!important;
  border:1px solid rgba(255,255,255,.09)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important;
 }
+html.is-android .stat-card b{font-size:16.5px!important}
+html.is-android .stat-card small{font-size:13.5px!important}
 html.is-android .pl-add{
- min-height:92px!important;aspect-ratio:auto!important;
+ min-height:104px!important;aspect-ratio:auto!important;border-radius:18px!important;
  background:linear-gradient(145deg,rgba(var(--cov-rgb,142,108,214),.12),#12121b)!important;
  border:1px dashed rgba(var(--cov-rgb,142,108,214),.38)!important;
 }
+html.is-android .hub-card:active,html.is-android .stat-card:active,html.is-android .chip:active{transform:scale(.97)!important}
 html.is-android #lgSettingsBlock,html.is-android #lgSettingsDiv{display:none!important}
 /* Ensure OLED & Eco theme overrides win over base glass tokens without altering default Liquid Glass look */
 body.theme-oled{--bg:#000000;--glass-bg:rgba(0,0,0,.92);--lg-bg:rgba(0,0,0,.92);background:#000000!important}
@@ -7866,7 +7906,6 @@ document.addEventListener('click',e=>{
   case'castpicker':return openCastPicker();
   case'castscan':return scanCastDevices();
   case'castwebsdk':return connectWebCastSdk();
-  case'castprobe':return probeCastIpFromInput();
   case'castreconnect':return reconnectLastCast();
   case'castdisconnect':return disconnectCast();
   case'airplay':return openAirPlayPicker();
@@ -9768,28 +9807,6 @@ async function scanCastDevices(){
  }
 }
 
-async function probeCastIpFromInput(){
- const inp=$('castIpInp');
- const ip=String((inp&&inp.value)||'').trim();
- if(!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ip)){toast('Введите локальный IP, например 192.168.1.25');return}
- _devState.castSearching=true;_devState.castError='';
- _rerenderDevicesIfOpen();
- try{
-  if(!isAllowedNoxUrl(NOX_API))await refreshNoxApiUrl();
-  const r=await fetchWithTimeout(NOX_API+'/api/cast/probe',5500,null,{method:'POST',headers:noxHeaders({'Content-Type':'application/json'}),body:JSON.stringify({ip,port:8009})});
-  const d=await r.json();
-  if(!r.ok||!d.ok||!d.device)throw new Error(d.error||'Устройство не поддерживает Google Cast');
-  if(!_devState.castDevices.some(x=>x.ip===d.device.ip))_devState.castDevices.unshift(d.device);
-  toast('Найдено устройство: '+d.device.name);
- }catch(e){
-  _devState.castError=String((e&&e.message)||'Нет ответа по Google Cast');
-  toast(_devState.castError);
- }finally{
-  _devState.castSearching=false;
-  _rerenderDevicesIfOpen();
- }
-}
-
 async function connectLanCastDevice(dev){
  if(!dev||!dev.ip)return;
  _devState.castConnecting=dev.ip;_devState.castError='';
@@ -10120,16 +10137,16 @@ function _renderDevicesSheetBody(){
   castListHtml=_devState.castDevices.map(d=>{
    const isCur=_devState.castInfo&&_devState.castInfo.ip===d.ip;
    const isBusy=_devState.castConnecting===d.ip;
-   return `<button class="act-row" data-cast-ip="${esc(d.ip)}" data-cast-port="${d.port||8009}" data-cast-name="${esc(d.name)}" data-cast-model="${esc(d.model||'Google Cast')}"><span class="ar-m">${esc(d.name)}<span class="ar-sub">${esc(d.model||'Google Cast')} · ${esc(d.ip)}</span></span><span class="chip ${isCur?'on':''}" style="padding:5px 11px;font-size:12px">${isCur?'Подключено':(isBusy?'Подключение…':'Выбрать')}</span></button>`;
+   return `<button class="act-row" data-cast-ip="${esc(d.ip)}" data-cast-port="${d.port||8009}" data-cast-name="${esc(d.name)}" data-cast-model="${esc(d.model||'Google Cast')}"><span class="ar-m" style="display:flex;align-items:center;gap:11px"><span style="width:36px;height:36px;border-radius:11px;background:rgba(var(--cov-rgb,142,108,214),.18);display:grid;place-items:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span style="min-width:0;display:block">${esc(d.name)}<span class="ar-sub">${esc(d.model||'Android TV / Google Cast')}</span></span></span><span class="chip ${isCur?'on':''}" style="padding:6px 12px;font-size:12.5px">${isCur?'Подключено':(isBusy?'Подключение…':'Выбрать')}</span></button>`;
   }).join('');
  }else{
-  castListHtml=`<div class="sub" style="font-size:12.5px;padding:2px 0">${_devState.castError?esc(_devState.castError):'Нажмите «Найти в Wi-Fi» для поиска Chromecast, Android TV и Google TV в вашей локальной сети.'}</div>`;
+  castListHtml=`<div class="sub" style="font-size:13px;padding:4px 0;line-height:1.4">${_devState.castError?esc(_devState.castError):'Телевизоры с Chromecast и Android TV в вашем Wi-Fi появятся здесь автоматически.'}</div>`;
  }
  const sdkBtn=_devState.castSdkReady
-  ?`<button class="chip on" style="width:100%;height:42px;justify-content:center;display:flex;align-items:center;gap:8px" data-act="castwebsdk">Выбрать ТВ через Google Cast (Chrome)</button>`
+  ?`<button class="chip on" style="width:100%;height:44px;justify-content:center;display:flex;align-items:center;gap:8px" data-act="castwebsdk">Выбрать ТВ через Google Cast</button>`
   :'';
  const reconBtn=(!_castDevice&&_devState.castLast&&_devState.castLast.ip)
-  ?`<button class="chip" style="padding:7px 12px;font-size:12.5px" data-act="castreconnect">Снова: ${esc(_devState.castLast.name)}</button>`
+  ?`<button class="chip" style="padding:8px 14px;font-size:13px" data-act="castreconnect">Снова: ${esc(_devState.castLast.name)}</button>`
   :'';
 
  // Раздел 2: Apple AirPlay
@@ -10138,45 +10155,44 @@ function _renderDevicesSheetBody(){
   ?'Подключено по AirPlay'
   :(_devState.airplay.available
    ?'Найдены устройства AirPlay рядом'
-   :(apSupported?'Системный выбор AirPlay (Apple TV, колонки AirPlay 2)':'Доступно только на устройствах Apple (iPhone, iPad, Mac / Safari)'));
+   :(apSupported?'Apple TV и колонки AirPlay 2':'Доступно на iPhone, iPad и Mac'));
 
  // Раздел 3: Bluetooth и аудиовыходы
  let btHtml='';
  if(_devState.audioOut.canSetSink){
   const devRows=_devState.audioOut.devices.map(d=>{
    const on=d.deviceId===_devState.audioOut.activeSinkId;
-   return `<button class="act-row" data-sink-id="${esc(d.deviceId)}" data-sink-lbl="${esc(d.label)}"><span class="ar-m">${esc(d.label)}<span class="ar-sub">${on?'Текущий аудиовыход':'Переключить вывод звука'}</span></span><span class="chip ${on?'on':''}" style="padding:5px 11px;font-size:12px">${on?'Активен':'Выбрать'}</span></button>`;
+   return `<button class="act-row" data-sink-id="${esc(d.deviceId)}" data-sink-lbl="${esc(d.label)}"><span class="ar-m">${esc(d.label)}<span class="ar-sub">${on?'Текущий аудиовыход':'Переключить вывод звука'}</span></span><span class="chip ${on?'on':''}" style="padding:6px 12px;font-size:12.5px">${on?'Активен':'Выбрать'}</span></button>`;
   }).join('');
   btHtml=`<div style="display:flex;gap:8px;flex-wrap:wrap">
    ${_devState.audioOut.canSelect?'<button class="chip on" data-act="btselect">Выбрать динамик / Bluetooth</button>':''}
    <button class="chip" data-act="btscan">Обновить список</button>
-  </div>${devRows||'<div class="sub" style="font-size:12.5px">Системный аудиовыход ОС (подключите Bluetooth-наушники или колонку).</div>'}`;
+  </div>${devRows||'<div class="sub" style="font-size:13px">Подключите Bluetooth-наушники или колонку — они появятся здесь.</div>'}`;
  }else{
-  btHtml=`<div class="sub" style="font-size:12.5px;line-height:1.45">Подключённые Bluetooth-наушники, AirPods и колонки автоматически используются системой. Переключить выход можно в ${_devState.airplay.isApple?'Пункте управления iOS (значок AirPlay)':'шторке уведомлений Android → «Вывод медиа»'}.</div>`;
+  btHtml=`<div style="display:flex;align-items:center;gap:12px"><span style="width:36px;height:36px;border-radius:11px;background:rgba(56,189,248,.16);display:grid;place-items:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></span><div class="sub" style="font-size:13px;line-height:1.45">Подключённые Bluetooth-наушники и колонки работают автоматически. Переключить выход можно в ${_devState.airplay.isApple?'Пункте управления iOS':'шторке Android → «Вывод медиа»'}.</div></div>`;
  }
 
  $('listTracks').innerHTML=`
   ${activeCards.join('')}
-  <span class="set-sec" style="margin-top:4px">Google Cast / Android TV</span>
+  <span class="set-sec" style="margin-top:4px">Телевизоры и колонки (Wi-Fi)</span>
   <div class="set-card">
    ${sdkBtn}
-   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="chip" data-act="castscan">${_devState.castSearching?'Поиск…':'Найти в Wi-Fi'}</button>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button class="chip on" data-act="castscan">${_devState.castSearching?'Ищем в Wi-Fi…':'Обновить поиск'}</button>
     ${reconBtn}
    </div>
    <div class="act-group">${castListHtml}</div>
-   <div class="ni" style="margin-top:2px"><input id="castIpInp" placeholder="IP телевизора (напр. 192.168.1.25)" inputmode="decimal"><button class="chip" data-act="castprobe">Проверить</button></div>
   </div>
 
   <span class="set-sec">Apple AirPlay</span>
   <div class="set-card">
-   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-    <div style="min-width:0"><b style="display:block;font-size:14.5px">AirPlay</b><small class="sub">${esc(apStatus)}</small></div>
-    ${apSupported?'<button class="chip on" data-act="airplay" style="flex:none">Выбрать</button>':'<span class="sub" style="font-size:12px;flex:none">Только Apple</span>'}
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <div style="display:flex;align-items:center;gap:11px;min-width:0"><span style="width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.09);display:grid;place-items:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><polygon points="12 15 17 21 7 21 12 15"/></svg></span><div style="min-width:0"><b style="display:block;font-size:15px">AirPlay</b><small class="sub">${esc(apStatus)}</small></div></div>
+    ${apSupported?'<button class="chip on" data-act="airplay" style="flex:none">Выбрать</button>':'<span class="sub" style="font-size:12.5px;flex:none">Только Apple</span>'}
    </div>
   </div>
 
-  <span class="set-sec">Bluetooth и аудиовыходы</span>
+  <span class="set-sec">Bluetooth и наушники</span>
   <div class="set-card">
    ${btHtml}
   </div>
@@ -10891,7 +10907,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.42.1',APP_BUILD=827,NATIVE_BUILD=392;
+const APP_VERSION='7.43.0',APP_BUILD=828,NATIVE_BUILD=392;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
