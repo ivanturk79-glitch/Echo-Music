@@ -21,6 +21,10 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
         bufferForPlaybackDuration: Duration(milliseconds: 200),
         bufferForPlaybackAfterRebufferDuration: Duration(milliseconds: 500),
       ),
+      darwinLoadControl: DarwinLoadControl(
+        automaticallyWaitsToMinimizeStalling: false,
+        preferredForwardBufferDuration: Duration(seconds: 6),
+      ),
     ),
   );
 
@@ -584,8 +588,14 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
 
     // ВАЖНО: используем ConcatenatingAudioSource (нативный AVQueuePlayer на iOS / ExoPlayer playlist на Android),
     // чтобы iOS сам бесшовно переключал 1 -> 2 -> 3 треки при выключенном экране без разрыва аудиосессии!
+    String lastErrReason = '';
+    int lastErrStatus = 0;
+    String lastErrDetail = '';
     Future<bool> tryUrl(String target) async {
-      if (target.isEmpty) return false;
+      if (target.isEmpty) {
+        lastErrReason = 'empty_url';
+        return false;
+      }
       _settingSource = true;
       try {
         if (_player.processingState == ProcessingState.completed) {
@@ -629,7 +639,7 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
           ..addAll(metas);
         _lastPlaylistIndex = 0;
 
-        await _player.setAudioSource(pl, initialIndex: 0).timeout(const Duration(seconds: 18));
+        await _player.setAudioSource(pl, initialIndex: 0).timeout(const Duration(seconds: 16));
         if (seq != _loadSeq) return true;
         final wantLoop = _playMode == 'one' ? LoopMode.one : LoopMode.off;
         final wantVol = (initialVolume ?? _targetVolume).clamp(0.0, 1.0);
@@ -665,7 +675,37 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
           }));
         }
         return true;
-      } catch (_) {
+      } on TimeoutException {
+        lastErrReason = 'timeout';
+        lastErrDetail = 'setAudioSource_16s_timeout';
+        return false;
+      } on PlayerException catch (e) {
+        final msg = (e.message ?? '').toLowerCase();
+        lastErrDetail = '${e.code}:${e.message ?? ''}'.substring(0, ('${e.code}:${e.message ?? ''}').length.clamp(0, 140));
+        final httpM = RegExp(r'\b(401|403|404|410|416|500|502|503|504)\b').firstMatch(msg);
+        if (httpM != null) {
+          lastErrStatus = int.tryParse(httpM.group(1)!) ?? 0;
+        }
+        if (msg.contains('timeout') || msg.contains('timed out')) {
+          lastErrReason = 'timeout';
+        } else if (msg.contains('codec') || msg.contains('format') || msg.contains('unrecognized')) {
+          lastErrReason = 'unsupported_format';
+        } else if (msg.contains('decode')) {
+          lastErrReason = 'decode_error';
+        } else if (lastErrStatus == 502 || lastErrStatus == 503 || lastErrStatus == 504) {
+          lastErrReason = 'server_down';
+        } else if (lastErrStatus == 404 || lastErrStatus == 410) {
+          lastErrReason = 'not_found';
+        } else if (lastErrStatus == 401 || lastErrStatus == 403) {
+          lastErrReason = 'forbidden';
+        } else {
+          lastErrReason = 'network';
+        }
+        return false;
+      } catch (e) {
+        final s = e.toString().toLowerCase();
+        lastErrReason = s.contains('timeout') ? 'timeout' : 'network';
+        lastErrDetail = e.toString().substring(0, e.toString().length.clamp(0, 140));
         return false;
       } finally {
         _settingSource = false;
@@ -683,7 +723,12 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
     if (ok && seq == _loadSeq) {
       _bgFailStreak = 0;
     } else if (!ok && seq == _loadSeq) {
-      _emit({'event': 'error'});
+      _emit({
+        'event': 'error',
+        'reason': lastErrReason.isNotEmpty ? lastErrReason : 'network',
+        'httpStatus': lastErrStatus,
+        'detail': lastErrDetail,
+      });
     }
     return ok;
   }

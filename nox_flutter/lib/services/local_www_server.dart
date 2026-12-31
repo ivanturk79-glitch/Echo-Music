@@ -14,6 +14,20 @@ class _YtDirectEntry {
   const _YtDirectEntry(this.url, this.userAgent, this.expiresAt);
 }
 
+class _HeadCacheEntry {
+  final Uint8List data;
+  final int total;
+  final String contentType;
+  final DateTime savedAt;
+
+  const _HeadCacheEntry({
+    required this.data,
+    required this.total,
+    required this.contentType,
+    required this.savedAt,
+  });
+}
+
 /// Локальный HTTP-сервер на 127.0.0.1:random:
 /// 1. Раздаёт оригинальный index.html (с быстрым HTTP POST /_nox_ota + двухфазным откатом) и шрифты.
 /// 2. Проксирует same-origin /api/* с авто-гонкой и 3.5с failover (127.0.0.1:8080 ↔ Tuna Free ↔ CloudPub).
@@ -27,6 +41,18 @@ class LocalWwwServer {
   static const int _maxOtaBodyBytes = 3 * 1024 * 1024;
   static const String _ua =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+  // ВАЖНО: Tuna Free выдаёт HTML-заглушку "Требуется подтверждение" на любой UA со словом AppleWebKit/Chrome/Safari!
+  // Для наших туннелей (Tuna / CloudPub) всегда используем не-браузерный UA, чтобы исключить HTML вместо аудио/JSON!
+  static const String _tunnelUa = 'NoxPlayer/4.0';
+
+  static String _uaForUrl(String url, {String? customUa}) {
+    if (customUa != null && customUa.isNotEmpty) return customUa;
+    final low = url.toLowerCase();
+    if (low.contains('tuna.free') || low.contains('tuna.am') || low.contains('cloudpub.ru') || low.contains('127.0.0.1:8080')) {
+      return _tunnelUa;
+    }
+    return _ua;
+  }
 
   static final RegExp _anyLoopbackApiRe = RegExp(r'^http://127\.0\.0\.1:\d+(/api/.*)$', caseSensitive: false);
   static final RegExp _tunnelStreamRe = RegExp(
@@ -45,7 +71,9 @@ class LocalWwwServer {
     'soundcloud.com',
     'hitmotop.com',
     'deliciouspeaches.com',
+    'deliciousoranges.com',
     'hitmcdn.com',
+    'vercel.app',
     'vkuseraudio.net',
     'userapi.com',
     'zvuk.com',
@@ -72,8 +100,14 @@ class LocalWwwServer {
   static const int _maxOfflineBodyBytes = 40 * 1024 * 1024;
   bool useLocalTermux = false;
   bool vpnOn = false;
-  String bestTunnelBase = cloudPubBase;
+  String bestTunnelBase = tunaBase;
   void Function()? onOtaPendingSaved;
+
+  // Локальный RAM-кэш первых 128 КБ прогретых треков (~1.2 МБ RAM на телефоне):
+  // мгновенно (0.5мс) отвечает на iOS AVPlayer Range: bytes=0-1 и bytes=0-65535 без похода в интернет!
+  static const int _headCacheBytes = 131072;
+  static const int _headCacheMaxEntries = 10;
+  final Map<String, _HeadCacheEntry> _headCache = <String, _HeadCacheEntry>{};
 
   late final HttpClient _http = HttpClient()
     ..connectionTimeout = const Duration(seconds: 6)
@@ -378,10 +412,72 @@ class LocalWwwServer {
     return null;
   }
 
-  /// Фоновый прогрев первых 64 КБ следующего трека (прогревает TLS + кэш на сервере или VPN Innertube).
+  static String _headCacheKey(String url) {
+    final m = _tunnelStreamRe.firstMatch(url);
+    return m != null ? m.group(1)! : url;
+  }
+
+  static List<int>? _parseRange(String? hdr) {
+    if (hdr == null || hdr.isEmpty) return null;
+    final m = RegExp(r'^bytes=(\d+)-(\d*)$').firstMatch(hdr.trim());
+    if (m == null) return null;
+    final s = int.tryParse(m.group(1) ?? '');
+    if (s == null) return null;
+    final eStr = m.group(2) ?? '';
+    final e = eStr.isEmpty ? -1 : (int.tryParse(eStr) ?? -1);
+    if (e >= 0 && e < s) return null;
+    return <int>[s, e];
+  }
+
+  static int _extractTotalSize(HttpClientResponse resp, int fallbackLen) {
+    final cr = resp.headers.value('content-range') ?? '';
+    final m = RegExp(r'/(\d+)$').firstMatch(cr.trim());
+    if (m != null) {
+      return int.tryParse(m.group(1)!) ?? fallbackLen;
+    }
+    final cl = int.tryParse(resp.headers.value('content-length') ?? '');
+    if (cl != null && cl > 0) return cl;
+    return fallbackLen;
+  }
+
+  Future<Uint8List> _readCapped(HttpClientResponse resp, int maxBytes) async {
+    final b = BytesBuilder(copy: false);
+    var got = 0;
+    await for (final ch in resp) {
+      if (ch.isEmpty) continue;
+      final rem = maxBytes - got;
+      if (rem <= 0) break;
+      if (ch.length <= rem) {
+        b.add(ch);
+        got += ch.length;
+      } else {
+        b.add(ch.sublist(0, rem));
+        got += rem;
+        break;
+      }
+      if (got >= maxBytes) break;
+    }
+    return b.takeBytes();
+  }
+
+  void _putHeadCache(String key, Uint8List data, int total, String ct) {
+    if (data.isEmpty || total <= 0) return;
+    _headCache.remove(key);
+    _headCache[key] = _HeadCacheEntry(data: data, total: total, contentType: ct, savedAt: DateTime.now());
+    while (_headCache.length > _headCacheMaxEntries) {
+      _headCache.remove(_headCache.keys.first);
+    }
+  }
+
+  /// Фоновый прогрев первых 128 КБ следующего трека прямо в локальный RAM-кэш телефона!
   Future<void> warmStream(String rawUrl) async {
     final upstream = resolveUpstreamUrl(rawUrl);
     if (upstream.isEmpty || !upstream.startsWith('http')) return;
+    final key = _headCacheKey(upstream);
+    final existing = _headCache[key];
+    if (existing != null && DateTime.now().difference(existing.savedAt).inMinutes < 15) {
+      return;
+    }
     try {
       final parsed = Uri.parse(upstream);
       if (vpnOn && !useLocalTermux && parsed.path.startsWith('/api/stream') && parsed.queryParameters['src'] == 'yt') {
@@ -392,15 +488,24 @@ class LocalWwwServer {
         }
       }
       final req = await _http.getUrl(parsed).timeout(const Duration(seconds: 5));
-      req.headers.set('User-Agent', _ua);
+      req.headers.set('User-Agent', _uaForUrl(upstream));
       req.headers.set('accept-encoding', 'identity');
-      req.headers.set('Range', 'bytes=0-65535');
+      req.headers.set('Range', 'bytes=0-${_headCacheBytes - 1}');
       _applyTunaHeaders(req, upstream);
-      if (upstream.contains('hitmotop') || upstream.contains('deliciouspeaches') || upstream.contains('hitmcdn')) {
+      if (upstream.contains('hitmotop') || upstream.contains('deliciouspeaches') || upstream.contains('deliciousoranges') || upstream.contains('hitmcdn')) {
         req.headers.set('Referer', 'https://rus.hitmotop.com/');
       }
-      final resp = await req.close().timeout(const Duration(seconds: 5));
-      await resp.drain<void>().timeout(const Duration(seconds: 4));
+      final resp = await req.close().timeout(const Duration(seconds: 6));
+      final ct = (resp.headers.value('content-type') ?? '').split(';').first.trim().toLowerCase();
+      if ((resp.statusCode == 200 || resp.statusCode == 206) && (ct.startsWith('audio/') || ct == 'application/octet-stream')) {
+        final bytes = await _readCapped(resp, _headCacheBytes).timeout(const Duration(seconds: 5));
+        final total = _extractTotalSize(resp, bytes.length);
+        if (bytes.length >= 4096) {
+          _putHeadCache(key, bytes, total, ct.startsWith('audio/') ? ct : 'audio/mpeg');
+        }
+      } else {
+        await resp.drain<void>().timeout(const Duration(seconds: 3));
+      }
     } catch (_) {}
   }
 
@@ -640,7 +745,7 @@ class LocalWwwServer {
         final connMs = base == localTermuxBase ? 900 : (isLast ? 10000 : 3500);
         upReq = await _http.openUrl(req.method, targetUri).timeout(Duration(milliseconds: connMs));
         upReq.followRedirects = true;
-        upReq.headers.set('User-Agent', _ua);
+        upReq.headers.set('User-Agent', _uaForUrl(base));
         _applyTunaHeaders(upReq, base);
         final clientAe = (req.headers.value('accept-encoding') ?? '').toLowerCase();
         upReq.headers.set('accept-encoding', clientAe.contains('gzip') ? 'gzip' : 'identity');
@@ -746,6 +851,43 @@ class LocalWwwServer {
       return;
     }
 
+    // 0. Мгновенная отдача iOS AVPlayer probe/head Range (bytes=0-1, bytes=0-65535) из локального RAM-кэша (<1мс)!
+    final reqRange = req.headers.value('range');
+    final parsedRng = _parseRange(reqRange);
+    final headKey = _headCacheKey(target);
+    if (req.method == 'GET' && parsedRng != null) {
+      final cached = _headCache[headKey];
+      if (cached != null && DateTime.now().difference(cached.savedAt).inMinutes < 15) {
+        final s = parsedRng[0];
+        final e = parsedRng[1];
+        if (s >= cached.total) {
+          _setCors(req.response);
+          req.response.statusCode = HttpStatus.requestedRangeNotSatisfiable;
+          req.response.headers.set('Accept-Ranges', 'bytes');
+          req.response.headers.set('Content-Range', 'bytes */${cached.total}');
+          req.response.contentLength = 0;
+          await req.response.close();
+          return;
+        }
+        if (e >= 0) {
+          final effEnd = e < cached.total ? e : (cached.total - 1);
+          if (effEnd < cached.data.length) {
+            final slice = Uint8List.sublistView(cached.data, s, effEnd + 1);
+            _setCors(req.response);
+            req.response.statusCode = HttpStatus.partialContent;
+            req.response.headers.set('Content-Type', cached.contentType);
+            req.response.headers.set('Accept-Ranges', 'bytes');
+            req.response.headers.set('Content-Range', 'bytes $s-$effEnd/${cached.total}');
+            req.response.contentLength = slice.length;
+            req.response.headers.chunkedTransferEncoding = false;
+            req.response.add(slice);
+            await req.response.close();
+            return;
+          }
+        }
+      }
+    }
+
     // Формируем список кандидатов потока:
     // 1) При включённом VPN для YouTube — прямой googlevideo.com (0 прыжков через РФ!)
     // 2) Если это наш серверный /api/stream — failover между самым быстрым туннелем и резервным!
@@ -768,10 +910,10 @@ class LocalWwwServer {
     if (tm != null) {
       final tail = tm.group(1)!;
       for (final base in _orderedUpstreams()) {
-        attempts.add({'url': '$base$tail', 'ua': _ua, 'base': base});
+        attempts.add({'url': '$base$tail', 'ua': _uaForUrl(base), 'base': base});
       }
     } else {
-      attempts.add({'url': target, 'ua': _ua});
+      attempts.add({'url': target, 'ua': _uaForUrl(target)});
     }
 
     HttpClientResponse? upResp;
@@ -783,8 +925,8 @@ class LocalWwwServer {
       HttpClientRequest? upReq;
       try {
         final isLocal = att['base'] == localTermuxBase;
-        final connTimeoutMs = isLocal ? 900 : (isLast ? 14000 : 4000);
-        final respTimeoutSec = isLocal ? 16 : (isLast ? 16 : 6);
+        final connTimeoutMs = isLocal ? 900 : (isLast ? 14000 : 4500);
+        final respTimeoutSec = isLocal ? 16 : (isLast ? 16 : 10);
         HttpClientResponse? resp;
         for (var hop = 0; hop < 4; hop++) {
           if (!_isAllowedAudioUri(currentUri)) {
@@ -794,14 +936,13 @@ class LocalWwwServer {
           final attUrl = currentUri!.toString();
           upReq = await _http.openUrl(req.method, currentUri).timeout(Duration(milliseconds: connTimeoutMs));
           upReq.followRedirects = false;
-          upReq.headers.set('User-Agent', att['ua'] ?? _ua);
+          upReq.headers.set('User-Agent', _uaForUrl(attUrl, customUa: att['direct'] == '1' ? att['ua'] : null));
           upReq.headers.set('accept-encoding', 'identity');
-          final range = req.headers.value('range');
-          if (range != null && range.isNotEmpty) {
-            upReq.headers.set('Range', range);
+          if (reqRange != null && reqRange.isNotEmpty) {
+            upReq.headers.set('Range', reqRange);
           }
           _applyTunaHeaders(upReq, attUrl);
-          if (attUrl.contains('hitmotop') || attUrl.contains('deliciouspeaches') || attUrl.contains('hitmcdn')) {
+          if (attUrl.contains('hitmotop') || attUrl.contains('deliciouspeaches') || attUrl.contains('deliciousoranges') || attUrl.contains('hitmcdn')) {
             upReq.headers.set('Referer', 'https://rus.hitmotop.com/');
           }
           final r = await upReq.close().timeout(Duration(seconds: respTimeoutSec));

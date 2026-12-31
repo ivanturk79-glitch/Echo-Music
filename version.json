@@ -1,8 +1,8 @@
 {
-  "version": "7.41.0",
-  "build": 825,
+  "version": "7.42.0",
+  "build": 826,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "b23c57a58b87f7d1cd5a17505595147116e0257b07921da98b2346941c696072",
-  "notes": "Восстановлено быстрое воспроизведение SoundCloud через Vercel Edge Relay, убран дублирующий pointerdown, приоритет быстрого туннеля Tuna (63ms) и исправлена подсветка активной строки трека на всю ширину"
+  "sha256": "fa39cbbc3341e2cd28abcdc4ba627beae567716d62720c84509e65f5bdeb5a03",
+  "notes": "Полное исправление воспроизведения на iOS и Android: убрана HTML-заглушка Tuna (NoxPlayer/4.0 UA), добавлен iOS DarwinLoadControl и локальный 128 КБ RAM-кэш, 2-ступенчатый fallback MP3<->YouTube, машина состояний плеера, 14с watchdog, диагностика и точные причины ошибок"
 }
