@@ -2910,8 +2910,8 @@ async function go(i,autoplay=true,resOpts={}){
    T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=yt&id='+encodeURIComponent(T[i].vid));
    T[i].full=true;
   }else if(T[i].sc_url&&(T[i].src==='SoundCloud'||!T[i].url||T[i].url.startsWith('sc-direct:')||_VOLATILE_CDN_RE.test(T[i].url)||T[i].url.includes('src=sc'))){
-   // На Android с локальным Termux (0.9с) стримим через локальный сервер; на iOS/удалённо — через Vercel Edge HLS!
-   if(window._NOX_LOCAL_OK&&isAllowedNoxUrl(NOX_API)){
+   // При живом сервере (Termux или быстрый CloudPub ~1.1с) стримим SoundCloud через /api/stream (в 2x быстрее Vercel 2.3с); Vercel — фоллбэк!
+   if((window._NOX_LOCAL_OK||_srvOk)&&isAllowedNoxUrl(NOX_API)){
     T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=sc&url='+encodeURIComponent(T[i].sc_url)+'&proxy=1');
    }else{
     T[i].url='https://nox-tg-relay.vercel.app/api/relay?p=sc-m3u8&url='+encodeURIComponent(T[i].sc_url)+'&ext=.m3u8';
@@ -10630,7 +10630,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.37.0',APP_BUILD=821,NATIVE_BUILD=392;
+const APP_VERSION='7.38.0',APP_BUILD=822,NATIVE_BUILD=392;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -11462,6 +11462,21 @@ function setLiquidGlassLevel(rawVal,saveIt=true){
  const sl=$('lgSlider');
  if(sl)sl.addEventListener('input',e=>setLiquidGlassLevel(e.target.value,true));
 })();
+// Мгновенный прогрев трека при касании (pointerdown — на 80-150ms раньше click, сильно ускоряет старт на iOS AVPlayer!)
+let _lastTouchWarmIdx=-1;
+document.addEventListener('pointerdown',e=>{
+ const hit=e.target&&e.target.closest&&e.target.closest('[data-play]');
+ if(!hit)return;
+ const idx=+hit.dataset.play;
+ if(!Number.isInteger(idx)||idx<0||idx>=T.length||idx===S.cur||idx===_lastTouchWarmIdx)return;
+ _lastTouchWarmIdx=idx;
+ const tr=T[idx];if(!tr)return;
+ preresolveNoxTrack(tr);
+ if(USE_NAT_AV()){
+  const u=_resolveQueueTrackUrl(tr);
+  if(u)postNative({type:'avPreload',url:u,title:tr.n||'Nox',artist:tr.a||'',artwork:_artworkUrlForSystem(tr),duration:tr.d||0,trackKey:_sKey(tr)});
+ }
+},{passive:true});
 // Предзагружаем ВСЕ 3 вкладки и геометрию сугробов сразу при старте (0 всплывающих элементов!)
 restore();upd();tab('flow');renderHomeFeed();_homeDirty=false;search();_searchHomeDirty=false;renderLists();renderStatsCard();_listsDirty=false;
 if(window._syncCoverSnowStates)window._syncCoverSnowStates();
