@@ -1096,11 +1096,30 @@ body.playing #pcov{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 34px 76px -1
 #set h3{margin-top:22px!important;margin-bottom:10px!important;font-size:15px!important;color:rgba(255,255,255,.92)!important;letter-spacing:-.01em}
 .row.on{background:linear-gradient(90deg,rgba(var(--cov-rgb,124,136,214),.18),rgba(255,255,255,.04))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)!important}
 
-/* Android GPU-friendly Liquid Glass fallback (keeps specular rim, drops heavy backdrop-filter) */
-html.is-android #nav,html.is-android #mini,html.is-android #lyrCtl,html.is-android #noxIsland,html.is-android #toast,html.is-android #otaBanner,html.is-android #netBar,html.is-android #pl .hd .ib,html.is-android #pl .bot,html.is-android .sheet .pn,html.is-android .hl,html.is-android .rk-badge{
- backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
- background:var(--lg-bg),rgba(15,15,21,.95)!important;
+/* Android Pure Dark Matte Chrome (100% Liquid Glass disabled on Android: zero backdrop-filter, zero mask-composite:xor, zero lens glares) */
+html.is-android *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.is-android #nav::before,html.is-android #nav::after,
+html.is-android #mini::before,html.is-android #mini::after,
+html.is-android #pl .hd .ib::before,html.is-android #pl .hd .ib::after,
+html.is-android #pl .bot::before,html.is-android #pl .bot::after,
+html.is-android #lyrCtl::before,html.is-android #noxIsland::before,
+html.is-android #toast::before,html.is-android #otaBanner::before,html.is-android #netBar::before{display:none!important;content:none!important}
+html.is-android #nav,html.is-android #mini,html.is-android #lyrCtl,html.is-android #noxIsland,html.is-android #toast,html.is-android #otaBanner,html.is-android #netBar,html.is-android #pl .hd .ib,html.is-android #pl .bot{
+ background:#14141a!important;
+ border:1px solid rgba(255,255,255,.09)!important;
+ box-shadow:0 8px 20px rgba(0,0,0,.45)!important;
 }
+html.is-android #navPill{
+ background:rgba(255,255,255,.16)!important;
+ box-shadow:none!important;
+}
+html.is-android .sheet .pn{
+ background:#111116!important;
+}
+html.is-android .hl,html.is-android .rk-badge{
+ background:rgba(20,20,26,.92)!important;
+}
+html.is-android #lgSettingsBlock,html.is-android #lgSettingsDiv{display:none!important}
 /* Ensure OLED & Eco theme overrides win over base glass tokens without altering default Liquid Glass look */
 body.theme-oled{--bg:#000000;--glass-bg:rgba(0,0,0,.92);--lg-bg:rgba(0,0,0,.92);background:#000000!important}
 body.theme-eco #nav,body.theme-eco #mini,body.theme-eco .pn,body.theme-eco .sh-bar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -1290,7 +1309,7 @@ body.festive-off .cov-snowcap,body.theme-eco .cov-snowcap,body.empty .cov-snowca
 
  <span class="set-sec">Внешний вид</span>
  <div class="set-card">
-  <div class="set-sub-block">
+  <div class="set-sub-block" id="lgSettingsBlock">
    <span class="set-sub-lbl">Liquid Glass<small id="lgPctLbl">Прозрачность 74%</small></span>
    <div class="lg-prev-wrap" aria-hidden="true">
     <div class="lg-prev-bg"></div>
@@ -1303,7 +1322,7 @@ body.festive-off .cov-snowcap,body.theme-eco .cov-snowcap,body.empty .cov-snowca
     <span>Плотнее</span>
    </div>
   </div>
-  <div class="set-div"></div>
+  <div class="set-div" id="lgSettingsDiv"></div>
   <div class="set-sub-block">
    <span class="set-sub-lbl">Тема оформления</span>
    <div class="chips" id="themeChips"><button class="chip on" data-theme="auto">Под обложку</button><button class="chip" data-theme="oled">Чистый OLED</button><button class="chip" data-theme="eco">Экономия батареи</button></div>
@@ -2827,9 +2846,9 @@ function prefetchNext(curIdx){
     }
     _syncNativeQueue(curIdx);
    }
-   if(k<nextIndices.length-1)await new Promise(r=>setTimeout(r,220));
+   if(k<nextIndices.length-1)await new Promise(r=>setTimeout(r,150));
   }
- },200);
+ },60);
 }
 let _playSeq=0,_flowFailStreak=0,_natQueueSyncedForCur=-1;
 async function go(i,autoplay=true,resOpts={}){
@@ -10584,7 +10603,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.34.0',APP_BUILD=818,NATIVE_BUILD=391;
+const APP_VERSION='7.35.0',APP_BUILD=819,NATIVE_BUILD=392;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
@@ -11394,6 +11413,7 @@ document.querySelectorAll('[data-cf]').forEach(x=>x.classList.toggle('on',+x.dat
 setTimeout(()=>checkAppUpdate(false),2800);
 // === Liquid Glass Live Transparency Customizer ===
 function setLiquidGlassLevel(rawVal,saveIt=true){
+ if(document.documentElement.classList.contains('is-android'))return;
  const v=Math.max(8,Math.min(75,Math.round(Number(rawVal)||26)));
  const alpha=(v/100).toFixed(2);
  const blurPx=Math.round(9+(v/75)*13);

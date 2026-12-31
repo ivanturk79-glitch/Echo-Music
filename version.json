@@ -1,8 +1,8 @@
 {
-  "version": "7.34.0",
-  "build": 818,
+  "version": "7.35.0",
+  "build": 819,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "fccdb71d0138c43710fb576f66eb4456f3f163da8940ea7daad1e535d2af4802",
-  "notes": "Устранение лагов Android: отключён тяжёлый SVG feDisplacementMap (#noxLgLens) на Android, добавлен content-visibility:auto для списков треков, снят drop-shadow и бесконечный перерендер лампочек/снега во время касания и скролла, подготовлен Flutter v3.9.1 с Hybrid Composition WebView"
+  "sha256": "57843b297eb8729ae36c7cce510609ffc6512d64d17ddbeb1d7023fe994ed1d4",
+  "notes": "Полностью убран Liquid Glass на Android (0 backdrop-filter, 0 mask-composite:xor, чистый Dark Matte UI) и ускорен префетч следующего трека (iOS и Desktop с Liquid Glass не затронуты)"
 }
