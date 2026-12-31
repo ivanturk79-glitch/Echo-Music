@@ -9,6 +9,15 @@ import 'services/web_audio_bridge.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
+    final shortest = view != null ? (view.physicalSize.shortestSide / view.devicePixelRatio) : 400.0;
+    if (shortest < 600) {
+      await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
+        DeviceOrientation.portraitUp,
+      ]);
+    }
+  } catch (_) {}
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,

@@ -52,7 +52,7 @@ jobs:
               m = m.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
 
           m = re.sub(r'android:label="[^"]*"', 'android:label="Nox"', m, count=1)
-          m = m.replace('android:name=".MainActivity"', 'android:name="com.ryanheise.audioservice.AudioServiceActivity"')
+          m = m.replace('android:name=".MainActivity"', 'android:name="com.ryanheise.audioservice.AudioServiceActivity" android:screenOrientation="portrait"')
 
           service_block = """
                   <service

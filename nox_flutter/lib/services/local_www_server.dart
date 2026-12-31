@@ -72,7 +72,7 @@ class LocalWwwServer {
   static const int _maxOfflineBodyBytes = 40 * 1024 * 1024;
   bool useLocalTermux = false;
   bool vpnOn = false;
-  String bestTunnelBase = tunaBase;
+  String bestTunnelBase = cloudPubBase;
   void Function()? onOtaPendingSaved;
 
   late final HttpClient _http = HttpClient()

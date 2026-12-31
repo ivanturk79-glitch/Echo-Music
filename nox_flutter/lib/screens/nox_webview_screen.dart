@@ -28,7 +28,7 @@ class NoxWebViewScreen extends StatefulWidget {
 }
 
 class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBindingObserver {
-  static const int nativeBuild = 392;
+  static const int nativeBuild = 393;
 
   late final WebViewController _ctrl;
   bool _pageReady = false;
