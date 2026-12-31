@@ -247,6 +247,10 @@ class LocalWwwServer {
     if (lower.contains('.m3u8')) {
       return upstream;
     }
+    // На Android ExoPlayer умеет играть локальный Termux (127.0.0.1:8080/api/stream) напрямую без двойного прокси!
+    if (Platform.isAndroid && useLocalTermux && upstream.startsWith('$localTermuxBase/api/stream')) {
+      return upstream;
+    }
     final isM4a = lower.contains('src=yt') || lower.contains('.m4a') || lower.contains('mime=audio%2Fmp4');
     final ext = isM4a ? 'm4a' : 'mp3';
     return '$originUrl/nox-stream.$ext?u=${Uri.encodeQueryComponent(upstream)}&t=$_streamToken';
@@ -778,7 +782,9 @@ class LocalWwwServer {
       final isLast = i == attempts.length - 1;
       HttpClientRequest? upReq;
       try {
-        final timeoutSec = isLast ? 14 : 4;
+        final isLocal = att['base'] == localTermuxBase;
+        final connTimeoutMs = isLocal ? 900 : (isLast ? 14000 : 4000);
+        final respTimeoutSec = isLocal ? 16 : (isLast ? 16 : 6);
         HttpClientResponse? resp;
         for (var hop = 0; hop < 4; hop++) {
           if (!_isAllowedAudioUri(currentUri)) {
@@ -786,7 +792,7 @@ class LocalWwwServer {
             break;
           }
           final attUrl = currentUri!.toString();
-          upReq = await _http.openUrl(req.method, currentUri).timeout(Duration(seconds: timeoutSec));
+          upReq = await _http.openUrl(req.method, currentUri).timeout(Duration(milliseconds: connTimeoutMs));
           upReq.followRedirects = false;
           upReq.headers.set('User-Agent', att['ua'] ?? _ua);
           upReq.headers.set('accept-encoding', 'identity');
@@ -798,7 +804,7 @@ class LocalWwwServer {
           if (attUrl.contains('hitmotop') || attUrl.contains('deliciouspeaches') || attUrl.contains('hitmcdn')) {
             upReq.headers.set('Referer', 'https://rus.hitmotop.com/');
           }
-          final r = await upReq.close().timeout(Duration(seconds: isLast ? 16 : 6));
+          final r = await upReq.close().timeout(Duration(seconds: respTimeoutSec));
           if (r.statusCode >= 300 && r.statusCode < 400) {
             final loc = r.headers.value(HttpHeaders.locationHeader);
             await r.drain<void>();
@@ -831,11 +837,12 @@ class LocalWwwServer {
         }
         upResp = resp;
         break;
-      } catch (_) {
+      } catch (e) {
         try {
           upReq?.abort();
         } catch (_) {}
-        if (att['base'] == localTermuxBase) {
+        // Отключаем localTermuxBase ТОЛЬКО при реальной ошибке сокета (сервер выключен), а не при таймауте холодного YouTube!
+        if (att['base'] == localTermuxBase && e is SocketException) {
           useLocalTermux = false;
         }
       }

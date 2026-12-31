@@ -631,11 +631,15 @@ class WebAudioBridgeHandler extends BaseAudioHandler with SeekHandler {
 
         await _player.setAudioSource(pl, initialIndex: 0).timeout(const Duration(seconds: 18));
         if (seq != _loadSeq) return true;
-        await _player.setLoopMode(_playMode == 'one' ? LoopMode.one : LoopMode.off);
-        await _player.setVolume((initialVolume ?? _targetVolume).clamp(0.0, 1.0));
+        final wantLoop = _playMode == 'one' ? LoopMode.one : LoopMode.off;
+        final wantVol = (initialVolume ?? _targetVolume).clamp(0.0, 1.0);
         final targetRate = rate.clamp(0.5, 2.0);
-        if ((_player.speed - targetRate).abs() > 0.01) {
-          await _player.setSpeed(targetRate);
+        final prepFuts = <Future<void>>[];
+        if (_player.loopMode != wantLoop) prepFuts.add(_player.setLoopMode(wantLoop));
+        if ((_player.volume - wantVol).abs() > 0.01) prepFuts.add(_player.setVolume(wantVol));
+        if ((_player.speed - targetRate).abs() > 0.01) prepFuts.add(_player.setSpeed(targetRate));
+        if (prepFuts.isNotEmpty) {
+          await Future.wait(prepFuts);
         }
         if (autoplay) {
           try {
