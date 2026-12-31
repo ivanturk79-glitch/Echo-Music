@@ -1,8 +1,8 @@
 {
-  "version": "7.40.0",
-  "build": 824,
+  "version": "7.41.0",
+  "build": 825,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "d547e7dc437c18b6f84d7dac1b9e165a673c963fe1ce87e89afdd34edfccd865",
-  "notes": "Новый сочный дизайн для Android (Zero-Blur Expressive UI): динамическая цветовая атмосфера от обложки, docked-навигация с цветной пилюлей, градиентный мини-плеер, цветные карточки коллекции и исправление наезда чипсов (0% лагов)"
+  "sha256": "b23c57a58b87f7d1cd5a17505595147116e0257b07921da98b2346941c696072",
+  "notes": "Восстановлено быстрое воспроизведение SoundCloud через Vercel Edge Relay, убран дублирующий pointerdown, приоритет быстрого туннеля Tuna (63ms) и исправлена подсветка активной строки трека на всю ширину"
 }
