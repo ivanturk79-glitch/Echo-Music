@@ -1096,7 +1096,7 @@ body.playing #pcov{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 34px 76px -1
 #set h3{margin-top:22px!important;margin-bottom:10px!important;font-size:15px!important;color:rgba(255,255,255,.92)!important;letter-spacing:-.01em}
 .row.on{background:linear-gradient(90deg,rgba(var(--cov-rgb,124,136,214),.18),rgba(255,255,255,.04))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)!important}
 
-/* Android Pure Dark Matte Chrome (100% Liquid Glass disabled on Android: zero backdrop-filter, zero mask-composite:xor, zero lens glares) */
+/* Android Zero-Blur Expressive UI (100% Liquid Glass / backdrop-filter disabled on Android for 60-120 FPS; rich cover-tinted gradients & specular top rims) */
 html.is-android *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html.is-android #nav::before,html.is-android #nav::after,
 html.is-android #mini::before,html.is-android #mini::after,
@@ -1104,27 +1104,114 @@ html.is-android #pl .hd .ib::before,html.is-android #pl .hd .ib::after,
 html.is-android #pl .bot::before,html.is-android #pl .bot::after,
 html.is-android #lyrCtl::before,html.is-android #noxIsland::before,
 html.is-android #toast::before,html.is-android #otaBanner::before,html.is-android #netBar::before{display:none!important;content:none!important}
-html.is-android #nav,html.is-android #mini,html.is-android #lyrCtl,html.is-android #noxIsland,html.is-android #toast,html.is-android #otaBanner,html.is-android #netBar,html.is-android #pl .hd .ib,html.is-android #pl .bot{
- background:#14141a!important;
- border:1px solid rgba(255,255,255,.09)!important;
- box-shadow:0 8px 20px rgba(0,0,0,.45)!important;
+html.is-android body{
+ background:
+  radial-gradient(ellipse 115% 38% at 50% 0%,rgba(var(--cov-rgb,142,108,214),.24) 0%,rgba(var(--cov-rgb,142,108,214),.07) 44%,transparent 76%),
+  #07070c!important;
+}
+html.is-android #nav{
+ left:0!important;right:0!important;bottom:0!important;transform:none!important;
+ width:100%!important;max-width:none!important;border-radius:0!important;
+ height:calc(64px + env(safe-area-inset-bottom,0px))!important;
+ padding:6px 14px calc(8px + env(safe-area-inset-bottom,0px))!important;
+ background:linear-gradient(180deg,rgba(16,16,24,.98) 0%,#09090f 100%)!important;
+ border:0!important;border-top:1px solid rgba(255,255,255,.09)!important;
+ box-shadow:inset 0 1px 0 rgba(var(--cov-rgb,142,108,214),.24),0 -10px 26px rgba(0,0,0,.68)!important;
 }
 html.is-android #navPill{
- background:rgba(255,255,255,.16)!important;
- box-shadow:none!important;
+ display:block!important;
+ top:7px!important;bottom:calc(9px + env(safe-area-inset-bottom,0px))!important;
+ border-radius:16px!important;
+ background:linear-gradient(135deg,rgba(var(--cov-rgb,142,108,214),.34) 0%,rgba(var(--cov-rgb,142,108,214),.14) 100%)!important;
+ border:1px solid rgba(var(--cov-rgb,142,108,214),.42)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.24)!important;
 }
-html.is-android .sheet .pn{
- background:#111116!important;
+html.is-android #nav button{color:rgba(255,255,255,.52)!important}
+html.is-android #nav button.on{color:#ffffff!important;font-weight:600!important}
+html.is-android #mini{
+ left:10px!important;right:10px!important;transform:none!important;
+ width:auto!important;max-width:none!important;
+ bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
+ height:60px!important;border-radius:16px!important;padding:8px 12px 8px 9px!important;
+ background:
+  linear-gradient(108deg,rgba(var(--cov-rgb,142,108,214),.42) 0%,rgba(var(--cov-rgb,142,108,214),.16) 54%,rgba(21,21,33,0) 100%),
+  #14141f!important;
+ border:1px solid rgba(255,255,255,.14)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 10px 26px rgba(0,0,0,.68)!important;
+ overflow:hidden!important;
 }
-html.is-android .hl,html.is-android .rk-badge{
- background:rgba(20,20,26,.92)!important;
+html.is-android #mini #mcov{width:42px!important;height:42px!important;border-radius:10px!important;box-shadow:0 4px 12px rgba(0,0,0,.45)!important}
+html.is-android #mini #mp{width:36px!important;height:36px!important;border-radius:50%!important;background:#ffffff!important;color:#09090f!important;border:0!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important}
+html.is-android #mini .bar i,html.is-android #fbar,html.is-android #pbi{
+ background:linear-gradient(90deg,rgb(var(--cov-rgb,142,108,214)),#ffffff)!important;
 }
+html.is-android #lyrCtl,html.is-android #noxIsland,html.is-android #toast,html.is-android #otaBanner,html.is-android #netBar{
+ background:linear-gradient(180deg,#1a1a26 0%,#12121b 100%)!important;
+ border:1px solid rgba(255,255,255,.12)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(0,0,0,.55)!important;
+}
+html.is-android #pl .hd .ib{
+ background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.05))!important;
+ border:1px solid rgba(255,255,255,.14)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22)!important;
+}
+html.is-android #pl .bot,html.is-android .pl-extra-row{
+ background:linear-gradient(180deg,rgba(var(--cov-rgb,142,108,214),.22) 0%,rgba(18,18,28,.94) 100%)!important;
+ border:1px solid rgba(255,255,255,.12)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 8px 22px rgba(0,0,0,.45)!important;
+ border-radius:99px!important;padding:8px 14px!important;
+}
+html.is-android #pl .bot button,html.is-android .pl-extra-row button{font-size:clamp(12px,3.3vw,13.5px)!important}
+html.is-android .sheet .pn{background:#111118!important}
+html.is-android .hl,html.is-android .rk-badge{background:rgba(20,20,28,.92)!important}
+html.is-android #fcovStage:not(.dragging) #fcovPrev,
+html.is-android #fcovStage:not(.dragging) #fcovNext{opacity:0!important}
+html.is-android #s-home{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+html.is-android .fl-top{min-height:calc(100dvh - 168px - env(safe-area-inset-bottom,0px))!important;max-height:620px!important;padding-bottom:4px!important}
+html.is-android .fl-foot{margin-top:8px!important;padding-bottom:16px!important}
 html.is-android .fl-ctl .hl,html.is-android .fl-ctl .fl-skip{
- background:rgba(255,255,255,.07)!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.04))!important;
+ border:1px solid rgba(255,255,255,.10)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16)!important;
  width:48px!important;height:48px!important;border-radius:50%!important;
 }
-html.is-android #pl .bot{padding:8px 12px!important}
-html.is-android #pl .bot button{font-size:clamp(12px,3.3vw,13.5px)!important}
+html.is-android .chip{
+ background:linear-gradient(180deg,#1b1b27 0%,#14141e 100%)!important;
+ border:1px solid rgba(255,255,255,.08)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+html.is-android .chip.on{
+ background:linear-gradient(135deg,rgba(var(--cov-rgb,142,108,214),.48) 0%,rgba(var(--cov-rgb,142,108,214),.22) 100%)!important;
+ border:1px solid rgba(var(--cov-rgb,142,108,214),.72)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.28)!important;
+ color:#ffffff!important;
+}
+html.is-android .sbox,html.is-android #libQ{
+ background:linear-gradient(180deg,#181824 0%,#12121b 100%)!important;
+ border:1px solid rgba(255,255,255,.10)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+html.is-android #s-lib,html.is-android #s-search{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
+html.is-android .lib-hub .hub-card:first-child{
+ background:linear-gradient(145deg,rgba(236,72,153,.32) 0%,rgba(159,18,57,.16) 52%,#14111c 100%)!important;
+ border:1px solid rgba(236,72,153,.28)!important;
+ box-shadow:inset 0 1px 0 rgba(255,170,215,.28),0 8px 22px rgba(0,0,0,.38)!important;
+}
+html.is-android .lib-hub .hub-card:nth-child(2){
+ background:linear-gradient(145deg,rgba(56,189,248,.30) 0%,rgba(37,99,235,.15) 52%,#101522 100%)!important;
+ border:1px solid rgba(56,189,248,.28)!important;
+ box-shadow:inset 0 1px 0 rgba(175,230,255,.28),0 8px 22px rgba(0,0,0,.38)!important;
+}
+html.is-android .stat-card{
+ background:linear-gradient(145deg,rgba(var(--cov-rgb,142,108,214),.18) 0%,#14141f 100%)!important;
+ border:1px solid rgba(255,255,255,.09)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important;
+}
+html.is-android .pl-add{
+ min-height:92px!important;aspect-ratio:auto!important;
+ background:linear-gradient(145deg,rgba(var(--cov-rgb,142,108,214),.12),#12121b)!important;
+ border:1px dashed rgba(var(--cov-rgb,142,108,214),.38)!important;
+}
 html.is-android #lgSettingsBlock,html.is-android #lgSettingsDiv{display:none!important}
 /* Ensure OLED & Eco theme overrides win over base glass tokens without altering default Liquid Glass look */
 body.theme-oled{--bg:#000000;--glass-bg:rgba(0,0,0,.92);--lg-bg:rgba(0,0,0,.92);background:#000000!important}
@@ -10630,7 +10717,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.39.0',APP_BUILD=823,NATIVE_BUILD=392;
+const APP_VERSION='7.40.0',APP_BUILD=824,NATIVE_BUILD=392;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');

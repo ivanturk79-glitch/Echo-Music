@@ -1,8 +1,8 @@
 {
-  "version": "7.39.0",
-  "build": 823,
+  "version": "7.40.0",
+  "build": 824,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "81fc028a3e445341eb95958dc39f2a86da5288dcff7075e87806f8fd0eaa375b",
-  "notes": "Исправлен визуальный баг в полноэкранном плеере: убрана вертикальная обрезка свечения обложки по бокам экрана"
+  "sha256": "d547e7dc437c18b6f84d7dac1b9e165a673c963fe1ce87e89afdd34edfccd865",
+  "notes": "Новый сочный дизайн для Android (Zero-Blur Expressive UI): динамическая цветовая атмосфера от обложки, docked-навигация с цветной пилюлей, градиентный мини-плеер, цветные карточки коллекции и исправление наезда чипсов (0% лагов)"
 }
