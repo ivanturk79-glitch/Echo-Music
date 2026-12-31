@@ -1,8 +1,8 @@
 {
-  "version": "7.42.0",
-  "build": 826,
+  "version": "7.42.1",
+  "build": 827,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "fa39cbbc3341e2cd28abcdc4ba627beae567716d62720c84509e65f5bdeb5a03",
-  "notes": "Полное исправление воспроизведения на iOS и Android: убрана HTML-заглушка Tuna (NoxPlayer/4.0 UA), добавлен iOS DarwinLoadControl и локальный 128 КБ RAM-кэш, 2-ступенчатый fallback MP3<->YouTube, машина состояний плеера, 14с watchdog, диагностика и точные причины ошибок"
+  "sha256": "ae751e89a0fa840ea101964a9a9c895e16dddc7f73853e15b80e760444267bdb",
+  "notes": "Полное исправление воспроизведения (iOS + Android + браузер): убрана CORS-блокировка MEDIA_ERR_4 на HTMLAudioElement, 2-ступенчатый fallback MP3<->YouTube, машина состояний, 14с watchdog и точные сообщения об ошибках"
 }

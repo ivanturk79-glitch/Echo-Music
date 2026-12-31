@@ -1972,8 +1972,9 @@ function pLoad(src,tr,autoplay){
   try{const pu=new URL(src);src=NOX_CLOUDPUB_URL+pu.pathname+pu.search}catch(e){}
  }
  if(!_eqReady){
-  const isCorsSafe=!src||src.startsWith('blob:')||src.startsWith(NOX_CLOUDPUB_URL)||(isAllowedNoxUrl(NOX_API)&&src.startsWith(NOX_API));
-  if(isCorsSafe)audio.crossOrigin='anonymous';
+  // Без активного WebAudio EQ не ставим crossOrigin='anonymous' на внешние URL, чтобы Safari/Chrome никогда не резали аудио по CORS (MEDIA_ERR_4)!
+  const isSameOrigin=!src||src.startsWith('blob:')||src.startsWith(location.origin);
+  if(isSameOrigin)audio.crossOrigin='anonymous';
   else audio.removeAttribute('crossorigin');
  }
  audio.muted=false;audio.src=src;audio.load();
@@ -10890,7 +10891,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.42.0',APP_BUILD=826,NATIVE_BUILD=392;
+const APP_VERSION='7.42.1',APP_BUILD=827,NATIVE_BUILD=392;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
