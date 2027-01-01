@@ -7,7 +7,7 @@ const ALLOWED_FILE_PREFIXES = [
   'https://jointly-endorsing-grison.cloudpub.ru/api/tg_file/',
 ];
 const NOX_HEADERS = {
-  'User-Agent': 'NoxRelay/1.6',
+  'User-Agent': 'NoxRelay/1.6.2',
   'tuna-skip-browser-warning': '1',
 };
 const SC_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -190,7 +190,9 @@ async function buildScM3u8Response(raw, fallbackPageUrl, directMode, method, ran
       return '&ext=.m4s';
     };
     const hasIndep = /^#EXT-X-INDEPENDENT-SEGMENTS\b/m.test(m3u8Text);
+    const hasStart = /^#EXT-X-START:/m.test(m3u8Text);
     let insertedIndep = hasIndep;
+    let insertedStart = hasStart;
     const outLines = [];
     for (const ln of m3u8Text.split('\n')) {
       const s = ln.trim();
@@ -211,6 +213,10 @@ async function buildScM3u8Response(raw, fallbackPageUrl, directMode, method, ran
         if (!insertedIndep && /^#EXT-X-VERSION:/i.test(s)) {
           outLines.push('#EXT-X-INDEPENDENT-SEGMENTS');
           insertedIndep = true;
+        }
+        if (!insertedStart && /^#EXT-X-PLAYLIST-TYPE:VOD/i.test(s)) {
+          outLines.push('#EXT-X-START:TIME-OFFSET=0,PRECISE=YES');
+          insertedStart = true;
         }
         continue;
       }
@@ -486,6 +492,7 @@ async function edgeFetchLyrics(artist, title, dur) {
       else if (diff <= 4.5) sc += 65;
       else if (diff <= 8) sc += 35;
       else if (diff <= 15) sc += 10;
+      else if (synced && tSc === 100 && diff <= 45) sc -= 15;
       else sc -= 45;
     }
     if (sc > bestLrcSc) {
@@ -621,7 +628,8 @@ export default async function handler(req) {
       });
     }
     const res = await edgeFetchLyrics(artist, title, dur);
-    const ttl = res.found ? 21600 : 300;
+    // Кэшируем на 6ч только синхронное караоке; plain/не найдено кэшируем на 5 мин, чтобы не залипало в NSURLCache/CDN!
+    const ttl = (res.found && res.synced) ? 21600 : 300;
     return new Response(JSON.stringify(res), {
       status: 200,
       headers: {
@@ -630,6 +638,32 @@ export default async function handler(req) {
         'Cache-Control': `public, max-age=${ttl}, s-maxage=${ttl}`,
       },
     });
+  }
+
+  // Быстрый Edge-прокси обложек SoundCloud (i1.sndcdn.com -> Vercel Edge CDN 30 дней, ~150-250мс без VPN!)
+  if (path === '/sc-img') {
+    const imgU = (url.searchParams.get('u') || '').trim();
+    if (!isAllowedScMediaHost(imgU)) {
+      return new Response('Forbidden', { status: 403, headers: CORS_HDRS });
+    }
+    try {
+      const r = await fetch(imgU, { headers: { 'User-Agent': SC_UA } });
+      if (!r.ok) return new Response('Not Found', { status: 404, headers: CORS_HDRS });
+      const ct = r.headers.get('content-type') || 'image/jpeg';
+      if (!ct.toLowerCase().startsWith('image/')) {
+        return new Response('Bad Media', { status: 403, headers: CORS_HDRS });
+      }
+      return new Response(r.body, {
+        status: 200,
+        headers: {
+          ...CORS_HDRS,
+          'Content-Type': ct,
+          'Cache-Control': 'public, max-age=2592000, s-maxage=2592000, immutable',
+        },
+      });
+    } catch (_) {
+      return new Response('Image error', { status: 502, headers: CORS_HDRS });
+    }
   }
 
   // Быстрый Deezer Edge Proxy для обложек и фото артистов (без РФ-блокировок api.deezer.com!)
