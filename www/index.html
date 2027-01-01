@@ -2208,7 +2208,7 @@ function _isBadSiteCover(u){
 function _isWeakCover(u){
  const s=String(u||'').trim();
  if(!s||_isBadSiteCover(s))return true;
- return !/(?:mzstatic\.com|dzcdn\.net|googleusercontent\.com)/i.test(s);
+ return !/(?:mzstatic\.com|dzcdn\.net|googleusercontent\.com|images\.genius\.com|avatars\.yandex\.net)/i.test(s);
 }
 function _getBestCoverRaw(t){
  if(!t)return '';
@@ -2226,8 +2226,9 @@ function _coverLoadUrl(u,small=false){
  const url=_thumbUrl(u,small);
  if(!url)return '';
  const imgBase=(!USE_NAT_AV()&&_isTunaHost(NOX_API))?NOX_CLOUDPUB_URL:NOX_API;
- // Проксируем заранее только заблокированный sndcdn.com (без VPN) или уже упавшие URL; YouTube-обложки грузим напрямую (~150мс)!
- const needProxy=_failedImgOrigs.has(u)||_failedImgOrigs.has(url)||(!window._NOX_VPN_ON&&/sndcdn\.com/i.test(url));
+ // Проксируем заранее заблокированные в РФ CDN (sndcdn / genius / googleusercontent без VPN) или уже упавшие URL;
+ // Apple (mzstatic), Deezer (dzcdn), ytimg и Yandex грузим напрямую (~150-350мс)!
+ const needProxy=_failedImgOrigs.has(u)||_failedImgOrigs.has(url)||(!window._NOX_VPN_ON&&/(?:sndcdn\.com|images\.genius\.com|googleusercontent\.com|ggpht\.com)/i.test(url));
  if(needProxy&&isAllowedNoxUrl(imgBase)&&!url.includes('/api/img')){
   return imgBase+'/api/img?u='+encodeURIComponent(url);
  }
@@ -2242,7 +2243,9 @@ const cover=(t,id,cls='',idx=-1)=>{
  return `<div class="cov ${cls} ${image?'has-cover':''}" ${id?`id="${esc(id)}"`:''} ${idx>=0?`data-track-cover="${idx}"`:''} data-init="${init}" style="--a:${c0};--b:${c1}">${init}${image?`<img class="cov-img" ${isHero?'fetchpriority="high"':'loading="lazy"'} decoding="async" referrerpolicy="no-referrer" src="${esc(image)}" data-orig="${esc(rawFull)}" alt="">`:''}</div>`;
 };
 const COVER_STORE='echo-track-covers-v4';let coverCache={};
-const _coverMisses=new Set();let _covSaveTimer=null,_covRunning=false,_covAgain=false;
+const _coverMisses=new Map();const _COVER_MISS_TTL=90000;let _covSaveTimer=null,_covRunning=false,_covAgain=false;
+function _isCoverMiss(sk){if(!sk)return false;const ts=_coverMisses.get(sk);if(!ts)return false;if(Date.now()-ts>_COVER_MISS_TTL){_coverMisses.delete(sk);return false}return true}
+function _markCoverMiss(sk){if(sk)_coverMisses.set(sk,Date.now())}
 function _saveCoverCacheDebounced(){clearTimeout(_covSaveTimer);_covSaveTimer=setTimeout(()=>{try{const ks=Object.keys(coverCache);if(ks.length>350)ks.slice(0,ks.length-350).forEach(k=>delete coverCache[k]);localStorage.setItem(COVER_STORE,JSON.stringify(coverCache))}catch(e){}},400)}
 const _preloadedCovers=new Map();
 function _preloadCover(t){
@@ -2309,11 +2312,13 @@ const _failedImgOrigs=new Set();
 function _artworkUrlForSystem(t){
  const raw=_getBestCoverRaw(t);
  if(!raw)return '';
- // Apple (0.37s), Deezer (0.29s) и ytimg (0.44s) работают в РФ напрямую БЕЗ VPN и без туннеля!
- if(/(?:mzstatic\.com|dzcdn\.net|ytimg\.com)/i.test(raw)&&!_failedImgOrigs.has(raw))return raw;
- // Заблокированный sndcdn.com или реально упавший URL проксируем через /api/img (на сервере через ciadpi!)
- if(_noxAlive&&Date.now()>=_noxDeadUntil&&isAllowedNoxUrl(NOX_API)&&!raw.includes('/api/img')&&(_failedImgOrigs.has(raw)||/(?:sndcdn\.com|googleusercontent\.com|ggpht\.com|audius\.co)/i.test(raw))){
-  return NOX_API+'/api/img?u='+encodeURIComponent(raw);
+ // Apple (0.37s), Deezer (0.29s), ytimg (0.44s) и Yandex работают на экране блокировки iOS/Android напрямую БЕЗ VPN и без туннеля!
+ if(/(?:mzstatic\.com|dzcdn\.net|ytimg\.com|avatars\.yandex\.net)/i.test(raw)&&!_failedImgOrigs.has(raw))return raw;
+ // Заблокированные в РФ хосты (sndcdn / googleusercontent / genius) или реально упавшие URL отдаём на экран блокировки
+ // через CloudPub /api/img (CloudPub никогда не выдаёт HTML-заглушку на CFNetwork UA системного плеера iOS/Android!).
+ if(!raw.includes('/api/img')&&(_failedImgOrigs.has(raw)||/(?:sndcdn\.com|googleusercontent\.com|ggpht\.com|audius\.co|genius\.com)/i.test(raw))){
+  if(window._NOX_LOCAL_OK)return 'http://127.0.0.1:8080/api/img?u='+encodeURIComponent(raw);
+  return NOX_CLOUDPUB_URL+'/api/img?u='+encodeURIComponent(raw);
  }
  return raw;
 }
@@ -2353,49 +2358,137 @@ function _paintTrackCover(t){
  if(S.cur>=0&&T[S.cur]===t){
   ['fcov','mcov','pcov','tvCov'].forEach(id=>{const el=$(id);if(el)applyCover(el,t)});
   applyDynamicAccent(t);
+  const art=_artworkUrlForSystem(t);
+  if(art&&USE_NAT_AV())postNative({type:'avUpdateArtwork',artwork:art});
   updateMediaSession(t,S.loading?S.play:(!pPaused()&&!pEnded()));
  }
 }
-function paintCovers(){document.querySelectorAll('[data-track-cover]').forEach(el=>{const idx=Number(el.getAttribute('data-track-cover'));if(idx>=0&&T[idx])applyCover(el,T[idx])});['fcov','mcov','pcov'].forEach(id=>{const el=$(id);if(S.cur>=0&&T[S.cur])applyCover(el,T[S.cur])})}
+let _covObs=null,_covObsQueue=new Set(),_covObsTimer=null;
+function _flushObsCovers(){
+ _covObsTimer=null;
+ if(!_covObsQueue.size)return;
+ const tracks=[..._covObsQueue].map(i=>T[i]).filter(t=>t&&_isWeakCover(_getBestCoverRaw(t))&&!_isCoverMiss(_sKey(t)));
+ _covObsQueue.clear();
+ if(tracks.length)hydrateCoversBatch(tracks).catch(()=>{});
+}
+function _observeCovers(){
+ if(_noCovers||typeof IntersectionObserver==='undefined')return;
+ if(!_covObs){
+  _covObs=new IntersectionObserver(entries=>{
+   let added=false;
+   for(const en of entries){
+    if(!en.isIntersecting)continue;
+    const idx=Number(en.target.getAttribute('data-track-cover'));
+    _covObs.unobserve(en.target);
+    if(idx>=0&&T[idx]&&_isWeakCover(_getBestCoverRaw(T[idx]))&&!_isCoverMiss(_sKey(T[idx]))){
+     _covObsQueue.add(idx);added=true;
+    }
+   }
+   if(added){clearTimeout(_covObsTimer);_covObsTimer=setTimeout(_flushObsCovers,110)}
+  },{rootMargin:'220px 0px'});
+ }
+ document.querySelectorAll('[data-track-cover]:not(.has-cover)').forEach(el=>{
+  const idx=Number(el.getAttribute('data-track-cover'));
+  if(idx>=0&&T[idx]&&_isWeakCover(_getBestCoverRaw(T[idx]))&&!_isCoverMiss(_sKey(T[idx]))){
+   _covObs.observe(el);
+  }
+ });
+}
+function paintCovers(){document.querySelectorAll('[data-track-cover]').forEach(el=>{const idx=Number(el.getAttribute('data-track-cover'));if(idx>=0&&T[idx])applyCover(el,T[idx])});['fcov','mcov','pcov'].forEach(id=>{const el=$(id);if(S.cur>=0&&T[S.cur])applyCover(el,T[S.cur])});_observeCovers()}
+function _applyResolvedCover(t,img,durSec){
+ const safe=safeUrl(img);if(!safe)return '';
+ const sk=_sKey(t);
+ t.cover=safe;
+ if(sk){_coverMisses.delete(sk);coverCache[sk]=safe}
+ if(t.file)coverCache[t.file]=safe;
+ _saveCoverCacheDebounced();
+ if(durSec>45&&!t.studioD){
+  t.studioD=durSec;
+  if(S.cur>=0&&T[S.cur]===t){postNative({type:'avSetMaxDuration',maxDuration:t.studioD+1.5});if(_nat.d>t.studioD+5){_nat.d=t.studioD+1;bars()}}
+ }
+ _paintTrackCover(t);
+ return safe;
+}
+async function hydrateCoversBatch(tracks){
+ if(_noCovers||!Array.isArray(tracks)||!tracks.length)return;
+ const todo=[];
+ const seen=new Set();
+ for(const t of tracks){
+  if(!t||!t.n)continue;
+  const sk=_sKey(t);
+  if(!sk||seen.has(sk)||_isCoverMiss(sk))continue;
+  if(!_isWeakCover(_getBestCoverRaw(t)))continue;
+  seen.add(sk);
+  todo.push({t,sk});
+ }
+ if(!todo.length)return;
+ const srvOk=isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil;
+ if(srvOk){
+  for(let i=0;i<todo.length;i+=20){
+   const chunk=todo.slice(i,i+20);
+   try{
+    const payload=chunk.map(({t,sk})=>({k:sk,artist:t.a||'',title:t.n||'',vid:t.vid||'',sc_url:t.sc_url||''}));
+    const r=await fetchWithTimeout(NOX_API+'/api/covers_batch',9500,undefined,{
+     method:'POST',
+     headers:noxHeaders({'Content-Type':'application/json'}),
+     body:JSON.stringify({tracks:payload})
+    });
+    const d=r&&r.ok?await r.json().catch(()=>null):null;
+    if(d&&d.ok&&d.covers&&typeof d.covers==='object'){
+     for(const {t,sk} of chunk){
+      const hit=d.covers[sk];
+      if(hit&&hit.cover)_applyResolvedCover(t,hit.cover,Number(hit.studioD||0));
+      else _markCoverMiss(sk);
+     }
+     continue;
+    }
+   }catch(e){}
+   for(const {t} of chunk){await findCover(t).catch(()=>{})}
+  }
+  return;
+ }
+ for(let i=0;i<todo.length;i+=3){
+  await Promise.all(todo.slice(i,i+3).map(({t})=>findCover(t).catch(()=>null)));
+ }
+}
+const _coverInFlight=new Map();
 async function findCover(t){
  if(!t||!t.n)return null;
  const sk=_sKey(t);
  const existing=_getBestCoverRaw(t);
  if(existing&&!_isWeakCover(existing))return existing;
- if(_coverMisses.has(sk))return existing||null;
+ if(_isCoverMiss(sk))return existing||null;
+ if(sk&&_coverInFlight.has(sk))return _coverInFlight.get(sk);
+ const job=(async()=>{
  try{
   const aMain=String(t.a||'').split(/[,&]|feat\.?|ft\.?/i)[0].trim();
   const tClean=cleanTitle(t.n||'');
   if(!tClean)return existing||null;
+  // 1. Главный источник: серверный /api/cover (6 каталогов + SQLite кэш + фото артиста, без бана 429 от Apple и без VPN!)
+  if(isAllowedNoxUrl(NOX_API)&&Date.now()>=_noxDeadUntil){
+   try{
+    const cp=new URLSearchParams({artist:t.a||'',title:t.n||'',vid:t.vid||'',sc_url:t.sc_url||''});
+    const sr=await fetchWithTimeout(NOX_API+'/api/cover?'+cp.toString(),5500,undefined,{headers:noxHeaders()});
+    const sd=sr&&sr.ok?await sr.json().catch(()=>null):null;
+    if(sd&&sd.ok&&sd.cover)return _applyResolvedCover(t,sd.cover,Number(sd.studioD||0));
+   }catch(e){}
+  }
   const aFixStr=fixArtistQuery(aMain);
   const term=((aFixStr||aMain)+' '+tClean).replace(/\s+/g,' ').trim();
-  const q=norm(ru2lat(tClean)),a=norm(ru2lat(aMain)),aFix=norm(ru2lat(aFixStr));
+  const _nCov=s=>norm(ru2lat(String(s||'').replace(/ё/gi,'е').replace(/(?<=[a-zа-я0-9])!(?=[a-zа-я0-9])/gi,'i').replace(/\$/g,'s')));
+  const q=_nCov(tClean),a=_nCov(aMain),aFix=_nCov(aFixStr);
   const checkMatch=(tnRaw,anRaw)=>{
    if(/various\s+artists/i.test(String(anRaw||'')))return 0;
-   const tn=norm(ru2lat(cleanTitle(tnRaw||''))),an=norm(ru2lat(anRaw||''));
+   const tn=_nCov(cleanTitle(tnRaw||'')),an=_nCov(anRaw||'');
    const titleExact=(tn===q&&q.length>=2);
    const titlePart=(!titleExact&&q.length>=4&&(tn.includes(q)||q.includes(tn)));
    if(!titleExact&&!titlePart)return 0;
    const artExact=(an===a||an===aFix);
-   const artPart=(!artExact&&((a.length>=3&&(an.includes(a)||a.includes(an)))||(aFix.length>=3&&(an.includes(aFix)||aFix.includes(an)))));
+   const artPart=(!artExact&&((a.length>=2&&(an.includes(a)||a.includes(an)))||(aFix.length>=2&&(an.includes(aFix)||aFix.includes(an)))));
    if(!artExact&&!artPart)return 0;
    return (titleExact?6:3)+(artExact?5:2);
   };
-  const applyFound=(img,durSec)=>{
-   const safe=safeUrl(img);if(!safe)return '';
-   t.cover=safe;
-   if(sk)coverCache[sk]=safe;
-   if(t.file)coverCache[t.file]=safe;
-   _saveCoverCacheDebounced();
-   if(durSec>45&&!t.studioD){
-    t.studioD=durSec;
-    if(S.cur>=0&&T[S.cur]===t){postNative({type:'avSetMaxDuration',maxDuration:t.studioD+1.5});if(_nat.d>t.studioD+5){_nat.d=t.studioD+1;bars()}}
-   }
-   _paintTrackCover(t);
-   return safe;
-  };
   const tryDeezer=async()=>{
-   if(!IS_NATIVE)return null;
    const dz=await fetchJsonAny('https://api.deezer.com/search/track?'+new URLSearchParams({q:term,limit:'6'}),2600);
    let bestDz=null,scDz=0;
    for(const x of ((dz&&dz.data)||[])){
@@ -2415,21 +2508,24 @@ async function findCover(t){
    }
    return (bestIt&&scIt>=5)?{cov:bestIt.artworkUrl100.replace('100x100bb','600x600bb'),d:bestIt.trackTimeMillis>45000?Math.round(bestIt.trackTimeMillis/1000):0}:null;
   };
-  // Параллельная гонка: Deezer (0.29-0.55с) и Apple KZ (0.37-1.2с) — берём первый валидный результат мгновенно!
+  // Резервная параллельная гонка (если сервер временно недоступен): Apple RU + Apple KZ + Deezer
   const pDz=tryDeezer().catch(()=>null);
+  const pItRu=tryItunes('RU').catch(()=>null);
   const pItKz=tryItunes('KZ').catch(()=>null);
   const fastWin=await new Promise(res=>{
-   let pending=2;
+   let pending=3;
    const onVal=v=>{if(v){res(v)}else if(--pending===0){res(null)}};
-   pDz.then(onVal);pItKz.then(onVal);
+   pDz.then(onVal);pItRu.then(onVal);pItKz.then(onVal);
   });
-  if(fastWin)return applyFound(fastWin.cov,fastWin.d);
-  // Резерв: Apple US (для редких релизов, отсутствующих в KZ и Deezer)
+  if(fastWin)return _applyResolvedCover(t,fastWin.cov,fastWin.d);
   const usHit=await tryItunes('US').catch(()=>null);
-  if(usHit)return applyFound(usHit.cov,usHit.d);
-  if(sk)_coverMisses.add(sk);
+  if(usHit)return _applyResolvedCover(t,usHit.cov,usHit.d);
+  _markCoverMiss(sk);
   return existing||null;
  }catch(e){return existing||null}
+ })();
+ if(sk)_coverInFlight.set(sk,job);
+ try{return await job}finally{if(sk)_coverInFlight.delete(sk)}
 }
 async function ensureStudioDuration(tr){
  if(!tr||tr.studioD>45||tr._studioChecked)return;
@@ -2477,7 +2573,7 @@ async function loadCovers(priorityIds=[]){
      const t=T[i];
      if(t){
       const cur=_getBestCoverRaw(t);
-      if(_isWeakCover(cur)&&!_coverMisses.has(_sKey(t)))ordered.push(t);
+      if(_isWeakCover(cur)&&!_isCoverMiss(_sKey(t)))ordered.push(t);
      }
     }
    };
@@ -2487,11 +2583,10 @@ async function loadCovers(priorityIds=[]){
    (_homeChartIds||[]).forEach(addIdx);
    (S.hist||[]).forEach(addIdx);
    (S.queue||[]).forEach(addIdx);
-   for(let i=0;i<T.length&&ordered.length<40;i++)addIdx(i);
-   const batch=ordered.slice(0,40);
-   for(let i=0;i<batch.length;i+=6){
-    await Promise.all(batch.slice(i,i+6).map(t=>findCover(t)));
-   }
+   [...S.liked].reverse().slice(0,30).forEach(addIdx);
+   for(let i=0;i<T.length&&ordered.length<60;i++)addIdx(i);
+   const batch=ordered.slice(0,60);
+   await hydrateCoversBatch(batch);
   }while(_covAgain);
  }finally{_covRunning=false;paintCovers()}
 }
@@ -3668,6 +3763,9 @@ function renderLists(){
  $('ars').innerHTML=arsList.map(([n,o])=>`<button class="ar" data-art="${esc(n)}">${artistCov(n)}<b>${esc(n)}</b><small class="sub">${o.fav?'♥ Любимый':(o.k+' '+(o.k>1?'треков':'трек'))}</small></button>`).join('')||'<p class="sub">Выберите любимых исполнителей или поставьте лайк песням.</p>';
  if(arsList.length)loadArtistAvatars(arsList.slice(0,14).map(([n])=>n));
  applyLibTab();
+ _observeCovers();
+ const _missLib=sh.filter(i=>T[i]&&_isWeakCover(_getBestCoverRaw(T[i]))&&!_isCoverMiss(_sKey(T[i])));
+ if(_missLib.length)loadCovers(_missLib);
 }
 const IMP_HINTS={
  yandex:{
@@ -8106,68 +8204,89 @@ function startLyricsLoop(){
  };
  _lyrRaf=requestAnimationFrame(tick);
 }
+const LYR_CACHE_STORE='nox-lyrics-cache-v1';
+let _lyrDiskCache=safeJsonParse(localStorage.getItem(LYR_CACHE_STORE)||'{}',{},v=>v&&typeof v==='object'&&!Array.isArray(v));
+function _saveLyrDiskCache(){
+ try{
+  const ks=Object.keys(_lyrDiskCache);
+  if(ks.length>60){
+   ks.sort((a,b)=>((_lyrDiskCache[a]&&_lyrDiskCache[a].ts)||0)-((_lyrDiskCache[b]&&_lyrDiskCache[b].ts)||0));
+   ks.slice(0,ks.length-60).forEach(k=>delete _lyrDiskCache[k]);
+  }
+  localStorage.setItem(LYR_CACHE_STORE,JSON.stringify(_lyrDiskCache));
+ }catch(e){}
+}
 async function fetchBestLyrics(tr){
+ const lyrK=_lyrTrackKey(tr);
+ const cached=_lyrDiskCache[lyrK];
+ if(cached&&(cached.synced||cached.plain)&&(Date.now()-(cached.ts||0)<14*86400*1000)){
+  return {found:true,synced:cached.synced||'',plain:cached.plain||'',lrcDur:Number(cached.lrcDur||0),source:cached.source||'cache'};
+ }
  const rawArtist=(tr.a||'').split(/[,&]|feat\.?|ft\.?|×/i)[0].replace(/\s*-\s*Topic$/i,'').trim();
  const artistFixed=fixArtistQuery(rawArtist);
  const title=cleanTitle(tr.n||'');
- const dur=Math.round(pDur()||tr.d||0);
+ const dur=Math.round(pDur()||tr.studioD||tr.d||0);
  const wantRemix=_REMIX_RE.test(tr.n||'');
- const nt=norm(ru2lat(title)),na=norm(ru2lat(rawArtist)),naF=norm(ru2lat(artistFixed));
+ const _nLyr=s=>norm(ru2lat(String(s||'').replace(/ё/gi,'е').replace(/(?<=[a-zа-я0-9])!(?=[a-zа-я0-9])/gi,'i').replace(/\$/g,'s')));
+ const nt=_nLyr(title),na=_nLyr(rawArtist),naF=_nLyr(artistFixed);
  const tWords=nt.split(/\s+/).filter(w=>w.length>=2);
 
  const scoreLrc=(cand)=>{
   if(!cand||(!cand.syncedLyrics&&!cand.plainLyrics))return -999;
   const cn=String(cand.trackName||''),ca=String(cand.artistName||'');
   if(!wantRemix&&_REMIX_RE.test(cn))return -999;
-  const ctn=norm(ru2lat(cleanTitle(cn))),can=norm(ru2lat(ca));
-  // Строгая проверка совпадения названия трека
+  const ctn=_nLyr(cleanTitle(cn)),can=_nLyr(ca);
   let titleOk=(ctn===nt&&nt.length>=2);
   let titleSc=titleOk?100:0;
   if(!titleOk&&tWords.length){
    const hits=tWords.filter(w=>ctn.includes(w)).length;
    if(hits===tWords.length){titleOk=true;titleSc=80}
-   else if(hits/tWords.length>=0.75){titleOk=true;titleSc=60}
+   else if(tWords.length>=3&&hits/tWords.length>=0.75){titleOk=true;titleSc=60}
   }
   if(!titleOk)return -999;
-  // Проверка совпадения артиста
   const artExact=(can===na||can===naF);
   const artPart=(!artExact&&((na.length>=2&&(can.includes(na)||na.includes(can)))||(naF.length>=2&&(can.includes(naF)||naF.includes(can)))));
-  if(!artExact&&!artPart)return -999;
+  if(na&&!artExact&&!artPart)return -999;
   let sc=titleSc+(artExact?60:35)+(cand.syncedLyrics?120:0);
-  // Главный фактор авто-синхронизации: минимальная разница длительности с нашим реальным аудио!
   if(dur>30&&cand.duration>20){
    const diff=Math.abs(cand.duration-dur);
-   if(diff<=1.5)sc+=90;
-   else if(diff<=3.5)sc+=65;
-   else if(diff<=7)sc+=35;
-   else if(diff<=14)sc+=10;
+   if(diff<=2.0)sc+=90;
+   else if(diff<=4.5)sc+=65;
+   else if(diff<=8)sc+=35;
+   else if(diff<=15)sc+=10;
    else sc-=45;
   }
   return sc;
  };
 
- const searchQueries=[...new Set([(rawArtist+' '+title).trim(),(artistFixed+' '+title).trim()].filter(Boolean))];
- let allCands=[];
- try{
-  const batches=await Promise.all(searchQueries.map(q=>
-   fetchWithTimeout('https://lrclib.net/api/search?'+new URLSearchParams({q}),4500)
-    .then(r=>r.ok?r.json():[]).catch(()=>[])
-  ));
-  allCands=batches.flat().filter(Boolean);
- }catch(e){}
+ const fetchServerLyrics=async()=>{
+  if(!isAllowedNoxUrl(NOX_API)||Date.now()<_noxDeadUntil)return null;
+  try{
+   const p=new URLSearchParams({artist:tr.a||'',title:tr.n||'',id:tr.vid||'',dur:String(dur||0)});
+   const r=await fetchWithTimeout(NOX_API+'/api/lyrics?'+p.toString(),11000,undefined,{headers:noxHeaders()});
+   if(r&&r.ok){
+    const d=await r.json().catch(()=>null);
+    if(d&&(d.found||d.instrumental))return d;
+   }
+  }catch(e){}
+  return null;
+ };
 
- // Также параллельно пробуем точный /api/get с каноническим артистом и длительностью
- try{
+ const fetchDirectLrclib=async()=>{
+  const lrcTimeout=window._NOX_VPN_ON?4200:2400;
+  const searchQueries=[...new Set([(rawArtist+' '+title).trim(),(artistFixed+' '+title).trim()].filter(Boolean))];
+  const reqs=searchQueries.map(q=>
+   fetchWithTimeout('https://lrclib.net/api/search?'+new URLSearchParams({q}),lrcTimeout)
+    .then(r=>r.ok?r.json():[]).catch(()=>[])
+  );
   const lp=new URLSearchParams({artist_name:artistFixed||rawArtist,track_name:title});
   if(dur>30)lp.set('duration',String(dur));
-  const r=await fetchWithTimeout('https://lrclib.net/api/get?'+lp.toString(),4000);
-  if(r.ok){
-   const d=await r.json();
-   if(d&&(d.syncedLyrics||d.plainLyrics))allCands.push(d);
-  }
- }catch(e){}
-
- if(allCands.length){
+  reqs.push(
+   fetchWithTimeout('https://lrclib.net/api/get?'+lp.toString(),lrcTimeout)
+    .then(r=>r.ok?r.json():null).then(d=>d?[d]:[]).catch(()=>[])
+  );
+  const batches=await Promise.all(reqs).catch(()=>[]);
+  const allCands=batches.flat().filter(Boolean);
   let best=null,bestSc=-999;
   for(const c of allCands){
    const sc=scoreLrc(c);
@@ -8176,15 +8295,35 @@ async function fetchBestLyrics(tr){
   if(best&&bestSc>0){
    return {found:true,synced:best.syncedLyrics||'',plain:best.plainLyrics||'',lrcDur:Number(best.duration||0),source:'lrclib'};
   }
+  return null;
+ };
+
+ // Параллельная гонка: серверный /api/lyrics (работает БЕЗ VPN через ciadpi + 4 источника + SQLite)
+ // и прямой lrclib.net стартуют одновременно — без VPN мы НИ СЕКУНДЫ не ждём таймаут заблокированного lrclib!
+ const pSrv=fetchServerLyrics();
+ const pDir=fetchDirectLrclib();
+
+ const winner=await new Promise(res=>{
+  let settled=false,srvDone=false,dirDone=false,srvVal=null,dirVal=null;
+  const finish=v=>{if(!settled){settled=true;res(v)}};
+  const tryPick=()=>{
+   if(dirVal&&dirVal.synced)return finish(dirVal);
+   if(srvVal&&srvVal.synced)return finish(srvVal);
+   if(srvDone&&dirDone){
+    if(srvVal&&srvVal.found)return finish(srvVal);
+    if(dirVal&&dirVal.found)return finish(dirVal);
+    return finish(srvVal||dirVal||null);
+   }
+  };
+  pDir.then(v=>{dirVal=v;dirDone=true;tryPick()}).catch(()=>{dirDone=true;tryPick()});
+  pSrv.then(v=>{srvVal=v;srvDone=true;tryPick()}).catch(()=>{srvDone=true;tryPick()});
+ });
+
+ if(winner&&winner.found&&(winner.synced||winner.plain)){
+  _lyrDiskCache[lyrK]={synced:winner.synced||'',plain:winner.plain||'',lrcDur:Number(winner.lrcDur||0),source:winner.source||'',ts:Date.now()};
+  _saveLyrDiskCache();
  }
- if(NOX_API&&!IS_NATIVE){
-  try{
-   const p=new URLSearchParams({artist:tr.a||'',title:tr.n||'',id:tr.vid||''});
-   const r=await fetchWithTimeout(NOX_API+'/api/lyrics?'+p.toString(),3500);
-   if(r.ok)return await r.json();
-  }catch(e){}
- }
- return null;
+ return winner;
 }
 let _lyrTrBusy=false,_lyrTrOn=false,_lyrTrLines=[];
 function _applyLyrPrefs(){
@@ -8260,7 +8399,8 @@ async function openLyricsSheet(){
  const data=await fetchBestLyrics(tr);
  if(_lyrTrackIdx!==S.cur)return;
  if(!data||!data.found){
-  $('listTracks').innerHTML=`${hdr}<p class="sub" style="margin:14px 4px">Текст для этого трека пока не найден.</p>`;
+  const msg=(data&&data.instrumental)?'Инструментальная композиция (без текста).':'Текст для этого трека пока не найден.';
+  $('listTracks').innerHTML=`${hdr}<p class="sub" style="margin:14px 4px">${msg}</p>`;
   return;
  }
  if(data.synced){
@@ -10925,7 +11065,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.43.1',APP_BUILD=829,NATIVE_BUILD=395;
+const APP_VERSION='7.44.0',APP_BUILD=830,NATIVE_BUILD=395;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');

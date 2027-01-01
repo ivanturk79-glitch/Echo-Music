@@ -1,8 +1,8 @@
 {
-  "version": "7.43.1",
-  "build": 829,
+  "version": "7.44.0",
+  "build": 830,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "7e07e7c58a6058d95b679538715fa536475171636950e2ae1cdd408c42512eba",
-  "notes": "Ускорение воспроизведения с включённым VPN (прямой SoundCloud, локальный прогрев, сброс SC-блока) и удаление полупрозрачных полос под строками треков; воспроизведение без VPN не тронуто"
+  "sha256": "bf43f10ab3e5cbc337e1c735e85a03c385e2a242e31abe8e5f19521ffe3cd1b2",
+  "notes": "Тексты песен работают без VPN (сервер LRCLIB + YTMusic + Genius + Lyrics.ovh + кэш), обложки для 100% треков (6 источников + фото артиста + батч + скролл) и надёжная обложка на экране блокировки; воспроизведение не тронуто"
 }
