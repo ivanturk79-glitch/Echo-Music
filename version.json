@@ -1,8 +1,8 @@
 {
-  "version": "7.44.1",
-  "build": 831,
+  "version": "7.44.2",
+  "build": 832,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "86fae6557c0691bf06d32ef57c13dc6f82819063c63e0c0f75beb904868a688d",
-  "notes": "Быстрый и стабильный SoundCloud (отсечение DRM/abr_sq, прямой transUrl, Edge-кэш, Content-Length, прогрев sc-warm и direct=1 при VPN) + мгновенные тексты песен БЕЗ VPN через Vercel Edge (караоке LRCLIB + Genius); MP3 и YouTube не тронуты"
+  "sha256": "0553c5b00460cf71e6142d8e145b6c0fa3c488ff88dd9420e108f0920dd0bcaa",
+  "notes": "Исправлен «тихий старт» треков SoundCloud на iOS (HLS #EXT-X-INDEPENDENT-SEGMENTS, точный Content-Length, 206 Range + авто-перезапуск декодера AVPlayer с 0:00), исправлен поиск синхронного караоке для треков с номером дорожки («13 Nuyork Nights At 21» и др.) и аккуратное оформление обычных текстов песен; MP3 и YouTube не тронуты"
 }

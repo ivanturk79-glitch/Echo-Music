@@ -359,6 +359,12 @@ body.empty #moods,body.empty .fl-main,body.empty #fcov,body.empty .fl-ctl,body.e
 .lyr-line.near{opacity:.58;transform:scale(1)}
 .lyr-line.on{opacity:1;color:#ffffff;transform:scale(1.045) translateX(4px);text-shadow:0 4px 26px rgba(var(--cov-rgb,255,255,255),.58),0 0 1px rgba(255,255,255,.45)}
 .lyr-line:active{opacity:.92;transform:scale(.99)}
+.lyr-box.plain-mode{gap:8px;padding:14px 4px 44vh;-webkit-mask-image:none;mask-image:none}
+.lyr-box.plain-mode .lyr-line{font-size:19px;font-weight:500;line-height:1.5;letter-spacing:-.01em;opacity:.92;transform:none;text-shadow:none;cursor:default;color:rgba(255,255,255,.92)}
+.lyr-box.plain-mode.sz-s .lyr-line{font-size:16px}
+.lyr-box.plain-mode.sz-l .lyr-line{font-size:23px}
+.lyr-box.plain-mode .lyr-gap{height:14px}
+.lyr-box.plain-mode .lyr-sec{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.48);margin:14px 0 2px;cursor:default}
 .lyr-dots{display:flex;align-items:center;gap:8px;padding:6px 4px;opacity:.22;transform:scale(.94);transform-origin:left center;transition:opacity .36s var(--ease-ios),transform .38s var(--ease-ios)}
 .lyr-dots.on{opacity:1;transform:scale(1.06)}
 .lyr-dots i{display:block;width:9px;height:9px;border-radius:50%;background:var(--cov-hex,#ffffff);opacity:.38}
@@ -1721,6 +1727,12 @@ const NOX_CLOUDPUB_URL='https://jointly-endorsing-grison.cloudpub.ru';
 const _isTunaHost=u=>/\.tuna\.(?:free|am)|\.2na\.am/i.test(String(u||''));
 const _nat={paused:true,ended:false,buffering:false,t:0,tTs:0,d:0};
 let _natActive=false,_natReqSeq=0,_activeNatReqId=0;
+const _IS_IOS_AV=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function _isScHlsSrc(src){
+ const s=String(src||'').toLowerCase();
+ return s.includes('sc-m3u8')||(s.includes('.m3u8')&&(s.includes('sndcdn.com')||s.includes('soundcloud.cloud')||s.includes('src=sc')));
+}
+let _scHlsKickReqId=0,_scHlsKickDone=true;
 const _isNatPlaying=()=>USE_NAT_AV()&&_natActive;
 function _syncNativeMode(){
  if(!USE_NAT_AV())return;
@@ -1762,6 +1774,7 @@ function pPause(silent=false){
   return;
  }
  if(_isNatPlaying()){
+  _scHlsKickDone=true;
   _nat.t=pCurTime();_nat.paused=true;
   postNative({type:'avPause'});
   if(!silent){S.play=false;upd()}
@@ -1800,6 +1813,7 @@ function pSeek(sec){
   bars();return;
  }
  if(_isNatPlaying()){
+  _scHlsKickDone=true;
   _nat.t=s;_nat.tTs=performance.now();
   postNative({type:'avSeek',time:s});
   bars();syncLyricsHighlight();return;
@@ -1851,6 +1865,7 @@ function _consumeResumePos(tr,dur){
  _resumePending=null;
  try{localStorage.removeItem(RESUME_STORE)}catch(e){}
  if(p.t>=15&&p.t<=dur-15){
+  _scHlsKickDone=true;
   const target=Math.max(0,p.t-2);
   setTimeout(()=>{pSeek(target);toast('Продолжено с '+fmt(target))},180);
  }
@@ -1988,6 +2003,10 @@ function pLoad(src,tr,autoplay){
   const tKey=tr?_sKey(tr):'';
   _lastNatArt={k:tKey,u:art};
   _activeNatReqId=++_natReqSeq;
+  // Только для SoundCloud fMP4 HLS на iOS AVPlayer: автоматический разовый avSeek(0) при старте снимает «тихий ход таймера» (0% влияния на MP3 и YouTube!)
+  const _armScKick=!!autoplay&&_IS_IOS_AV()&&_isScHlsSrc(src);
+  _scHlsKickReqId=_armScKick?_activeNatReqId:0;
+  _scHlsKickDone=!_armScKick;
   postNative({
    type:'avLoad',
    url:src,
@@ -2008,6 +2027,7 @@ function pLoad(src,tr,autoplay){
   return;
  }
  _natActive=false;
+ _scHlsKickReqId=0;_scHlsKickDone=true;
  if(USE_NAT_AV()){_nat.paused=true;postNative({type:'avPause'})}
  try{audio.defaultPlaybackRate=spd;audio.playbackRate=spd;audio.preservesPitch=(pm!=='varispeed')}catch(e){}
  // В чистом внешнем браузере (не через локальный Flutter прокси) Tuna отдаёт HTML-заглушку на AppleWebKit/Chrome UA -> идём через CloudPub!
@@ -2054,6 +2074,12 @@ window._onNativeAudio=function(ev){
   if(rawD>0)_nat.d=_effDur(tr,rawD);
   _nat.buffering=!ev.playing&&!_nat.paused;
   if(ev.playing)_nat.paused=false;
+  // Однократный мягкий сброс буфера AVPlayer на 0:00 для SoundCloud fMP4 HLS (устраняет «время идёт без звука» на iOS без переустановки .ipa!)
+  if(!_scHlsKickDone&&_scHlsKickReqId>0&&_scHlsKickReqId===_activeNatReqId&&ev.playing&&!_nat.paused&&!S.drag&&_nat.t>=0.22&&_nat.t<3.5){
+   _scHlsKickDone=true;
+   _nat.t=0;_nat.tTs=performance.now();
+   postNative({type:'avSeek',time:0});
+  }
   if(_pendingNatFadeIn&&!_pendingNatFadeIn.started&&ev.playing&&(!evReqId||evReqId===_pendingNatFadeIn.reqId)){
    _pendingNatFadeIn.started=true;
    _startNatFadeIn(_pendingNatFadeIn.fadeInMs,_pendingNatFadeIn.baseVol);
@@ -2117,6 +2143,7 @@ window._onNativeAudio=function(ev){
  }else if(ev.event==='sync'){
   if(evReqId>0)_activeNatReqId=evReqId;
   _nat.t=Number(ev.t||0);_nat.tTs=performance.now();
+  if(_nat.t>=2.0)_scHlsKickDone=true;
   const rawD=Number(ev.d||0);
   if(rawD>0)_nat.d=rawD;
   if(ev.playing||rawD>0)_natActive=true;
@@ -8249,7 +8276,7 @@ function startLyricsLoop(){
  };
  _lyrRaf=requestAnimationFrame(tick);
 }
-const LYR_CACHE_STORE='nox-lyrics-cache-v1';
+const LYR_CACHE_STORE='nox-lyrics-cache-v2';
 let _lyrDiskCache=safeJsonParse(localStorage.getItem(LYR_CACHE_STORE)||'{}',{},v=>v&&typeof v==='object'&&!Array.isArray(v));
 function _saveLyrDiskCache(){
  try{
@@ -8270,29 +8297,37 @@ async function fetchBestLyrics(tr){
  const rawArtist=(tr.a||'').split(/[,&]|feat\.?|ft\.?|×/i)[0].replace(/\s*-\s*Topic$/i,'').trim();
  const artistFixed=fixArtistQuery(rawArtist);
  const title=cleanTitle(tr.n||'');
+ const altTitle=/^\s*(?:0?[1-9]|[1-9]\d)\s+(?=[a-zа-яё]{2,})/i.test(title)?title.replace(/^\s*(?:0?[1-9]|[1-9]\d)\s+/,'').trim():'';
  const dur=Math.round(pDur()||tr.studioD||tr.d||0);
  const wantRemix=_REMIX_RE.test(tr.n||'');
  const _nLyr=s=>norm(ru2lat(String(s||'').replace(/ё/gi,'е').replace(/(?<=[a-zа-я0-9])!(?=[a-zа-я0-9])/gi,'i').replace(/\$/g,'s')));
- const nt=_nLyr(title),na=_nLyr(rawArtist),naF=_nLyr(artistFixed);
+ const nt=_nLyr(title),ntAlt=altTitle?_nLyr(altTitle):'',na=_nLyr(rawArtist),naF=_nLyr(artistFixed);
  const tWords=nt.split(/\s+/).filter(w=>w.length>=2);
+ const tAltWords=ntAlt?ntAlt.split(/\s+/).filter(w=>w.length>=2):[];
 
+ const _matchNormTitle=(ctn,targetNt,words)=>{
+  if(!targetNt||targetNt.length<2)return 0;
+  if(ctn===targetNt)return 100;
+  if(words.length){
+   const hits=words.filter(w=>ctn.includes(w)).length;
+   if(hits===words.length)return 80;
+   if(words.length>=3&&hits/words.length>=0.75)return 60;
+  }
+  return 0;
+ };
  const scoreLrc=(cand)=>{
   if(!cand||(!cand.syncedLyrics&&!cand.plainLyrics))return -999;
   const cn=String(cand.trackName||''),ca=String(cand.artistName||'');
   if(!wantRemix&&_REMIX_RE.test(cn))return -999;
   const ctn=_nLyr(cleanTitle(cn)),can=_nLyr(ca);
-  let titleOk=(ctn===nt&&nt.length>=2);
-  let titleSc=titleOk?100:0;
-  if(!titleOk&&tWords.length){
-   const hits=tWords.filter(w=>ctn.includes(w)).length;
-   if(hits===tWords.length){titleOk=true;titleSc=80}
-   else if(tWords.length>=3&&hits/tWords.length>=0.75){titleOk=true;titleSc=60}
-  }
-  if(!titleOk)return -999;
+  const rawTSc=_matchNormTitle(ctn,nt,tWords);
+  const altTSc=ntAlt?_matchNormTitle(ctn,ntAlt,tAltWords):0;
+  const titleSc=Math.max(rawTSc,altTSc);
+  if(titleSc<=0)return -999;
   const artExact=(can===na||can===naF);
   const artPart=(!artExact&&((na.length>=2&&(can.includes(na)||na.includes(can)))||(naF.length>=2&&(can.includes(naF)||naF.includes(can)))));
   if(na&&!artExact&&!artPart)return -999;
-  let sc=titleSc+(artExact?60:35)+(cand.syncedLyrics?120:0);
+  let sc=titleSc+(rawTSc>=altTSc&&rawTSc>0?12:0)+(artExact?60:35)+(cand.syncedLyrics?130:25);
   if(dur>30&&cand.duration>20){
    const diff=Math.abs(cand.duration-dur);
    if(diff<=2.0)sc+=90;
@@ -8332,17 +8367,20 @@ async function fetchBestLyrics(tr){
  const fetchDirectLrclib=async()=>{
   if(!window._NOX_VPN_ON)return null;
   const lrcTimeout=4000;
-  const searchQueries=[...new Set([(rawArtist+' '+title).trim(),(artistFixed+' '+title).trim()].filter(Boolean))];
+  const searchQueries=[...new Set([(rawArtist+' '+title).trim(),(artistFixed+' '+title).trim(),altTitle?(rawArtist+' '+altTitle).trim():'',altTitle?(artistFixed+' '+altTitle).trim():''].filter(Boolean))];
   const reqs=searchQueries.map(q=>
    fetchWithTimeout('https://lrclib.net/api/search?'+new URLSearchParams({q}),lrcTimeout)
     .then(r=>r.ok?r.json():[]).catch(()=>[])
   );
-  const lp=new URLSearchParams({artist_name:artistFixed||rawArtist,track_name:title});
-  if(dur>30)lp.set('duration',String(dur));
-  reqs.push(
-   fetchWithTimeout('https://lrclib.net/api/get?'+lp.toString(),lrcTimeout)
-    .then(r=>r.ok?r.json():null).then(d=>d?[d]:[]).catch(()=>[])
-  );
+  const getTargets=[title,...(altTitle?[altTitle]:[])];
+  for(const gt of getTargets){
+   const lp=new URLSearchParams({artist_name:artistFixed||rawArtist,track_name:gt});
+   if(dur>30)lp.set('duration',String(dur));
+   reqs.push(
+    fetchWithTimeout('https://lrclib.net/api/get?'+lp.toString(),lrcTimeout)
+     .then(r=>r.ok?r.json():null).then(d=>d?[d]:[]).catch(()=>[])
+   );
+  }
   const batches=await Promise.all(reqs).catch(()=>[]);
   const allCands=batches.flat().filter(Boolean);
   let best=null,bestSc=-999;
@@ -8489,8 +8527,16 @@ async function openLyricsSheet(){
   }
  }
  $('listActions').innerHTML=`<div style="display:flex;align-items:center;gap:4px"><button class="chip" id="lyrTrBtn" style="padding:5px 9px;font-size:12px" data-act="trlyrics">Перевод</button><button class="chip" style="padding:5px 8px;font-size:12px" data-act="lyraa">Aa</button></div>`;
- const plainLines=String(data.plain||'').split(/\r?\n/);
- $('listTracks').innerHTML=`${hdr}${_lyrAaBarHtml()}<div class="lyr-box" id="lyrBox">${plainLines.map((ln,i)=>`<div class="lyr-line on" data-lyr-idx="${i}" style="cursor:default;font-weight:500"><span class="lyr-orig">${esc(ln||' ')}</span></div>`).join('')}</div>`;
+ const plainLines=String(data.plain||'').replace(/\r\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim().split('\n');
+ let pIdx=0;
+ const plainHtml=plainLines.map(raw=>{
+  const ln=raw.trim();
+  if(!ln)return '<div class="lyr-gap" aria-hidden="true"></div>';
+  if(/^\[[^\]]{1,48}\]$/.test(ln))return `<div class="lyr-sec">${esc(ln.slice(1,-1))}</div>`;
+  const curI=pIdx++;
+  return `<div class="lyr-line" data-lyr-idx="${curI}"><span class="lyr-orig">${esc(ln)}</span></div>`;
+ }).join('');
+ $('listTracks').innerHTML=`${hdr}${_lyrAaBarHtml()}<div class="lyr-box plain-mode" id="lyrBox">${plainHtml}</div>`;
  _applyLyrPrefs();
 }
 function syncLyricsHighlight(){
@@ -11131,7 +11177,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.44.1',APP_BUILD=831,NATIVE_BUILD=395;
+const APP_VERSION='7.44.2',APP_BUILD=832,NATIVE_BUILD=395;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
