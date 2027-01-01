@@ -91,27 +91,44 @@ class VpnProbeService {
     return -1;
   }
 
-  Future<bool> _probeVpnDirect() async {
-    final ytFut = _client
+  Future<bool> probeVpnFast() {
+    if (_disposed) return Future.value(false);
+    return _probeVpnDirect();
+  }
+
+  Future<bool> _probeVpnDirect() {
+    final winner = Completer<bool>();
+    var remaining = 2;
+
+    void onDone(bool ok) {
+      if (ok && !winner.isCompleted) {
+        winner.complete(true);
+      }
+      remaining--;
+      if (remaining == 0 && !winner.isCompleted) {
+        winner.complete(false);
+      }
+    }
+
+    unawaited(_client
         .get(
           Uri.parse('https://www.youtube.com/generate_204'),
           headers: const {'User-Agent': 'Mozilla/5.0'},
         )
         .timeout(const Duration(milliseconds: 1200))
-        .then((r) => r.statusCode == 204 || r.statusCode == 200)
-        .catchError((_) => false);
+        .then((r) => onDone(r.statusCode == 204 || r.statusCode == 200))
+        .catchError((_) => onDone(false)));
 
-    final scFut = _client
+    unawaited(_client
         .head(
           Uri.parse('https://soundcloud.com/'),
           headers: const {'User-Agent': 'Mozilla/5.0'},
         )
         .timeout(const Duration(milliseconds: 1200))
-        .then((r) => r.statusCode >= 200 && r.statusCode < 400)
-        .catchError((_) => false);
+        .then((r) => onDone(r.statusCode >= 200 && r.statusCode < 400))
+        .catchError((_) => onDone(false)));
 
-    final results = await Future.wait<bool>([ytFut, scFut]);
-    return results[0] || results[1];
+    return winner.future;
   }
 
   void dispose() {

@@ -58,6 +58,7 @@ svg.f{fill:currentColor;stroke:none}
 .row b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mu);font-size:13.5px}
 .sub{color:var(--mu);font-size:13.5px}
+.row-hit{display:flex;align-items:center;gap:13px;flex:1;min-width:0;text-align:left;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
 .row.top-row{gap:8px;padding:8px 6px}
 .top-row-btn{display:flex;align-items:center;gap:11px;flex:1;min-width:0;text-align:left;padding:0;background:none;border:0}
 .top-row-btn .cov{width:48px;height:48px;font-size:17px;border-radius:12px;flex:none}
@@ -512,7 +513,7 @@ body.playing .rel-card .eq-ov i:nth-child(3){animation:eqBar .68s ease-in-out .3
 /* Search — quiet matte obsidian input & clean hairline rows */
 .sf{height:46px;border-radius:14px;padding:0 14px;background:#111114;border:1px solid rgba(255,255,255,.09);box-shadow:none}
 .sf:focus-within{border-color:rgba(var(--cov-rgb,98,136,214),.45);box-shadow:none}
-.row{padding:9px 4px;border-radius:12px;border-bottom:1px solid rgba(255,255,255,.045)}
+.row{padding:9px 4px;border-radius:12px}
 .row:last-child{border-bottom:0}
 .row .cov{width:48px;height:48px;border-radius:10px;border:0;box-shadow:none}
 .row.on{background:linear-gradient(90deg,rgba(var(--cov-rgb,98,136,214),.16),rgba(255,255,255,.03));box-shadow:none}
@@ -1217,6 +1218,7 @@ html.is-android .sbox,html.is-android #libQ{
 }
 html.is-android .sbox input{font-size:16px!important}
 html.is-android .row{padding:10px 10px!important;gap:14px!important;border-radius:16px!important}
+html.is-android .row-hit{gap:14px!important}
 html.is-android .row .cov{width:60px!important;height:60px!important;border-radius:14px!important;font-size:21px!important}
 html.is-android .row b{font-size:16.5px!important}
 html.is-android .row small{font-size:14px!important;margin-top:2px!important}
@@ -1668,6 +1670,7 @@ function _localHeaders(extra={}){
 window._setNoxNetEnv=function(env){
  if(!env||typeof env!=='object')return;
  window._NOX_VPN_ON=!!env.vpnOn;
+ if(window._NOX_VPN_ON){try{_scDirectBlockedUntil=0;sessionStorage.removeItem('nox-sc-blk')}catch(e){}}
  window._NOX_LOCAL_OK=!!env.localServer;
  if(env.localToken)window._NOX_LOCAL_TOKEN=String(env.localToken);
  if(env.nativeBuild)window._NOX_NATIVE_BUILD=Number(env.nativeBuild)||0;
@@ -3017,6 +3020,13 @@ async function getCachedAudioSrc(url){
 }
 let _preTimer=null;
 function preresolveNoxTrack(nt){
+ if(_IS_LOCAL_PROXY&&window._NOX_VPN_ON&&!window._NOX_LOCAL_OK&&nt&&nt.url){
+  const u=String(nt.url);
+  if(u.includes('src=yt')||u.includes('src=mp3')){
+   fetch('/_nox_warm?u='+encodeURIComponent(u)+'&t='+encodeURIComponent(window._NOX_LOCAL_TOKEN||'')).catch(()=>{});
+   return;
+  }
+ }
  if(!isAllowedNoxUrl(NOX_API)||!nt||!nt.url||!nt.url.startsWith(NOX_API+'/api/stream'))return;
  try{
   const u=new URL(nt.url);
@@ -3171,9 +3181,17 @@ async function go(i,autoplay=true,resOpts={}){
    T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=yt&id='+encodeURIComponent(T[i].vid));
    T[i].full=true;
   }else if(T[i].sc_url&&(T[i].src==='SoundCloud'||!T[i].url||T[i].url.startsWith('sc-direct:')||_VOLATILE_CDN_RE.test(T[i].url)||T[i].url.includes('src=sc'))){
-   // SoundCloud всегда через Vercel Edge Relay (0.7-1.1с, без РФ-блокировок и без 10с 0B зависания на сервере!)
-   T[i].url='https://nox-tg-relay.vercel.app/api/relay?p=sc-m3u8&url='+encodeURIComponent(T[i].sc_url)+'&ext=.m3u8';
-   T[i].full=true;
+   let scDirectOk=false;
+   if(window._NOX_VPN_ON&&!window._NOX_LOCAL_OK&&IS_NATIVE&&(T[i].sc_trans_url||T[i].sc_prog_url)){
+    const scDirect=await scDirectResolve(T[i]).catch(()=>null);
+    if(seq!==_playSeq)return;
+    if(scDirect)scDirectOk=true;
+   }
+   if(!scDirectOk){
+    // SoundCloud всегда через Vercel Edge Relay (0.7-1.1с, без РФ-блокировок и без 10с 0B зависания на сервере!)
+    T[i].url='https://nox-tg-relay.vercel.app/api/relay?p=sc-m3u8&url='+encodeURIComponent(T[i].sc_url)+'&ext=.m3u8';
+    T[i].full=true;
+   }
   }else if(_srvOk&&T[i].mp3_url&&(T[i].src==='MP3'||!T[i].url||T[i].url.startsWith('mp3-direct:')||_VOLATILE_CDN_RE.test(T[i].url))){
    T[i].url=fixNoxUrl(NOX_API+'/api/stream?src=mp3&url='+encodeURIComponent(T[i].mp3_url)+'&proxy=1');
    T[i].full=true;
@@ -3560,9 +3578,9 @@ bindMediaSessionHandlers();
  el.addEventListener('loadedmetadata',e=>{if(e.target!==audio)return;bindMediaSessionHandlers();if(S.cur>=0&&T[S.cur])updateMediaSession(T[S.cur],!audio.paused)});
 });
 const _rowMeta=t=>{const d=Number(t&&(t.studioD||t.d)||0);const off=isTrackOffline(t);return (off||d>0)?`<span class="row-meta">${off?'<span class="off-dot" title="Скачано оффлайн">↓</span>':''}${d>0?`<span class="row-dur">${fmt(d)}</span>`:''}</span>`:''};
-const row=i=>{const t=T[i];return `<div class="row ${i===S.cur?'on':''}" data-row-txt="${esc((t.a+' '+t.n).toLowerCase())}"><button class="row" style="flex:1;padding:0;min-width:0;background:none;box-shadow:none" data-play="${i}">${cover(t,null,'',i)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}</small></span>${_rowMeta(t)}<span class="eq-ico" aria-hidden="true"><i></i><i></i><i></i></span></button><button class="ib ${S.liked.has(i)?'on':''}" data-like="${i}" aria-label="Нравится">${IC.heart}</button><button class="more-btn" data-more="${i}" aria-label="Действия">⋯</button></div>`};
+const row=i=>{const t=T[i];return `<div class="row ${i===S.cur?'on':''}" data-row-txt="${esc((t.a+' '+t.n).toLowerCase())}"><button class="row-hit" data-play="${i}">${cover(t,null,'',i)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}</small></span>${_rowMeta(t)}<span class="eq-ico" aria-hidden="true"><i></i><i></i><i></i></span></button><button class="ib ${S.liked.has(i)?'on':''}" data-like="${i}" aria-label="Нравится">${IC.heart}</button><button class="more-btn" data-more="${i}" aria-label="Действия">⋯</button></div>`};
 function playlistRow(i,plIndex){
- const t=T[i];return `<div class="row ${i===S.cur?'on':''}" data-row-txt="${esc((t.a+' '+t.n).toLowerCase())}"><button class="row" style="flex:1;padding:0;min-width:0;background:none;box-shadow:none" data-play="${i}">${cover(t,null,'',i)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}</small></span>${_rowMeta(t)}<span class="eq-ico" aria-hidden="true"><i></i><i></i><i></i></span></button><button class="ib ${S.liked.has(i)?'on':''}" data-like="${i}" aria-label="Нравится">${IC.heart}</button><button class="pl-remove" data-remove-song="${i}" data-pl-index="${plIndex}" aria-label="Убрать из плейлиста" title="Убрать из плейлиста">✕</button></div>`;
+ const t=T[i];return `<div class="row ${i===S.cur?'on':''}" data-row-txt="${esc((t.a+' '+t.n).toLowerCase())}"><button class="row-hit" data-play="${i}">${cover(t,null,'',i)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}</small></span>${_rowMeta(t)}<span class="eq-ico" aria-hidden="true"><i></i><i></i><i></i></span></button><button class="ib ${S.liked.has(i)?'on':''}" data-like="${i}" aria-label="Нравится">${IC.heart}</button><button class="pl-remove" data-remove-song="${i}" data-pl-index="${plIndex}" aria-label="Убрать из плейлиста" title="Убрать из плейлиста">✕</button></div>`;
 }
 function applyLibTab(k=S.libTab||'all'){
  S.libTab=k;
@@ -3859,7 +3877,7 @@ function openQueueSheet(){
  $('listTracks').innerHTML=qSearchHtml+(upcoming.length?upcoming.map(({tid,idxInUp})=>{
   const t=T[tid];
   const upBtn=idxInUp>0?`<button class="q-up" data-q-up="${tid}" aria-label="Выше в очереди" title="Сыграть раньше">↑</button>`:'';
-  return `<div class="row" data-row-txt="${esc(((t.a||'')+' '+(t.n||'')).toLowerCase())}"><button class="row" style="flex:1;padding:0;min-width:0;background:none;box-shadow:none" data-play="${tid}">${cover(t,null,'',tid)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}</small></span></button>${upBtn}<button class="pl-remove" data-q-remove="${tid}" aria-label="Удалить из очереди" title="Удалить из очереди">✕</button></div>`;
+  return `<div class="row" data-row-txt="${esc(((t.a||'')+' '+(t.n||'')).toLowerCase())}"><button class="row-hit" data-play="${tid}">${cover(t,null,'',tid)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}</small></span></button>${upBtn}<button class="pl-remove" data-q-remove="${tid}" aria-label="Удалить из очереди" title="Удалить из очереди">✕</button></div>`;
  }).join(''):'<p class="sub">Следующих треков в очереди нет.</p>');
  const qf=$('qFilterInp');
  if(qf)qf.addEventListener('input',()=>{
@@ -9475,7 +9493,7 @@ function openOfflineSheet(){
  }else{
   $('listTracks').innerHTML=ids.map(i=>{
    const t=T[i],k=_offKey(t),sz=offlineIndex[k]?((offlineIndex[k].size||0)/(1024*1024)).toFixed(1)+' МБ':'';
-   return `<div class="row ${i===S.cur?'on':''}"><button class="row" style="flex:1;padding:0;min-width:0" data-play="${i}">${cover(t,null,'',i)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}${sz?' · '+sz:''}</small></span></button><button class="pl-remove" data-del-offline="${esc(k)}" aria-label="Удалить из оффлайн" title="Удалить из оффлайн">✕</button></div>`;
+   return `<div class="row ${i===S.cur?'on':''}"><button class="row-hit" data-play="${i}">${cover(t,null,'',i)}<span class="m"><b>${esc(t.n)}</b><small>${esc(t.a)}${sz?' · '+sz:''}</small></span></button><button class="pl-remove" data-del-offline="${esc(k)}" aria-label="Удалить из оффлайн" title="Удалить из оффлайн">✕</button></div>`;
   }).join('');
   paintCovers();
  }
@@ -10907,7 +10925,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.43.0',APP_BUILD=828,NATIVE_BUILD=392;
+const APP_VERSION='7.43.1',APP_BUILD=829,NATIVE_BUILD=395;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');

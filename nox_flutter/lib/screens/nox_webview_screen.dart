@@ -28,7 +28,7 @@ class NoxWebViewScreen extends StatefulWidget {
 }
 
 class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBindingObserver {
-  static const int nativeBuild = 393;
+  static const int nativeBuild = 395;
 
   late final WebViewController _ctrl;
   bool _pageReady = false;
@@ -264,7 +264,21 @@ class _NoxWebViewScreenState extends State<NoxWebViewScreen> with WidgetsBinding
   }
 
   Future<void> _refreshNetEnv() async {
-    final env = await widget.vpnProbe.probe();
+    final fullFut = widget.vpnProbe.probe();
+    // Немедленно выставляем vpnOn (~120–250мс), не дожидаясь 1.8с замера RU-туннелей!
+    unawaited(widget.vpnProbe.probeVpnFast().then((fastVpn) {
+      if (widget.server.vpnOn != fastVpn) {
+        widget.server.vpnOn = fastVpn;
+        if (_pageReady) {
+          _pushNetEnv(NoxNetEnv(
+            localServer: widget.server.useLocalTermux,
+            vpnOn: fastVpn,
+            bestTunnelBase: widget.server.bestTunnelBase,
+          ));
+        }
+      }
+    }).catchError((_) {}));
+    final env = await fullFut;
     widget.server.useLocalTermux = env.localServer;
     widget.server.vpnOn = env.vpnOn;
     widget.server.bestTunnelBase = env.bestTunnelBase;

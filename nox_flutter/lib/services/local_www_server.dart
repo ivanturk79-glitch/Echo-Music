@@ -89,6 +89,8 @@ class LocalWwwServer {
 
   final String _streamToken = _genNonce();
   final Map<String, _YtDirectEntry> _ytDirectCache = <String, _YtDirectEntry>{};
+  final Map<String, Future<_YtDirectEntry?>> _ytInFlight = <String, Future<_YtDirectEntry?>>{};
+  DateTime _ytDirectCooldownUntil = DateTime.fromMillisecondsSinceEpoch(0);
 
   HttpServer? _server;
   int _port = 0;
@@ -291,32 +293,48 @@ class LocalWwwServer {
   }
 
   /// Прямой VPN Fast-Path для YouTube: когда на телефоне включён VPN, получаем прямой googlevideo.com
-  /// через Innertube ANDROID_VR/IOS прямо с телефона (~250мс), без двойного прыжка через РФ-туннель!
-  Future<_YtDirectEntry?> _resolveYtDirectVpn(String vid) async {
-    if (!vpnOn || useLocalTermux || vid.length != 11) return null;
+  /// через гонку первого победителя Innertube ANDROID_VR/IOS прямо с телефона (~200–350мс),
+  /// без двойного прыжка через РФ-туннель и без ожидания медленного второго клиента!
+  Future<_YtDirectEntry?> _resolveYtDirectVpn(String vid) {
+    if (!vpnOn || useLocalTermux || vid.length != 11) return Future.value(null);
+    if (DateTime.now().isBefore(_ytDirectCooldownUntil)) return Future.value(null);
     final cached = _ytDirectCache[vid];
     if (cached != null && DateTime.now().isBefore(cached.expiresAt)) {
-      return cached;
+      return Future.value(cached);
     }
+    final existing = _ytInFlight[vid];
+    if (existing != null) return existing;
 
+    final fut = _fetchYtDirectVpn(vid).whenComplete(() {
+      _ytInFlight.remove(vid);
+    });
+    _ytInFlight[vid] = fut;
+    return fut;
+  }
+
+  Future<_YtDirectEntry?> _fetchYtDirectVpn(String vid) async {
     const clients = <List<dynamic>>[
       [
         'ANDROID_VR',
-        '1.60.19',
-        'com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
+        '1.65.10',
+        'com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
         {'deviceMake': 'Oculus', 'deviceModel': 'Quest 3', 'osName': 'Android', 'osVersion': '12L'},
       ],
       [
         'IOS',
-        '19.45.4',
-        'com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X;)',
-        {'deviceMake': 'Apple', 'deviceModel': 'iPhone16,2', 'osName': 'iPhone', 'osVersion': '18.1.0'},
+        '20.10.4',
+        'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_1 like Mac OS X;)',
+        {'deviceMake': 'Apple', 'deviceModel': 'iPhone16,2', 'osName': 'iPhone', 'osVersion': '18.3.1'},
       ],
     ];
 
+    final winner = Completer<_YtDirectEntry?>();
+    var remaining = clients.length;
     var timedOutCount = 0;
-    Future<_YtDirectEntry?> tryClient(List<dynamic> c) async {
+
+    Future<void> tryClient(List<dynamic> c) async {
       HttpClientRequest? req;
+      _YtDirectEntry? found;
       try {
         req = await _http
             .postUrl(Uri.parse('https://www.youtube.com/youtubei/v1/player?prettyPrint=false'))
@@ -343,40 +361,39 @@ class LocalWwwServer {
         final resp = await req.close().timeout(const Duration(milliseconds: 1800));
         if (resp.statusCode != 200) {
           await resp.drain<void>();
-          return null;
-        }
-        final txt = await utf8.decodeStream(resp).timeout(const Duration(milliseconds: 1800));
-        final data = jsonDecode(txt);
-        if (data is! Map<String, dynamic>) return null;
-        final ps = data['playabilityStatus'];
-        if (ps is! Map || ps['status'] != 'OK') return null;
-        final sd = data['streamingData'];
-        if (sd is! Map) return null;
-        final af = sd['adaptiveFormats'];
-        if (af is! List) return null;
+        } else {
+          final txt = await utf8.decodeStream(resp).timeout(const Duration(milliseconds: 1800));
+          final data = jsonDecode(txt);
+          if (data is Map<String, dynamic>) {
+            final ps = data['playabilityStatus'];
+            final sd = data['streamingData'];
+            if (ps is Map && ps['status'] == 'OK' && sd is Map && sd['adaptiveFormats'] is List) {
+              final af = sd['adaptiveFormats'] as List;
+              String? bestUrl;
+              for (final f in af) {
+                if (f is Map && f['itag'] == 140 && f['url'] is String && (f['url'] as String).isNotEmpty) {
+                  bestUrl = f['url'] as String;
+                  break;
+                }
+              }
+              bestUrl ??= af
+                  .whereType<Map>()
+                  .where((f) =>
+                      (f['mimeType']?.toString().toLowerCase().contains('audio/mp4') ?? false) &&
+                      f['url'] is String &&
+                      (f['url'] as String).isNotEmpty)
+                  .map((f) => f['url'] as String)
+                  .firstOrNull;
 
-        String? bestUrl;
-        for (final f in af) {
-          if (f is Map && f['itag'] == 140 && f['url'] is String && (f['url'] as String).isNotEmpty) {
-            bestUrl = f['url'] as String;
-            break;
+              if (bestUrl != null && bestUrl.startsWith('https://')) {
+                found = _YtDirectEntry(
+                  bestUrl,
+                  c[2] as String,
+                  DateTime.now().add(const Duration(minutes: 20)),
+                );
+              }
+            }
           }
-        }
-        bestUrl ??= af
-            .whereType<Map>()
-            .where((f) =>
-                (f['mimeType']?.toString().toLowerCase().contains('audio/mp4') ?? false) &&
-                f['url'] is String &&
-                (f['url'] as String).isNotEmpty)
-            .map((f) => f['url'] as String)
-            .firstOrNull;
-
-        if (bestUrl != null && bestUrl.startsWith('https://')) {
-          return _YtDirectEntry(
-            bestUrl,
-            c[2] as String,
-            DateTime.now().add(const Duration(minutes: 20)),
-          );
         }
       } on TimeoutException {
         timedOutCount++;
@@ -393,23 +410,28 @@ class LocalWwwServer {
           req?.abort();
         } catch (_) {}
       }
-      return null;
-    }
 
-    final results = await Future.wait(clients.map(tryClient));
-    for (final entry in results) {
-      if (entry != null) {
+      if (found != null && !winner.isCompleted) {
         if (_ytDirectCache.length > 60) {
           _ytDirectCache.remove(_ytDirectCache.keys.first);
         }
-        _ytDirectCache[vid] = entry;
-        return entry;
+        _ytDirectCache[vid] = found;
+        winner.complete(found);
+      }
+
+      remaining--;
+      if (remaining == 0 && !winner.isCompleted) {
+        if (timedOutCount >= clients.length) {
+          _ytDirectCooldownUntil = DateTime.now().add(const Duration(seconds: 25));
+        }
+        winner.complete(null);
       }
     }
-    if (timedOutCount >= clients.length) {
-      vpnOn = false;
+
+    for (final c in clients) {
+      unawaited(tryClient(c));
     }
-    return null;
+    return winner.future;
   }
 
   static String _headCacheKey(String url) {
@@ -469,6 +491,53 @@ class LocalWwwServer {
     }
   }
 
+  /// Прогревает первые 128 КБ прямого VPN-потока (googlevideo / Hitmotop) в локальный _headCache.
+  Future<void> _warmDirectHead(String cacheKey, String rawDirectUrl, {String? customUa}) async {
+    var currentUri = Uri.tryParse(rawDirectUrl);
+    if (!_isAllowedAudioUri(currentUri)) return;
+    HttpClientRequest? req;
+    try {
+      HttpClientResponse? resp;
+      for (var hop = 0; hop < 4; hop++) {
+        if (!_isAllowedAudioUri(currentUri)) return;
+        final uStr = currentUri!.toString();
+        req = await _http.getUrl(currentUri).timeout(const Duration(milliseconds: 3500));
+        req.followRedirects = false;
+        req.headers.set('User-Agent', _uaForUrl(uStr, customUa: customUa));
+        req.headers.set('accept-encoding', 'identity');
+        req.headers.set('Range', 'bytes=0-${_headCacheBytes - 1}');
+        if (uStr.contains('hitmotop') || uStr.contains('deliciouspeaches') || uStr.contains('deliciousoranges') || uStr.contains('hitmcdn')) {
+          req.headers.set('Referer', 'https://rus.hitmotop.com/');
+        }
+        final r = await req.close().timeout(const Duration(seconds: 5));
+        if (r.statusCode >= 300 && r.statusCode < 400) {
+          final loc = r.headers.value(HttpHeaders.locationHeader);
+          await r.drain<void>();
+          if (loc == null || loc.isEmpty || hop == 3) return;
+          currentUri = currentUri.resolve(loc);
+          continue;
+        }
+        resp = r;
+        break;
+      }
+      if (resp == null) return;
+      final ct = (resp.headers.value('content-type') ?? '').split(';').first.trim().toLowerCase();
+      if ((resp.statusCode == 200 || resp.statusCode == 206) && (ct.startsWith('audio/') || ct == 'application/octet-stream')) {
+        final bytes = await _readCapped(resp, _headCacheBytes).timeout(const Duration(seconds: 5));
+        final total = _extractTotalSize(resp, bytes.length);
+        if (bytes.length >= 4096) {
+          _putHeadCache(cacheKey, bytes, total, ct.startsWith('audio/') ? ct : (rawDirectUrl.contains('googlevideo') ? 'audio/mp4' : 'audio/mpeg'));
+        }
+      } else {
+        await resp.drain<void>().timeout(const Duration(seconds: 2));
+      }
+    } catch (_) {
+      try {
+        req?.abort();
+      } catch (_) {}
+    }
+  }
+
   /// Фоновый прогрев первых 128 КБ следующего трека прямо в локальный RAM-кэш телефона!
   Future<void> warmStream(String rawUrl) async {
     final upstream = resolveUpstreamUrl(rawUrl);
@@ -480,11 +549,24 @@ class LocalWwwServer {
     }
     try {
       final parsed = Uri.parse(upstream);
-      if (vpnOn && !useLocalTermux && parsed.path.startsWith('/api/stream') && parsed.queryParameters['src'] == 'yt') {
-        final vid = parsed.queryParameters['id'] ?? '';
-        if (vid.length == 11) {
-          await _resolveYtDirectVpn(vid);
-          return;
+      if (vpnOn && !useLocalTermux && parsed.path.startsWith('/api/stream')) {
+        final src = parsed.queryParameters['src'] ?? '';
+        if (src == 'yt') {
+          final vid = parsed.queryParameters['id'] ?? '';
+          if (vid.length == 11) {
+            final direct = await _resolveYtDirectVpn(vid);
+            if (direct != null) {
+              await _warmDirectHead(key, direct.url, customUa: direct.userAgent);
+              return;
+            }
+          }
+        } else if (src == 'mp3') {
+          final mp3Raw = parsed.queryParameters['url'] ?? '';
+          final mp3Uri = Uri.tryParse(mp3Raw);
+          if (mp3Raw.isNotEmpty && _isAllowedAudioUri(mp3Uri)) {
+            await _warmDirectHead(key, mp3Raw);
+            return;
+          }
         }
       }
       final req = await _http.getUrl(parsed).timeout(const Duration(seconds: 5));
@@ -567,6 +649,11 @@ class LocalWwwServer {
       return;
     }
 
+    if (path == '/_nox_warm' && req.method == 'GET') {
+      await _handleWarmRequest(req);
+      return;
+    }
+
     if (path == '/_nox_acc') {
       await _handleAccountBackup(req);
       return;
@@ -588,6 +675,21 @@ class LocalWwwServer {
     }
 
     await _serveStaticAsset(req);
+  }
+
+  Future<void> _handleWarmRequest(HttpRequest req) async {
+    _setCors(req.response);
+    if (!_hasValidLocalToken(req, allowQuery: true)) {
+      req.response.statusCode = HttpStatus.forbidden;
+      await req.response.close();
+      return;
+    }
+    final u = (req.uri.queryParameters['u'] ?? '').trim();
+    if (vpnOn && !useLocalTermux && u.isNotEmpty) {
+      unawaited(warmStream(u));
+    }
+    req.response.statusCode = HttpStatus.noContent;
+    await req.response.close();
   }
 
   Future<void> _handleOtaUpload(HttpRequest req) async {
@@ -889,19 +991,27 @@ class LocalWwwServer {
     }
 
     // Формируем список кандидатов потока:
-    // 1) При включённом VPN для YouTube — прямой googlevideo.com (0 прыжков через РФ!)
+    // 1) При включённом VPN для YouTube и MP3 (Hitmotop) — прямой CDN с телефона (0 прыжков через РФ!)
     // 2) Если это наш серверный /api/stream — failover между самым быстрым туннелем и резервным!
     final attempts = <Map<String, String>>[];
     if (vpnOn &&
         !useLocalTermux &&
         parsedTarget != null &&
-        parsedTarget.path.startsWith('/api/stream') &&
-        parsedTarget.queryParameters['src'] == 'yt') {
-      final vid = parsedTarget.queryParameters['id'] ?? '';
-      if (vid.length == 11) {
-        final direct = await _resolveYtDirectVpn(vid);
-        if (direct != null) {
-          attempts.add({'url': direct.url, 'ua': direct.userAgent, 'vid': vid, 'direct': '1'});
+        parsedTarget.path.startsWith('/api/stream')) {
+      final src = parsedTarget.queryParameters['src'] ?? '';
+      if (src == 'yt') {
+        final vid = parsedTarget.queryParameters['id'] ?? '';
+        if (vid.length == 11) {
+          final direct = await _resolveYtDirectVpn(vid);
+          if (direct != null) {
+            attempts.add({'url': direct.url, 'ua': direct.userAgent, 'vid': vid, 'direct': '1'});
+          }
+        }
+      } else if (src == 'mp3') {
+        final mp3Raw = parsedTarget.queryParameters['url'] ?? '';
+        final mp3Uri = Uri.tryParse(mp3Raw);
+        if (mp3Raw.isNotEmpty && _isAllowedAudioUri(mp3Uri)) {
+          attempts.add({'url': mp3Raw, 'ua': _ua, 'direct': '1', 'mp3': '1'});
         }
       }
     }
@@ -917,16 +1027,29 @@ class LocalWwwServer {
     }
 
     HttpClientResponse? upResp;
+    var coalescedUsed = false;
     for (var i = 0; i < attempts.length; i++) {
       final att = attempts[i];
       var currentUri = Uri.tryParse(att['url'] ?? '');
       if (!_isAllowedAudioUri(currentUri)) continue;
       final isLast = i == attempts.length - 1;
+      // Только для прямого VPN-потока: если iOS AVPlayer шлёт probe Range: bytes=0-1,
+      // сразу забираем 128 КБ в локальный _headCache одним запросом, чтобы следующий bytes=0-65535 отработал за 0.5мс!
+      final coalesceProbe = vpnOn &&
+          !useLocalTermux &&
+          att['direct'] == '1' &&
+          req.method == 'GET' &&
+          parsedRng != null &&
+          parsedRng[0] == 0 &&
+          parsedRng[1] >= 0 &&
+          parsedRng[1] <= 1024 &&
+          !_headCache.containsKey(headKey);
       HttpClientRequest? upReq;
       try {
         final isLocal = att['base'] == localTermuxBase;
-        final connTimeoutMs = isLocal ? 900 : (isLast ? 14000 : 4500);
-        final respTimeoutSec = isLocal ? 16 : (isLast ? 16 : 10);
+        final isDirect = att['direct'] == '1';
+        final connTimeoutMs = isLocal ? 900 : (isDirect ? 3500 : (isLast ? 14000 : 4500));
+        final respTimeoutSec = isLocal ? 16 : (isDirect ? 8 : (isLast ? 16 : 10));
         HttpClientResponse? resp;
         for (var hop = 0; hop < 4; hop++) {
           if (!_isAllowedAudioUri(currentUri)) {
@@ -936,9 +1059,11 @@ class LocalWwwServer {
           final attUrl = currentUri!.toString();
           upReq = await _http.openUrl(req.method, currentUri).timeout(Duration(milliseconds: connTimeoutMs));
           upReq.followRedirects = false;
-          upReq.headers.set('User-Agent', _uaForUrl(attUrl, customUa: att['direct'] == '1' ? att['ua'] : null));
+          upReq.headers.set('User-Agent', _uaForUrl(attUrl, customUa: isDirect ? att['ua'] : null));
           upReq.headers.set('accept-encoding', 'identity');
-          if (reqRange != null && reqRange.isNotEmpty) {
+          if (coalesceProbe) {
+            upReq.headers.set('Range', 'bytes=0-${_headCacheBytes - 1}');
+          } else if (reqRange != null && reqRange.isNotEmpty) {
             upReq.headers.set('Range', reqRange);
           }
           _applyTunaHeaders(upReq, attUrl);
@@ -961,8 +1086,8 @@ class LocalWwwServer {
         }
         if (resp == null) continue;
         final upCt = (resp.headers.value('content-type') ?? '').toLowerCase();
-        if (upCt.contains('text/html') || resp.statusCode >= 500 || (att['direct'] == '1' && resp.statusCode == 403)) {
-          if (att['direct'] == '1' && att['vid'] != null) {
+        if (upCt.contains('text/html') || resp.statusCode >= 500 || (isDirect && (resp.statusCode == 403 || resp.statusCode == 404))) {
+          if (isDirect && att['vid'] != null) {
             _ytDirectCache.remove(att['vid']);
           }
           await resp.drain<void>();
@@ -971,6 +1096,31 @@ class LocalWwwServer {
           req.response.statusCode = HttpStatus.badGateway;
           await req.response.close();
           return;
+        }
+        if (coalesceProbe && (resp.statusCode == 200 || resp.statusCode == 206)) {
+          final bytes = await _readCapped(resp, _headCacheBytes).timeout(const Duration(seconds: 5));
+          final total = _extractTotalSize(resp, bytes.length);
+          final fallbackCt = req.uri.path.endsWith('.m4a') ? 'audio/mp4' : 'audio/mpeg';
+          final cleanCt = (upCt.isNotEmpty && !upCt.contains('octet-stream')) ? upCt.split(';').first.trim() : fallbackCt;
+          if (bytes.isNotEmpty && total > 0) {
+            if (bytes.length >= 4096) {
+              _putHeadCache(headKey, bytes, total, cleanCt);
+            }
+            final reqEnd = parsedRng[1];
+            final effEnd = reqEnd < bytes.length ? reqEnd : (bytes.length - 1);
+            final slice = Uint8List.sublistView(bytes, 0, effEnd + 1);
+            _setCors(req.response);
+            req.response.statusCode = HttpStatus.partialContent;
+            req.response.headers.set('Content-Type', cleanCt);
+            req.response.headers.set('Accept-Ranges', 'bytes');
+            req.response.headers.set('Content-Range', 'bytes 0-$effEnd/$total');
+            req.response.contentLength = slice.length;
+            req.response.headers.chunkedTransferEncoding = false;
+            req.response.add(slice);
+            await req.response.close();
+            coalescedUsed = true;
+            break;
+          }
         }
         final b = att['base'];
         if (b == tunaBase || b == cloudPubBase) {
@@ -988,6 +1138,8 @@ class LocalWwwServer {
         }
       }
     }
+
+    if (coalescedUsed) return;
 
     if (upResp == null) {
       try {
