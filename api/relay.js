@@ -7,7 +7,7 @@ const ALLOWED_FILE_PREFIXES = [
   'https://jointly-endorsing-grison.cloudpub.ru/api/tg_file/',
 ];
 const NOX_HEADERS = {
-  'User-Agent': 'NoxRelay/1.5',
+  'User-Agent': 'NoxRelay/1.6',
   'tuna-skip-browser-warning': '1',
 };
 const SC_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -143,14 +143,16 @@ async function buildScM3u8Response(raw, fallbackPageUrl, directMode, method, ran
   const now = Date.now();
   const hit = _m3u8Cache.get(cacheKey);
   if (hit && now - hit.ts < _M3U8_TTL_MS) {
+    const bodyBytes = new TextEncoder().encode(hit.body);
     return {
       ok: true,
       isHls: true,
-      body: hit.body,
+      body: method === 'HEAD' ? null : bodyBytes,
       firstSegs: hit.firstSegs,
       headers: {
         ...CORS_HDRS,
         'Content-Type': 'application/vnd.apple.mpegurl',
+        'Content-Length': String(bodyBytes.byteLength),
         'Cache-Control': 'public, max-age=90, s-maxage=90',
         'X-Nox-Cache': 'HIT',
       },
@@ -180,39 +182,62 @@ async function buildScM3u8Response(raw, fallbackPageUrl, directMode, method, ran
     const m3u8Text = await up.text();
     const baseForRel = new URL(res.url);
     const firstSegs = [];
-    const rewritten = m3u8Text
-      .split('\n')
-      .map((ln) => {
-        const s = ln.trim();
-        if (!s) return ln;
-        if (s.startsWith('#')) {
-          return ln.replace(/URI="([^"]+)"/g, (_, uRel) => {
-            const abs = new URL(uRel, baseForRel).toString();
-            const target = directMode ? abs : `${RELAY_ORIGIN}/api/relay?p=sc-seg&u=${encodeURIComponent(abs)}`;
-            if (firstSegs.length < 3) firstSegs.push(target);
-            return `URI="${target}"`;
-          });
+    const segExtHint = (absUrl, isMap) => {
+      if (isMap || /\.mp4(?:[?#]|$)/i.test(absUrl)) return '&ext=.mp4';
+      if (/\.m4s(?:[?#]|$)/i.test(absUrl)) return '&ext=.m4s';
+      if (/\.ts(?:[?#]|$)/i.test(absUrl)) return '&ext=.ts';
+      if (/\.mp3(?:[?#]|$)/i.test(absUrl)) return '&ext=.mp3';
+      return '&ext=.m4s';
+    };
+    const hasIndep = /^#EXT-X-INDEPENDENT-SEGMENTS\b/m.test(m3u8Text);
+    let insertedIndep = hasIndep;
+    const outLines = [];
+    for (const ln of m3u8Text.split('\n')) {
+      const s = ln.trim();
+      if (!s) {
+        outLines.push(ln);
+        continue;
+      }
+      if (s.startsWith('#')) {
+        const mapped = ln.replace(/URI="([^"]+)"/g, (_, uRel) => {
+          const abs = new URL(uRel, baseForRel).toString();
+          const target = directMode
+            ? abs
+            : `${RELAY_ORIGIN}/api/relay?p=sc-seg&u=${encodeURIComponent(abs)}${segExtHint(abs, true)}`;
+          if (firstSegs.length < 3) firstSegs.push(target);
+          return `URI="${target}"`;
+        });
+        outLines.push(mapped);
+        if (!insertedIndep && /^#EXT-X-VERSION:/i.test(s)) {
+          outLines.push('#EXT-X-INDEPENDENT-SEGMENTS');
+          insertedIndep = true;
         }
-        const abs = new URL(s, baseForRel).toString();
-        const target = directMode ? abs : `${RELAY_ORIGIN}/api/relay?p=sc-seg&u=${encodeURIComponent(abs)}`;
-        if (firstSegs.length < 3) firstSegs.push(target);
-        return target;
-      })
-      .join('\n');
+        continue;
+      }
+      const abs = new URL(s, baseForRel).toString();
+      const target = directMode
+        ? abs
+        : `${RELAY_ORIGIN}/api/relay?p=sc-seg&u=${encodeURIComponent(abs)}${segExtHint(abs, false)}`;
+      if (firstSegs.length < 3) firstSegs.push(target);
+      outLines.push(target);
+    }
+    const rewritten = outLines.join('\n');
 
     if (_m3u8Cache.size > 100) {
       _m3u8Cache.delete(_m3u8Cache.keys().next().value);
     }
     _m3u8Cache.set(cacheKey, { body: rewritten, firstSegs, ts: now });
+    const bodyBytes = new TextEncoder().encode(rewritten);
 
     return {
       ok: true,
       isHls: true,
-      body: method === 'HEAD' ? null : rewritten,
+      body: method === 'HEAD' ? null : bodyBytes,
       firstSegs,
       headers: {
         ...CORS_HDRS,
         'Content-Type': 'application/vnd.apple.mpegurl',
+        'Content-Length': String(bodyBytes.byteLength),
         'Cache-Control': 'public, max-age=90, s-maxage=90',
         'X-Nox-Cache': 'MISS',
       },
@@ -395,7 +420,13 @@ async function edgeFetchLyrics(artist, title, dur) {
   const cleanT = cleanMetaTitle(title);
   if (!cleanT) return { found: false, synced: '', plain: '', lrcDur: 0, source: '', instrumental: false };
   const wantRemix = _REMIX_RE.test(title);
+  // Если трек с SoundCloud/альбома начинается с номера дорожки через пробел ("13 Nuyork Nights At 21"),
+  // пробуем параллельно и исходное название (чтобы не сломать "21 Questions" / "7 Rings"), и без номера!
+  const altT = /^\s*(?:0?[1-9]|[1-9]\d)\s+(?=[a-zа-яё]{2,})/i.test(cleanT)
+    ? cleanT.replace(/^\s*(?:0?[1-9]|[1-9]\d)\s+/, '').trim()
+    : '';
   const qStr = `${cleanA} ${cleanT}`.trim();
+  const qAlt = altT ? `${cleanA} ${altT}`.trim() : '';
 
   // 1. LRCLIB (get + search параллельно из Европы/США ~150-300мс!)
   const lrcReqs = [
@@ -403,6 +434,13 @@ async function edgeFetchLyrics(artist, title, dur) {
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => []),
   ];
+  if (qAlt && qAlt !== qStr) {
+    lrcReqs.push(
+      fetch('https://lrclib.net/api/search?' + new URLSearchParams({ q: qAlt }), { headers: { 'User-Agent': 'NoxMusic/7.44' } })
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => [])
+    );
+  }
   if (cleanA) {
     const gp = new URLSearchParams({ artist_name: cleanA, track_name: cleanT });
     if (dur > 30) gp.set('duration', String(Math.round(dur)));
@@ -412,6 +450,16 @@ async function edgeFetchLyrics(artist, title, dur) {
         .then((d) => (d ? [d] : []))
         .catch(() => [])
     );
+    if (altT) {
+      const gp2 = new URLSearchParams({ artist_name: cleanA, track_name: altT });
+      if (dur > 30) gp2.set('duration', String(Math.round(dur)));
+      lrcReqs.push(
+        fetch('https://lrclib.net/api/get?' + gp2.toString(), { headers: { 'User-Agent': 'NoxMusic/7.44' } })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => (d ? [d] : []))
+          .catch(() => [])
+      );
+    }
   }
   const lrcBatches = await Promise.all(lrcReqs);
   const lrcCands = lrcBatches.flat().filter(Boolean);
@@ -421,11 +469,15 @@ async function edgeFetchLyrics(artist, title, dur) {
     const synced = String(c.syncedLyrics || '').trim();
     const plain = String(c.plainLyrics || '').trim();
     if (!synced && !plain && !c.instrumental) continue;
-    const tSc = matchTitleScore(c.trackName || c.name || '', cleanT, wantRemix);
+    const rawTSc = matchTitleScore(c.trackName || c.name || '', cleanT, wantRemix);
+    const altTSc = altT ? matchTitleScore(c.trackName || c.name || '', altT, wantRemix) : 0;
+    const tSc = Math.max(rawTSc, altTSc);
     if (tSc <= 0) continue;
     const aSc = matchArtistScore(c.artistName || '', cleanA);
     if (cleanA && aSc <= 0) continue;
-    let sc = tSc + aSc + (synced ? 130 : plain ? 25 : 0);
+    // Лёгкий приоритет (+12) точному совпадению с цифрой (для "21 Questions", "7 Rings"),
+    // но synced караоке (+130 vs +25) уверенно выигрывает у обрывочного plain-текста ("13 nuyork nights at 21")!
+    let sc = tSc + (rawTSc >= altTSc && rawTSc > 0 ? 12 : 0) + aSc + (synced ? 130 : plain ? 25 : 0);
     const cd = Number(c.duration || 0);
     if (dur > 30 && cd > 20) {
       const diff = Math.abs(cd - dur);
@@ -452,9 +504,10 @@ async function edgeFetchLyrics(artist, title, dur) {
   }
 
   // 2. Резерв параллельно: Genius + Lyrics.ovh
+  const genQ = qAlt || qStr;
   const genProm = (async () => {
     try {
-      const r = await fetch('https://genius.com/api/search/song?' + new URLSearchParams({ q: qStr }), {
+      const r = await fetch('https://genius.com/api/search/song?' + new URLSearchParams({ q: genQ }), {
         headers: { 'User-Agent': SC_UA, Accept: 'application/json' },
       });
       if (!r.ok) return null;
@@ -466,7 +519,10 @@ async function edgeFetchLyrics(artist, title, dur) {
         const res = h.result || {};
         const u = String(res.url || '');
         if (!u.startsWith('https://genius.com/')) continue;
-        const tSc = matchTitleScore(res.title || '', cleanT, wantRemix);
+        const tSc = Math.max(
+          matchTitleScore(res.title || '', cleanT, wantRemix),
+          altT ? matchTitleScore(res.title || '', altT, wantRemix) : 0
+        );
         if (tSc <= 0) continue;
         const aSc = matchArtistScore((res.primary_artist && res.primary_artist.name) || '', cleanA);
         if (cleanA && aSc <= 0) continue;
@@ -734,7 +790,7 @@ export default async function handler(req) {
     }
   }
 
-  // SoundCloud Audio Segment Edge Proxy (чистый Content-Length + Accept-Encoding: identity + CDN cache 1ч)
+  // SoundCloud Audio Segment Edge Proxy (чистый Content-Length, честный 206 Range + Accept-Encoding: identity)
   if (path === '/sc-seg') {
     const segUrl = (url.searchParams.get('u') || '').trim();
     if (!isAllowedScMediaHost(segUrl)) {
@@ -747,17 +803,24 @@ export default async function handler(req) {
       const up = await fetch(segUrl, { headers: upHdrs });
       const outHdrs = new Headers(CORS_HDRS);
       outHdrs.set('Content-Type', up.headers.get('content-type') || 'audio/mp4');
-      outHdrs.set('Cache-Control', 'public, max-age=3600, s-maxage=3600');
-      for (const hk of ['content-length', 'content-range', 'accept-ranges']) {
-        const hv = up.headers.get(hk);
-        if (hv) outHdrs.set(hk, hv);
+      outHdrs.set('Accept-Ranges', up.headers.get('accept-ranges') || 'bytes');
+      outHdrs.set('Vary', 'Range');
+      // Для Range (206) отключаем Edge CDN кэш, чтобы Vercel никогда не подменял 206 на кэшированный 200!
+      if (rng || up.status === 206) {
+        outHdrs.set('Cache-Control', 'private, no-store');
+      } else {
+        outHdrs.set('Cache-Control', 'public, max-age=3600, s-maxage=3600');
       }
-      // Если upstream не дал Content-Length для небольшого сегмента (<= 512 КБ) — буферизуем для точного Content-Length в AVPlayer/ExoPlayer!
-      if (!outHdrs.get('content-length') && req.method === 'GET' && up.ok) {
+      const cr = up.headers.get('content-range');
+      if (cr) outHdrs.set('Content-Range', cr);
+      const upLen = Number(up.headers.get('content-length') || 0);
+      // Буферизуем fMP4-сегмент (init.mp4 ~761B, data*.m4s ~200KB), чтобы Vercel Edge не резал Content-Length на chunked!
+      if (req.method === 'GET' && (up.status === 200 || up.status === 206) && (!upLen || upLen <= 1048576)) {
         const buf = await up.arrayBuffer();
         outHdrs.set('Content-Length', String(buf.byteLength));
         return new Response(buf, { status: up.status, headers: outHdrs });
       }
+      if (upLen > 0) outHdrs.set('Content-Length', String(upLen));
       return new Response(req.method === 'HEAD' ? null : up.body, { status: up.status, headers: outHdrs });
     } catch (_) {
       return new Response('Segment error', { status: 502, headers: CORS_HDRS });
