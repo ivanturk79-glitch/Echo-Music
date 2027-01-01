@@ -1728,9 +1728,12 @@ const _isTunaHost=u=>/\.tuna\.(?:free|am)|\.2na\.am/i.test(String(u||''));
 const _nat={paused:true,ended:false,buffering:false,t:0,tTs:0,d:0};
 let _natActive=false,_natReqSeq=0,_activeNatReqId=0;
 const _IS_IOS_AV=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-function _isScHlsSrc(src){
+function _isScHlsSrc(src,tr){
  const s=String(src||'').toLowerCase();
- return s.includes('sc-m3u8')||(s.includes('.m3u8')&&(s.includes('sndcdn.com')||s.includes('soundcloud.cloud')||s.includes('src=sc')));
+ if(s.includes('sc-m3u8'))return true;
+ if(s.includes('.m3u8')&&(s.includes('sndcdn.com')||s.includes('soundcloud.cloud')||s.includes('src=sc')))return true;
+ if(tr&&tr.src==='SoundCloud'&&s.includes('src=sc'))return true;
+ return false;
 }
 let _scHlsKickReqId=0,_scHlsKickDone=true;
 const _isNatPlaying=()=>USE_NAT_AV()&&_natActive;
@@ -1742,6 +1745,7 @@ function _syncNativeMode(){
 function pCurTime(){
  if(typeof _castDevice!=='undefined'&&_castDevice&&typeof _castCurTime==='function')return _castCurTime();
  if(_isNatPlaying()){
+  if(!_scHlsKickDone&&_scHlsKickReqId>0&&_scHlsKickReqId===_activeNatReqId)return 0;
   if(_nat.paused||_nat.buffering)return _nat.t||0;
   const est=(_nat.t||0)+Math.max(0,(performance.now()-_nat.tTs)/1000);
   return _nat.d>0?Math.min(_nat.d,est):est;
@@ -2003,8 +2007,8 @@ function pLoad(src,tr,autoplay){
   const tKey=tr?_sKey(tr):'';
   _lastNatArt={k:tKey,u:art};
   _activeNatReqId=++_natReqSeq;
-  // Только для SoundCloud fMP4 HLS на iOS AVPlayer: автоматический разовый avSeek(0) при старте снимает «тихий ход таймера» (0% влияния на MP3 и YouTube!)
-  const _armScKick=!!autoplay&&_IS_IOS_AV()&&_isScHlsSrc(src);
+  // Только для SoundCloud fMP4 HLS на iOS AVPlayer: ждём полную загрузку init.mp4 + seg0 (~1.05с) и делаем разовый avSeek(0) (0% влияния на MP3 и YouTube!)
+  const _armScKick=!!autoplay&&_IS_IOS_AV()&&_isScHlsSrc(src,tr);
   _scHlsKickReqId=_armScKick?_activeNatReqId:0;
   _scHlsKickDone=!_armScKick;
   postNative({
@@ -2068,17 +2072,27 @@ window._onNativeAudio=function(ev){
  const isStale=evReqId>0&&_activeNatReqId>0&&evReqId!==_activeNatReqId;
  if(ev.event==='time'){
   if(isStale)return;
-  _nat.t=Number(ev.t||0);_nat.tTs=performance.now();
+  const rawT=Number(ev.t||0);
   const tr=S.cur>=0?T[S.cur]:null;
   const rawD=Number(ev.d||0);
   if(rawD>0)_nat.d=_effDur(tr,rawD);
   _nat.buffering=!ev.playing&&!_nat.paused;
   if(ev.playing)_nat.paused=false;
-  // Однократный мягкий сброс буфера AVPlayer на 0:00 для SoundCloud fMP4 HLS (устраняет «время идёт без звука» на iOS без переустановки .ipa!)
-  if(!_scHlsKickDone&&_scHlsKickReqId>0&&_scHlsKickReqId===_activeNatReqId&&ev.playing&&!_nat.paused&&!S.drag&&_nat.t>=0.22&&_nat.t<3.5){
-   _scHlsKickDone=true;
-   _nat.t=0;_nat.tTs=performance.now();
-   postNative({type:'avSeek',time:0});
+  // Однократный сброс буфера AVPlayer на 0:00 для SoundCloud fMP4 HLS ПОСЛЕ полной загрузки init.mp4 + seg0 (>= 1.05с)!
+  // Пока ждём буфер (< 1.05с), держим _nat.t = 0 чтобы таймер на экране не прыгал 0:00 -> 0:01 -> 0:00.
+  if(!_scHlsKickDone&&_scHlsKickReqId>0&&_scHlsKickReqId===_activeNatReqId&&ev.playing&&!_nat.paused&&!S.drag){
+   if(rawT>=1.05&&rawT<4.5){
+    _scHlsKickDone=true;
+    _nat.t=0;_nat.tTs=performance.now();
+    postNative({type:'avSeek',time:0});
+   }else if(rawT<1.05){
+    _nat.t=0;_nat.tTs=performance.now();
+   }else{
+    _scHlsKickDone=true;
+    _nat.t=rawT;_nat.tTs=performance.now();
+   }
+  }else{
+   _nat.t=rawT;_nat.tTs=performance.now();
   }
   if(_pendingNatFadeIn&&!_pendingNatFadeIn.started&&ev.playing&&(!evReqId||evReqId===_pendingNatFadeIn.reqId)){
    _pendingNatFadeIn.started=true;
@@ -11177,7 +11191,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.44.2',APP_BUILD=832,NATIVE_BUILD=395;
+const APP_VERSION='7.44.3',APP_BUILD=833,NATIVE_BUILD=395;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');

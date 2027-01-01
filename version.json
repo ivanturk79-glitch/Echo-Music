@@ -1,8 +1,8 @@
 {
-  "version": "7.44.2",
-  "build": 832,
+  "version": "7.44.3",
+  "build": 833,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "0553c5b00460cf71e6142d8e145b6c0fa3c488ff88dd9420e108f0920dd0bcaa",
-  "notes": "Исправлен «тихий старт» треков SoundCloud на iOS (HLS #EXT-X-INDEPENDENT-SEGMENTS, точный Content-Length, 206 Range + авто-перезапуск декодера AVPlayer с 0:00), исправлен поиск синхронного караоке для треков с номером дорожки («13 Nuyork Nights At 21» и др.) и аккуратное оформление обычных текстов песен; MP3 и YouTube не тронуты"
+  "sha256": "a6a481913a30c1496cc75028bfc5e58c04240333be154ea97d0137f058207b0e",
+  "notes": "SoundCloud на iOS: авто-сброс буфера AVPlayer на 0:00 строго после полной загрузки первого сегмента (1.05с, таймер не прыгает) + синхронное караоке для всех вариантов «13 Nuyork Nights At 21»; MP3 и YouTube не тронуты"
 }
