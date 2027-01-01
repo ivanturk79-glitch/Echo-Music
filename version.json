@@ -1,8 +1,8 @@
 {
-  "version": "7.44.0",
-  "build": 830,
+  "version": "7.44.1",
+  "build": 831,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "bf43f10ab3e5cbc337e1c735e85a03c385e2a242e31abe8e5f19521ffe3cd1b2",
-  "notes": "Тексты песен работают без VPN (сервер LRCLIB + YTMusic + Genius + Lyrics.ovh + кэш), обложки для 100% треков (6 источников + фото артиста + батч + скролл) и надёжная обложка на экране блокировки; воспроизведение не тронуто"
+  "sha256": "86fae6557c0691bf06d32ef57c13dc6f82819063c63e0c0f75beb904868a688d",
+  "notes": "Быстрый и стабильный SoundCloud (отсечение DRM/abr_sq, прямой transUrl, Edge-кэш, Content-Length, прогрев sc-warm и direct=1 при VPN) + мгновенные тексты песен БЕЗ VPN через Vercel Edge (караоке LRCLIB + Genius); MP3 и YouTube не тронуты"
 }

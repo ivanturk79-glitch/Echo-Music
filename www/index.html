@@ -3114,7 +3114,36 @@ async function getCachedAudioSrc(url){
  return url;
 }
 let _preTimer=null;
+const _scWarmSent=new Map();
+function _buildScRelayUrl(tr){
+ if(!tr)return '';
+ const scUrl=String(tr.sc_url||'').trim();
+ const transUrl=String(tr.sc_trans_url||'').trim();
+ if(!scUrl&&!transUrl)return '';
+ const p=new URLSearchParams({p:'sc-m3u8'});
+ if(transUrl&&transUrl.startsWith('https://api-v2.soundcloud.com/'))p.set('trans',transUrl);
+ if(scUrl)p.set('url',scUrl);
+ if(window._NOX_VPN_ON&&!window._NOX_LOCAL_OK)p.set('direct','1');
+ p.set('ext','.m3u8');
+ return 'https://nox-tg-relay.vercel.app/api/relay?'+p.toString();
+}
 function preresolveNoxTrack(nt){
+ if(!nt)return;
+ // Прогрев SoundCloud в Vercel Edge CDN (на pointerdown и prefetchNext) — 0 касаний MP3/YouTube!
+ if((nt.src==='SoundCloud'||(nt.url&&String(nt.url).includes('nox-tg-relay.vercel.app')))&&(nt.sc_url||nt.sc_trans_url)){
+  const wk=String(nt.sc_trans_url||nt.sc_url);
+  const last=_scWarmSent.get(wk)||0;
+  if(Date.now()-last>60000){
+   _scWarmSent.set(wk,Date.now());
+   if(_scWarmSent.size>50)_scWarmSent.delete(_scWarmSent.keys().next().value);
+   const wp=new URLSearchParams({p:'sc-warm'});
+   if(nt.sc_trans_url&&String(nt.sc_trans_url).startsWith('https://api-v2.soundcloud.com/'))wp.set('trans',nt.sc_trans_url);
+   if(nt.sc_url)wp.set('url',nt.sc_url);
+   if(window._NOX_VPN_ON&&!window._NOX_LOCAL_OK)wp.set('direct','1');
+   fetch('https://nox-tg-relay.vercel.app/api/relay?'+wp.toString()).catch(()=>{});
+  }
+  return;
+ }
  if(_IS_LOCAL_PROXY&&window._NOX_VPN_ON&&!window._NOX_LOCAL_OK&&nt&&nt.url){
   const u=String(nt.url);
   if(u.includes('src=yt')||u.includes('src=mp3')){
@@ -3147,7 +3176,7 @@ function _resolveQueueTrackUrl(nt){
   const hit=getStreamCache(nt);
   if(hit&&hit.url&&!/\/preview\b/i.test(hit.url))u=hit.url;
   else if(nt.vid&&isAllowedNoxUrl(NOX_API))u=NOX_API+'/api/stream?src=yt&id='+encodeURIComponent(nt.vid);
-  else if(nt.sc_url)u='https://nox-tg-relay.vercel.app/api/relay?p=sc-m3u8&url='+encodeURIComponent(nt.sc_url)+'&ext=.m3u8';
+  else if(nt.sc_url||nt.sc_trans_url)u=_buildScRelayUrl(nt);
   else if(nt.mp3_url&&isAllowedNoxUrl(NOX_API))u=NOX_API+'/api/stream?src=mp3&url='+encodeURIComponent(nt.mp3_url)+'&proxy=1';
  }
  u=fixNoxUrl(u);
@@ -3283,8 +3312,8 @@ async function go(i,autoplay=true,resOpts={}){
     if(scDirect)scDirectOk=true;
    }
    if(!scDirectOk){
-    // SoundCloud всегда через Vercel Edge Relay (0.7-1.1с, без РФ-блокировок и без 10с 0B зависания на сервере!)
-    T[i].url='https://nox-tg-relay.vercel.app/api/relay?p=sc-m3u8&url='+encodeURIComponent(T[i].sc_url)+'&ext=.m3u8';
+    // SoundCloud через оптимизированный Vercel Edge Relay (прямой transUrl + Edge cache + &direct=1 при VPN!)
+    T[i].url=_buildScRelayUrl(T[i]);
     T[i].full=true;
    }
   }else if(_srvOk&&T[i].mp3_url&&(T[i].src==='MP3'||!T[i].url||T[i].url.startsWith('mp3-direct:')||_VOLATILE_CDN_RE.test(T[i].url))){
@@ -5024,19 +5053,35 @@ async function scRelaySearch(q,limit=25,signal){
    if(!rawT)continue;
    const scUrl=String(t.permalink_url||'').trim();
    if(!scUrl)continue;
+   // Строго отсекаем DRM-треки (cbc/ctr-encrypted-hls) и сломанный 502 audio/mpegurl (abr_sq),
+   // чтобы невоспроизводимые треки вообще не попадали в поиск SoundCloud!
+   const trans=(t.media&&Array.isArray(t.media.transcodings))?t.media.transcodings:[];
+   const validTrans=trans.filter(x=>
+    x&&x.url&&!x.snipped&&!/\/preview\b/i.test(String(x.url))&&
+    x.format&&(x.format.protocol==='hls'||x.format.protocol==='progressive')&&
+    !/ogg|opus|mpegurl/i.test(String(x.format.mime_type||''))
+   );
+   if(!validTrans.length)continue;
+   const chosenTrans=
+    validTrans.find(x=>x.format.protocol==='hls'&&/^audio\/mpeg\b/i.test(String(x.format.mime_type||'')))||
+    validTrans.find(x=>x.format.protocol==='hls'&&/mp4|aac/i.test(String(x.format.mime_type||''))&&String(x.preset||'')==='aac_160k')||
+    validTrans.find(x=>x.format.protocol==='hls'&&/mp4|aac/i.test(String(x.format.mime_type||'')))||
+    validTrans.find(x=>x.format.protocol==='progressive')||
+    validTrans[0];
+   const scTransUrl=chosenTrans?String(chosenTrans.url):'';
    const rawScUser=String((t.user&&t.user.username)||'').trim();
    const meta=_cleanScMeta(rawScUser||'Неизвестный',rawT);
    if(!meta.n)continue;
    const cov=String(t.artwork_url||'').replace('-large','-t500x500');
    const plays=Number(t.playback_count||t.likes_count||0);
-   const streamU='https://nox-tg-relay.vercel.app/api/relay?p=sc-m3u8&url='+encodeURIComponent(scUrl)+'&ext=.m3u8';
    const scCand={
     id:'sc:'+t.id,file:'sc:'+t.id,n:meta.n,a:meta.a,d:dur,origD:dur,
     cover:cov,c:pickColor(meta.a+meta.n),m:'Все',src:'SoundCloud',
     full:true,plays,verified:!!(t.user&&t.user.verified),sc_user:rawScUser,
     _reup:meta.reup,_fromTitleParse:meta.fromTitleParse,
-    sc_url:scUrl,url:streamU
+    sc_url:scUrl,sc_trans_url:scTransUrl,url:''
    };
+   scCand.url=_buildScRelayUrl(scCand);
    if(!_isBadTrackCandidate(scCand,meta.a,meta.n))out.push(scCand);
   }
   return out;
@@ -8259,11 +8304,23 @@ async function fetchBestLyrics(tr){
   return sc;
  };
 
+ const fetchEdgeLyrics=async()=>{
+  try{
+   const ep=new URLSearchParams({p:'lyrics',artist:artistFixed||rawArtist||tr.a||'',title:title||tr.n||'',dur:String(dur||0)});
+   const r=await fetchWithTimeout('https://nox-tg-relay.vercel.app/api/relay?'+ep.toString(),7500);
+   if(r&&r.ok){
+    const d=await r.json().catch(()=>null);
+    if(d&&(d.found||d.instrumental))return d;
+   }
+  }catch(e){}
+  return null;
+ };
+
  const fetchServerLyrics=async()=>{
   if(!isAllowedNoxUrl(NOX_API)||Date.now()<_noxDeadUntil)return null;
   try{
    const p=new URLSearchParams({artist:tr.a||'',title:tr.n||'',id:tr.vid||'',dur:String(dur||0)});
-   const r=await fetchWithTimeout(NOX_API+'/api/lyrics?'+p.toString(),11000,undefined,{headers:noxHeaders()});
+   const r=await fetchWithTimeout(NOX_API+'/api/lyrics?'+p.toString(),9000,undefined,{headers:noxHeaders()});
    if(r&&r.ok){
     const d=await r.json().catch(()=>null);
     if(d&&(d.found||d.instrumental))return d;
@@ -8273,7 +8330,8 @@ async function fetchBestLyrics(tr){
  };
 
  const fetchDirectLrclib=async()=>{
-  const lrcTimeout=window._NOX_VPN_ON?4200:2400;
+  if(!window._NOX_VPN_ON)return null;
+  const lrcTimeout=4000;
   const searchQueries=[...new Set([(rawArtist+' '+title).trim(),(artistFixed+' '+title).trim()].filter(Boolean))];
   const reqs=searchQueries.map(q=>
    fetchWithTimeout('https://lrclib.net/api/search?'+new URLSearchParams({q}),lrcTimeout)
@@ -8298,23 +8356,31 @@ async function fetchBestLyrics(tr){
   return null;
  };
 
- // Параллельная гонка: серверный /api/lyrics (работает БЕЗ VPN через ciadpi + 4 источника + SQLite)
- // и прямой lrclib.net стартуют одновременно — без VPN мы НИ СЕКУНДЫ не ждём таймаут заблокированного lrclib!
+ // Параллельная гонка БЕЗ VPN и С VPN:
+ // 1) Vercel Edge ?p=lyrics (Европа/США, 0 блокировок РКН, 350-650мс с караоке LRCLIB + Genius + Lyrics.ovh!)
+ // 2) Сервер /api/lyrics (добавляет YTMusic lyrics + SQLite кэш)
+ // 3) Прямой lrclib.net (только при включённом VPN)
+ const pEdge=fetchEdgeLyrics();
  const pSrv=fetchServerLyrics();
  const pDir=fetchDirectLrclib();
 
  const winner=await new Promise(res=>{
-  let settled=false,srvDone=false,dirDone=false,srvVal=null,dirVal=null;
+  let settled=false,edgeDone=false,srvDone=false,dirDone=false,edgeVal=null,srvVal=null,dirVal=null;
   const finish=v=>{if(!settled){settled=true;res(v)}};
   const tryPick=()=>{
    if(dirVal&&dirVal.synced)return finish(dirVal);
+   if(edgeVal&&edgeVal.synced)return finish(edgeVal);
    if(srvVal&&srvVal.synced)return finish(srvVal);
-   if(srvDone&&dirDone){
+   // Если Edge уже вернул найденный plain-текст и VPN выключен — не ждём 9с возможного таймаута Xiaomi!
+   if(edgeDone&&edgeVal&&edgeVal.found&&(!window._NOX_VPN_ON||dirDone))return finish(edgeVal);
+   if(edgeDone&&srvDone&&dirDone){
+    if(edgeVal&&edgeVal.found)return finish(edgeVal);
     if(srvVal&&srvVal.found)return finish(srvVal);
     if(dirVal&&dirVal.found)return finish(dirVal);
-    return finish(srvVal||dirVal||null);
+    return finish(edgeVal||srvVal||dirVal||null);
    }
   };
+  pEdge.then(v=>{edgeVal=v;edgeDone=true;tryPick()}).catch(()=>{edgeDone=true;tryPick()});
   pDir.then(v=>{dirVal=v;dirDone=true;tryPick()}).catch(()=>{dirDone=true;tryPick()});
   pSrv.then(v=>{srvVal=v;srvDone=true;tryPick()}).catch(()=>{srvDone=true;tryPick()});
  });
@@ -11065,7 +11131,7 @@ document.querySelectorAll('.sheet:not(#pl)').forEach(sh=>{
  document.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation()}},true);
 })();
 // === Встроенное OTA-обновление без переустановки .ipa/.apk (с проверкой SHA-256 и авто-откатом) ===
-const APP_VERSION='7.44.0',APP_BUILD=830,NATIVE_BUILD=395;
+const APP_VERSION='7.44.1',APP_BUILD=831,NATIVE_BUILD=395;
 function _getAnonDeviceId(){
  try{
   let d=localStorage.getItem('nox-did-v1');
