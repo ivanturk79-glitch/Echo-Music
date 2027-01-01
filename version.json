@@ -1,8 +1,8 @@
 {
-  "version": "7.44.3",
-  "build": 833,
+  "version": "7.44.4",
+  "build": 834,
   "minNative": 370,
   "bundleUrl": "https://raw.githubusercontent.com/ivanturk79-glitch/Echo-Music/main/www/index.html",
-  "sha256": "a6a481913a30c1496cc75028bfc5e58c04240333be154ea97d0137f058207b0e",
-  "notes": "SoundCloud на iOS: авто-сброс буфера AVPlayer на 0:00 строго после полной загрузки первого сегмента (1.05с, таймер не прыгает) + синхронное караоке для всех вариантов «13 Nuyork Nights At 21»; MP3 и YouTube не тронуты"
+  "sha256": "aa1b95bdb721891635969410d22755f2f049898c33b67ebdeae73e62b1d99bb3",
+  "notes": "Молниеносные обложки SoundCloud без VPN через Vercel Edge CDN (/sc-img, 30 дней кэша) + пробивка 6-часового HTTP-кэша текстов iOS (караоке для «13 Nuyork Nights At 21») + wall-clock страховка старта SoundCloud на iOS; MP3 и YouTube не тронуты"
 }
