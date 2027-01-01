@@ -266,6 +266,7 @@ function cleanMetaTitle(t) {
     .replace(/^\s*\d+(?:\.\d+)?\s*[-–—.)]\s*/, '')
     .replace(/\s*[\(\[](?:(?:feat\.?|ft\.?|prod\.?|produced\s+by|official|audio|video|lyric\w*|hq|hd|4k|explicit|clean|full|single|ep|version|remaster\w*)[^\)\]]*)[\)\]]/gi, '')
     .replace(/\s*[-–—]\s*(?:single|ep|official\s+audio|official\s+video)\s*$/i, '')
+    .replace(/\s*\+{2,}\s*/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
